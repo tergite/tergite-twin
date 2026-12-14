@@ -12,7 +12,7 @@
 """The lab: a chip wired to a cluster, on which a run of the cluster's sequencers plays."""
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -134,6 +134,7 @@ class Lab:
         sources = _get_sources(feedline.source, modules, outputs)
         sink = _get_sink(feedline, modules)
         resonators = {name: self.chip.resonators[name] for name in feedline.transmons}
+        kept: dict[Hashable, tuple[float, ...]] = {}
         for key, acquisition in acquisitions:
             value = get_integration(
                 outputs[key],
@@ -142,6 +143,7 @@ class Lab:
                 resonators,
                 levels[acquisition.time],
                 sink,
+                kept,
             )
             value += self._draw_noise(
                 get_noise_deviation(outputs[key], acquisition, sink)

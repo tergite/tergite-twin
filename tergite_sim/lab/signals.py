@@ -26,6 +26,8 @@ from tergite_sim.control.setup import SequencerSetup
 
 # stretches whose baseband a sequencer keeps, so that a run's repeated shots build it once
 KEPT_BASEBANDS = 4096
+# the radians within which an update leaves the NCO's phase running as it was
+PHASE_TOLERANCE = 1e-9
 
 
 @dataclass(frozen=True)
@@ -101,6 +103,29 @@ class SequencerOutput:
             segments.append(Segment(first, last, frequency, phase))
         return segments
 
+    def get_steady_nco(self, start: int, stop: int) -> tuple[float, float] | None:
+        """Gets the NCO's frequency and phase at a stretch's start, if neither jumps in it.
+
+        Args:
+            start: The stretch's start, in ns.
+            stop: Its stop, in ns.
+
+        Returns:
+            The frequency, in Hz, and the phase, in radians; None if an update in the stretch
+            sets another frequency or phase.
+        """
+        first, *rest = self.get_segments(start, stop)
+        for segment in rest:
+            elapsed = (segment.start - start) * 1e-9
+            expected = first.nco_phase + 2 * math.pi * first.nco_frequency * elapsed
+            jump = math.remainder(segment.nco_phase - expected, 2 * math.pi)
+            if (
+                segment.nco_frequency != first.nco_frequency
+                or abs(jump) > PHASE_TOLERANCE
+            ):
+                return None
+        return first.nco_frequency, first.nco_phase
+
     def get_nco(self, time: int) -> tuple[float, float]:
         """Gets the NCO's frequency, in Hz, and phase, in radians, at a time.
 
@@ -133,7 +158,7 @@ class SequencerOutput:
         Returns:
             A complex sample a nanosecond, read-only.
         """
-        key = self._get_baseband_key(start, stop)
+        key = self.get_baseband_key(start, stop)
         baseband = self._basebands.get(key)
         if baseband is None:
             baseband = self._compute_baseband(start, stop)
@@ -143,9 +168,17 @@ class SequencerOutput:
             self._basebands[key] = baseband
         return baseband
 
-    def _get_baseband_key(self, start: int, stop: int) -> tuple:
-        """Gets what decides a stretch's baseband, relative to its start: the gains and
-        offsets in force and set in it, the play still sounding into it and those in it."""
+    def get_baseband_key(self, start: int, stop: int) -> tuple:
+        """Gets what decides a stretch's baseband, so that equal keys mean equal basebands.
+
+        Args:
+            start: The stretch's start, in ns.
+            stop: Its stop, in ns.
+
+        Returns:
+            Its length, and relative to its start the gains and offsets in force and set in
+            it, the play still sounding into it and the plays in it.
+        """
         first, last = np.searchsorted(
             self._update_times, (start, stop - 1), side="right"
         )

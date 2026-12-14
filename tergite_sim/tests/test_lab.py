@@ -20,7 +20,8 @@ from tergite_sim.chip.cell import Cell, get_parked_energies
 from tergite_sim.control import parse_program, run_program
 from tergite_sim.control.setup import SequencerSetup
 from tergite_sim.exc import SimError
-from tergite_sim.lab import Lab
+from tergite_sim.lab import Lab, readout
+from tergite_sim.lab import lab as lab_module
 from tergite_sim.lab.drive import Pulse, Tone, get_read_populations
 from tergite_sim.lab.signals import SequencerOutput
 from tergite_sim.tests.utils.cz import (
@@ -32,6 +33,7 @@ from tergite_sim.tests.utils.cz import (
 from tergite_sim.tests.utils.lab import (
     DRIVE_SLOT,
     READOUT_SLOT,
+    RESONATOR_FREQUENCY,
     TRANSMON_FREQUENCY,
     get_chip,
     get_modules,
@@ -94,6 +96,23 @@ def test_an_acquisition_misses_what_is_still_in_flight():
     acquired = lab.run(get_modules(0.0))[(READOUT_SLOT, 0)][0]
 
     assert abs(acquired.values[0]) == pytest.approx(0.8 * abs(read(0.0)[0]), rel=1e-2)
+
+
+def test_repeated_readouts_integrate_as_each_does_alone(monkeypatch):
+    modules = get_modules(
+        0.5, shots=8, bins=8, readout_frequency=RESONATOR_FREQUENCY + 1e6
+    )
+    repeated = Lab(get_chip(), get_wiring(delay=40), seed=0).run(modules)
+    monkeypatch.setattr(
+        lab_module,
+        "get_integration",
+        lambda *args: readout.get_integration(*args[:6]),
+    )
+
+    alone = Lab(get_chip(), get_wiring(delay=40), seed=0).run(modules)
+
+    key = (READOUT_SLOT, 0)
+    np.testing.assert_allclose(repeated[key][0].values, alone[key][0].values, rtol=1e-9)
 
 
 def test_an_acquisition_into_a_bin_it_was_not_given_is_refused():
