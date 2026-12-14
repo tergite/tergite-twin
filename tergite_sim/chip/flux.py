@@ -14,6 +14,9 @@
 # (https://github.com/tergite/tergite-chipcal), files:
 #   src/chipcal/sim/physics.py
 #   src/chipcal/sim/multimode.py
+# and from tergite-backend
+# (https://github.com/tergite/tergite-backend), file:
+#   libs/quantum_executor/quantify/simulated_chip/coupler.py
 """A coupler's flux: its frequency at a flux, and the unitaries of a pulse on its flux line.
 
 The coupler follows its instantaneous flux, carrier and all: a pulse's steps are short
@@ -38,7 +41,10 @@ MAX_TABLE = 8192
 
 
 def get_coupler_frequency(coupler: Coupler, flux: np.ndarray | float) -> np.ndarray:
-    """Gets a coupler's frequency at a flux, as an asymmetric SQUID's transmon.
+    """Gets a coupler's frequency at a flux, as a transmon's of its SQUID's Josephson energy.
+
+    Its frequency is sqrt(8 E_J E_C) - E_C, E_C its anharmonicity's opposite and E_J its
+    SQUID's at the flux.
 
     Args:
         coupler: The coupler.
@@ -49,7 +55,8 @@ def get_coupler_frequency(coupler: Coupler, flux: np.ndarray | float) -> np.ndar
     """
     phase = math.pi * np.asarray(flux, dtype=float)
     squares = np.cos(phase) ** 2 + coupler.asymmetry**2 * np.sin(phase) ** 2
-    return coupler.max_frequency * squares**0.25
+    charging = -coupler.anharmonicity
+    return (coupler.max_frequency + charging) * squares**0.25 - charging
 
 
 def get_steps_per_sample(frequency: float, sample: float) -> int:

@@ -106,13 +106,13 @@ def test_a_coupled_cell_keeps_its_transmons_frequencies():
         assert f12 - f01 == pytest.approx(transmon.anharmonicity, abs=1e3)
 
 
-def test_a_coupler_peaks_at_zero_flux_and_falls_to_its_asymmetry_at_half():
+def test_a_coupler_peaks_at_zero_flux_and_falls_with_its_asymmetry_at_half():
+    charging = -COUPLER.anharmonicity
+
     frequencies = get_coupler_frequency(COUPLER, np.array([0.0, 0.5, -0.5]))
 
-    assert frequencies == pytest.approx(
-        COUPLER.max_frequency
-        * np.array([1.0, COUPLER.asymmetry**0.5, COUPLER.asymmetry**0.5])
-    )
+    lowest = (COUPLER.max_frequency + charging) * COUPLER.asymmetry**0.5 - charging
+    assert frequencies == pytest.approx([COUPLER.max_frequency, lowest, lowest])
 
 
 def test_a_flux_pulse_at_the_cz_resonance_returns_11_with_a_conditional_phase_of_pi():
@@ -180,3 +180,8 @@ def test_a_strong_tone_pulls_the_dip_to_its_bare_frequency():
     )
 
     assert abs(transmission[0]) < 0.1
+
+
+def test_a_coupler_with_a_t1_and_no_t2_is_refused():
+    with pytest.raises(ValidationError, match="t1 and t2 together"):
+        COUPLER.model_validate(COUPLER.model_dump() | {"t2": None})

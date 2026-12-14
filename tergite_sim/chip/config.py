@@ -89,7 +89,7 @@ class Resonator(BaseModel):
 
 
 class Coupler(BaseModel):
-    """A flux-tunable coupler, a transmon of an asymmetric SQUID between two transmons."""
+    """A flux-tunable coupler, a transmon of a SQUID between two transmons."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -98,17 +98,26 @@ class Coupler(BaseModel):
         gt=0, description="Of its transition from |0> to |1> at zero flux, in Hz."
     )
     asymmetry: float = Field(
+        default=0.0,
         ge=0,
         le=1,
-        description="Of its SQUID's junctions; at half a flux quantum its frequency falls to "
-        "the max frequency times its square root.",
+        description="Of its SQUID's junctions: the part of its Josephson energy left at half a "
+        "flux quantum; 0 for a symmetric SQUID.",
     )
     anharmonicity: float = Field(description="In Hz; negative for a transmon.")
     couplings: tuple[float, float] = Field(
         description="Its exchange coupling to each of its transmons, in their order, in Hz."
     )
-    t1: float = Field(gt=0, description="Its relaxation time, in seconds.")
-    t2: float = Field(gt=0, description="Its dephasing time, in seconds.")
+    t1: float | None = Field(
+        default=None,
+        gt=0,
+        description="Its relaxation time, in seconds; None if it does not decay.",
+    )
+    t2: float | None = Field(
+        default=None,
+        gt=0,
+        description="Its dephasing time, in seconds; None with its t1.",
+    )
     flux_offset: float = Field(
         default=0.0,
         description="Its flux, in flux quanta, without a current or a pulse.",
@@ -122,17 +131,21 @@ class Coupler(BaseModel):
 
     @model_validator(mode="after")
     def check_coupler(self) -> Self:
-        """Requires two distinct transmons and a T2 no longer than twice the T1.
+        """Requires two distinct transmons, and a T2 with its T1, no longer than twice it.
 
         Returns:
             The coupler.
 
         Raises:
-            ValueError: It couples a transmon to itself, or t2 is longer than twice t1.
+            ValueError: It couples a transmon to itself, has one of t1 and t2 alone, or t2 is
+                longer than twice t1.
         """
         if self.transmons[0] == self.transmons[1]:
             raise ValueError(f"a coupler couples two transmons, not {self.transmons}")
-        if self.t2 > 2 * self.t1:
+        if self.t1 is None or self.t2 is None:
+            if self.t1 is not None or self.t2 is not None:
+                raise ValueError("a coupler takes its t1 and t2 together, or neither")
+        elif self.t2 > 2 * self.t1:
             raise ValueError(f"t2 {self.t2} is longer than twice t1 {self.t1}")
         return self
 

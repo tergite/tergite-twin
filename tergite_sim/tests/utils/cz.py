@@ -24,8 +24,8 @@ TARGET_RESONATOR = 6.7e9
 # the CZ's flux pulse, found by scanning the cell for |11> to return from |20> at its first
 # full cycle
 CZ_AMPLITUDE = 0.35
-CZ_FREQUENCY = 368.5e6
-CZ_DURATION = 436
+CZ_FREQUENCY = 368.25e6
+CZ_DURATION = 416
 CZ_RAMP = 20
 FLUX_SLOT = 3
 MIXER_FREQUENCY = 4.4e9

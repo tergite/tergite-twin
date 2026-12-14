@@ -14,7 +14,7 @@ qblox-instruments talks to it as to hardware, so everything above the instrument
 | Setups | `tergite_sim/control/setup.py` | what a module and its sequencers hold as a run starts: programs, waveforms, weights, NCO, gains, offsets, LO frequencies, attenuations and channel map |
 | Chip | `tergite_sim/chip/config.py` | the true parameters of the chip's transmons, resonators and couplers |
 | Cells | `tergite_sim/chip/cell.py` | transmons and the couplers between them, three levels each, in a frame turning at the cell's frequency: the Lindblad superoperators of idling and drive tones, flux pulses played on the state, and readings in the dressed basis; a transmon's configured frequency is kept as its dressed one by fitting its bare one |
-| Flux | `tergite_sim/chip/flux.py` | a coupler's frequency at a flux, as an asymmetric SQUID's, and a flux pulse's unitaries, its steps short enough to follow its carrier |
+| Flux | `tergite_sim/chip/flux.py` | a coupler's frequency at a flux, as a transmon's of its SQUID's Josephson energy, and a flux pulse's unitaries, its steps short enough to follow its carrier |
 | Resonators | `tergite_sim/chip/resonator.py` | a hanger's transmission, its dip moved by its transmon's level and pulled to its bare frequency by a strong tone |
 | Wiring | `tergite_sim/wiring.py` | which output drives which transmon, which output and mixer drive which coupler's flux line, and each feedline's output, input, cable gains, noise and time of flight, written apart from the compiler's hardware configuration |
 | Outputs | `tergite_sim/lab/signals.py` | a sequencer's output sample by sample from its timeline: gains, offsets, waveforms and NCO |

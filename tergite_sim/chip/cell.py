@@ -369,6 +369,8 @@ class Cell:
         collapses = []
         modes = [*self.transmons.values(), *self.couplers.values()]
         for lowering, mode in zip(self._lowerings, modes, strict=True):
+            if mode.t1 is None or mode.t2 is None:
+                continue
             number = lowering.T @ lowering
             dephasing = 1 / mode.t2 - 1 / (2 * mode.t1)
             collapses.append(math.sqrt(1 / mode.t1) * lowering)
