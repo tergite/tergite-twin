@@ -11,7 +11,25 @@ qblox-instruments talks to it as to hardware, so everything above the instrument
 | Part | Path | Role |
 | --- | --- | --- |
 | Sequencers | `tergite_sim/control/q1.py` | parses a Q1 program and runs it as a sequencer does: the parameters each `upd_param`, `play` or `acquire` latches, the waveforms played and the acquisitions made, each at its time |
+| Setups | `tergite_sim/control/setup.py` | what a module and its sequencers hold as a run starts: programs, waveforms, weights, NCO, gains, offsets, LO frequencies, attenuations and channel map |
+| Chip | `tergite_sim/chip/config.py` | the true parameters of the chip's transmons and resonators |
+| Transmons | `tergite_sim/chip/transmon.py` | a three-level transmon in its rotating frame: the Lindblad superoperators of idling and of drive tones, kept for reuse |
+| Resonators | `tergite_sim/chip/resonator.py` | a hanger's transmission, its dip moved by its transmon's level and pulled to its bare frequency by a strong tone |
+| Wiring | `tergite_sim/wiring.py` | which output drives which transmon, and each feedline's output, input, cable gains, noise and time of flight, written apart from the compiler's hardware configuration |
+| Outputs | `tergite_sim/lab/signals.py` | a sequencer's output sample by sample from its timeline: gains, offsets, waveforms and NCO |
+| Drive lines | `tergite_sim/lab/drive.py` | the tones on a transmon's drive line, played on it from its ground state through a whole run, each reading dephasing it |
+| Readout | `tergite_sim/lab/readout.py` | the readout tones through the feedline's resonators, delayed, downconverted, demodulated and integrated as an acquisition does |
+| Lab | `tergite_sim/lab/lab.py` | runs the modules' sequencers together, draws each shot's levels and accumulates each acquisition into its bin with noise |
 | Errors | `tergite_sim/exc.py` | `SimError` |
 
-The import layers are `chip`, `control` < `lab` < `instruments`, and qblox-instruments is imported in
+The import layers are `chip`, `control`, `wiring` < `lab` < `instruments`, and qblox-instruments is imported in
 `instruments/` only. `tests/test_styleguide.py` checks both.
+
+## How a run plays on the chip
+
+Each sequencer's program runs on its own to a timeline. A transmon's state then evolves through the whole run,
+shot after shot, without a reset: the tones on its drive line drive it and the time between them relaxes it, so
+too short a repetition time leaves it excited, as in the lab. At each acquisition on its feedline it is read: its
+level is drawn from its populations and its coherences cleared. The readout tone passes the feedline's resonators
+at that level, reaches the input after the feedline's time of flight, and is demodulated by the acquiring
+sequencer's NCO and summed into its bin.

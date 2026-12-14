@@ -389,7 +389,9 @@ class _Core:
         if not self._pending:
             return
         # kept within a turn, so that a long run does not lose the phase's precision
-        self._accumulated_phase = math.remainder(self._get_accumulated_phase(), 2 * math.pi)
+        self._accumulated_phase = math.remainder(
+            self._get_accumulated_phase(), 2 * math.pi
+        )
         self._phase_time = self._time
         for opcode, values in self._pending:
             self._apply(opcode, values)

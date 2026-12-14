@@ -95,7 +95,7 @@ runs `--update` and commits the shorter baseline; no commit adds to it.
 
 `tergite_sim/tests/test_styleguide.py` checks the rules below that a parser can see and the linters cannot: verbs,
 booleans, file order, banners, the licence header, `__all__`, type hints, the import layers
-(`chip`, `control` < `lab` < `instruments`) and qblox-instruments imported in `instruments` only. Its baseline is
+(`chip`, `control`, `wiring` < `lab` < `instruments`) and qblox-instruments imported in `instruments` only. Its baseline is
 `tests/fixtures/styleguide_baseline.txt`, which only shrinks. A new verb is added to its `VERBS` in review, never
 to the baseline.
 

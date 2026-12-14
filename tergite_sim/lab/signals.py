@@ -1,0 +1,261 @@
+# This code is part of Tergite
+#
+# (C) Copyright Chalmers Next Labs AB 2026
+#
+# This code is licensed under the Apache License, Version 2.0. You may
+# obtain a copy of this license in the LICENSE.txt file in the root directory
+# of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+#
+# Any modifications or derivative works of this code must retain this
+# copyright notice, and modified files need to carry a notice indicating
+# that they have been altered from the originals.
+"""What a sequencer outputs, sample by sample, from its timeline and its settings.
+
+A path's sample is the static gain times the dynamic gain times the waveform playing, plus
+the dynamic offset, all plus the static offset. A modulated sequencer multiplies path 0 plus
+i path 1 by its NCO's phasor; the RF output takes that up by its LO, as its upper sideband.
+"""
+
+import math
+from dataclasses import dataclass
+
+import numpy as np
+
+from tergite_sim.control import Timeline
+from tergite_sim.control.setup import SequencerSetup
+
+
+@dataclass(frozen=True)
+class Segment:
+    """A stretch of a sequencer's output at one NCO frequency and phase offset, in ns."""
+
+    start: int
+    stop: int
+    nco_frequency: float
+    nco_phase: float
+
+
+class SequencerOutput:
+    """A sequencer's output over its run."""
+
+    def __init__(self, sequencer: SequencerSetup, timeline: Timeline) -> None:
+        """Reads the sequencer's timeline.
+
+        Args:
+            sequencer: The sequencer, its waveforms and settings.
+            timeline: What its program did in real time.
+        """
+        self.sequencer = sequencer
+        self.timeline = timeline
+        self._update_times = np.array(
+            [u.time for u in timeline.updates], dtype=np.int64
+        )
+        self._gains = np.array([(1.0, 1.0)] + [u.gains for u in timeline.updates])
+        self._offsets = np.array([(0.0, 0.0)] + [u.offsets for u in timeline.updates])
+        self._play_times = np.array([p.time for p in timeline.plays], dtype=np.int64)
+        self._bank, self._bank_starts, self._bank_lengths = _get_bank(sequencer)
+        self._play_waveforms = np.array(
+            [p.waveforms for p in timeline.plays], dtype=np.int64
+        ).reshape(-1, 2)
+
+    def get_active_intervals(self) -> list[tuple[int, int]]:
+        """Gets the stretches, in ns, in which the output may not be zero, merged and in order.
+
+        Returns:
+            The intervals, each its start and stop.
+        """
+        intervals = [
+            (play.time, play.time + self._get_play_length(index))
+            for index, play in enumerate(self.timeline.plays)
+        ]
+        intervals += self._get_offset_intervals()
+        return _merge(sorted(i for i in intervals if i[1] > i[0]))
+
+    def get_segments(self, start: int, stop: int) -> list[Segment]:
+        """Splits a stretch at the NCO's updates.
+
+        Args:
+            start: The stretch's start, in ns.
+            stop: Its stop, in ns.
+
+        Returns:
+            Its segments, each at one frequency and phase offset.
+        """
+        inside = [u.time for u in self.timeline.updates if start < u.time < stop]
+        bounds = [start, *inside, stop]
+        segments = []
+        for first, last in zip(bounds[:-1], bounds[1:], strict=True):
+            frequency, phase = self.get_nco(first)
+            segments.append(Segment(first, last, frequency, phase))
+        return segments
+
+    def get_nco(self, time: int) -> tuple[float, float]:
+        """Gets the NCO's frequency, in Hz, and phase, in radians, at a time.
+
+        Args:
+            time: The time, in ns.
+
+        Returns:
+            The frequency and the phase.
+        """
+        index = int(np.searchsorted(self._update_times, time, side="right")) - 1
+        if index < 0:
+            frequency, phase, since = self.sequencer.nco_frequency, 0.0, 0
+        else:
+            update = self.timeline.updates[index]
+            frequency, phase, since = (
+                update.nco_frequency,
+                update.nco_phase,
+                update.time,
+            )
+        return frequency, phase + 2 * math.pi * frequency * (time - since) * 1e-9
+
+    def get_baseband(self, start: int, stop: int) -> np.ndarray:
+        """Gets path 0 plus i path 1, before the NCO, over a stretch.
+
+        Args:
+            start: The stretch's start, in ns.
+            stop: Its stop, in ns.
+
+        Returns:
+            A complex sample a nanosecond.
+        """
+        times = np.arange(start, stop, dtype=np.int64)
+        latest = np.searchsorted(self._update_times, times, side="right")
+        gains, offsets = self._gains[latest], self._offsets[latest]
+        waves = self._get_waves(times)
+        static_gains, static_offsets = self.sequencer.gains, self.sequencer.offsets
+        path0 = (
+            static_gains[0] * (gains[:, 0] * waves[:, 0] + offsets[:, 0])
+            + static_offsets[0]
+        )
+        path1 = (
+            static_gains[1] * (gains[:, 1] * waves[:, 1] + offsets[:, 1])
+            + static_offsets[1]
+        )
+        return path0 + 1j * path1
+
+    def get_output(self, start: int, stop: int) -> np.ndarray:
+        """Gets the output relative to its LO, the NCO's modulation included, over a stretch.
+
+        Args:
+            start: The stretch's start, in ns.
+            stop: Its stop, in ns.
+
+        Returns:
+            A complex sample a nanosecond.
+        """
+        baseband = self.get_baseband(start, stop)
+        if not self.sequencer.is_modulated:
+            return baseband
+        return baseband * np.exp(1j * self.get_phases(start, stop))
+
+    def get_frequencies(self, start: int, stop: int, lo_frequency: float) -> np.ndarray:
+        """Gets the output's carrier frequency, in Hz, sample by sample over a stretch.
+
+        Args:
+            start: The stretch's start, in ns.
+            stop: Its stop, in ns.
+            lo_frequency: The output's LO frequency, in Hz.
+
+        Returns:
+            A frequency a nanosecond.
+        """
+        frequencies = np.full(stop - start, lo_frequency)
+        if self.sequencer.is_modulated:
+            for segment in self.get_segments(start, stop):
+                frequencies[segment.start - start : segment.stop - start] += (
+                    segment.nco_frequency
+                )
+        return frequencies
+
+    def get_phases(self, start: int, stop: int) -> np.ndarray:
+        """Gets the NCO's phase, in radians, sample by sample over a stretch.
+
+        Args:
+            start: The stretch's start, in ns.
+            stop: Its stop, in ns.
+
+        Returns:
+            A phase a nanosecond.
+        """
+        phases = np.empty(stop - start)
+        for segment in self.get_segments(start, stop):
+            elapsed = np.arange(segment.stop - segment.start) * 1e-9
+            phases[segment.start - start : segment.stop - start] = (
+                segment.nco_phase + 2 * math.pi * segment.nco_frequency * elapsed
+            )
+        return phases
+
+    def _get_play_length(self, index: int) -> int:
+        first, second = self._play_waveforms[index]
+        return int(
+            max(
+                _read_table(self._bank_lengths, first),
+                _read_table(self._bank_lengths, second),
+            )
+        )
+
+    def _get_offset_intervals(self) -> list[tuple[int, int]]:
+        """Gets the stretches in which an offset, dynamic or static, is not zero."""
+        if any(self.sequencer.offsets):
+            return [(0, self.timeline.duration)]
+        intervals, since = [], None
+        for update in self.timeline.updates:
+            is_offset = any(update.offsets)
+            if is_offset and since is None:
+                since = update.time
+            elif not is_offset and since is not None:
+                intervals.append((since, update.time))
+                since = None
+        if since is not None:
+            intervals.append((since, self.timeline.duration))
+        return intervals
+
+    def _get_waves(self, times: np.ndarray) -> np.ndarray:
+        """Gets the waveform samples playing on each path at each time; 0 where none plays."""
+        waves = np.zeros((len(times), 2))
+        latest = np.searchsorted(self._play_times, times, side="right") - 1
+        is_played = latest >= 0
+        if not is_played.any():
+            return waves
+        elapsed = times - self._play_times[np.maximum(latest, 0)]
+        for path in range(2):
+            indices = self._play_waveforms[np.maximum(latest, 0), path]
+            starts = _read_table(self._bank_starts, indices)
+            lengths = _read_table(self._bank_lengths, indices)
+            is_playing = is_played & (elapsed < lengths)
+            waves[is_playing, path] = self._bank[(starts + elapsed)[is_playing]]
+        return waves
+
+
+def _get_bank(sequencer: SequencerSetup) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Lays the waveforms end to end: the samples, and each waveform's start and length, by index."""
+    size = max(sequencer.waveforms, default=-1) + 1
+    starts, lengths = np.zeros(size, dtype=np.int64), np.zeros(size, dtype=np.int64)
+    chunks, position = [], 0
+    for index, samples in sorted(sequencer.waveforms.items()):
+        starts[index], lengths[index] = position, len(samples)
+        chunks.append(np.asarray(samples, dtype=float))
+        position += len(samples)
+    bank = np.concatenate(chunks) if chunks else np.zeros(0)
+    return bank, starts, lengths
+
+
+def _read_table(table: np.ndarray, indices: np.ndarray | int) -> np.ndarray:
+    """Reads a table by waveform index; a waveform the sequencer was not sent has length 0."""
+    indices = np.asarray(indices)
+    is_known = indices < len(table)
+    return np.where(
+        is_known, table[np.where(is_known, indices, 0)] if len(table) else 0, 0
+    )
+
+
+def _merge(intervals: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    merged: list[tuple[int, int]] = []
+    for start, stop in intervals:
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], stop))
+        else:
+            merged.append((start, stop))
+    return merged

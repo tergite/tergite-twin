@@ -227,7 +227,7 @@ BANNER_COMMENT = re.compile(
 FORBIDDEN_IMPORTS = {
     "tergite_sim/chip": ("control", "lab", "wiring", "instruments"),
     "tergite_sim/control": ("chip", "lab", "wiring", "instruments"),
-    "tergite_sim/lab.py": ("instruments",),
+    "tergite_sim/lab": ("instruments",),
     "tergite_sim/wiring.py": ("chip", "control", "lab", "instruments"),
 }
 # each package that may import these, and only it; the twin never imports the compiler it tests

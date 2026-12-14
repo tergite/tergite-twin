@@ -1,0 +1,159 @@
+# This code is part of Tergite
+#
+# (C) Copyright Chalmers Next Labs AB 2026
+#
+# This code is licensed under the Apache License, Version 2.0. You may
+# obtain a copy of this license in the LICENSE.txt file in the root directory
+# of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+#
+# Any modifications or derivative works of this code must retain this
+# copyright notice, and modified files need to carry a notice indicating
+# that they have been altered from the originals.
+
+import dataclasses
+
+import numpy as np
+import pytest
+
+from tergite_sim.control import parse_program, run_program
+from tergite_sim.control.setup import SequencerSetup
+from tergite_sim.exc import SimError
+from tergite_sim.lab import Lab
+from tergite_sim.lab.signals import SequencerOutput
+from tergite_sim.tests.utils.lab import (
+    DRIVE_SLOT,
+    READOUT_SLOT,
+    TRANSMON_FREQUENCY,
+    get_chip,
+    get_modules,
+    get_wiring,
+)
+
+
+def read(amplitude: float, shots: int = 1, **kwargs) -> np.ndarray:
+    """Gets the mean integration of each bin."""
+    lab = Lab(get_chip(), get_wiring(), seed=0)
+    acquired = lab.run(get_modules(amplitude, shots, **kwargs))[(READOUT_SLOT, 0)][0]
+    return acquired.values / acquired.counts
+
+
+def test_a_pi_pulse_moves_the_readout_away_from_the_ground_state():
+    ground, excited = read(0.0)[0], read(1.0)[0]
+
+    assert abs(excited - ground) > 0.1 * abs(ground)
+
+
+def test_a_half_pi_pulse_reads_half_way_on_average():
+    ground, excited = read(0.0)[0], read(1.0)[0]
+
+    half = read(0.5, shots=400)[0]
+
+    assert abs(half - (ground + excited) / 2) < 0.15 * abs(excited - ground)
+
+
+def test_a_drive_off_resonance_does_not_excite():
+    assert read(1.0, drive_frequency=TRANSMON_FREQUENCY + 300e6)[0] == pytest.approx(
+        read(0.0)[0], rel=1e-2
+    )
+
+
+def test_shots_accumulate_into_their_bins_in_turn():
+    lab = Lab(get_chip(), get_wiring(), seed=0)
+
+    acquired = lab.run(get_modules(0.0, shots=6, bins=3))[(READOUT_SLOT, 0)][0]
+
+    assert acquired.counts.tolist() == [2, 2, 2]
+
+
+def test_the_readout_tone_far_from_the_resonator_passes_through():
+    far = read(0.0, readout_frequency=6.0e9)[0]
+
+    assert abs(read(1.0, readout_frequency=6.0e9)[0] - far) < 1e-3 * abs(far)
+
+
+def test_a_feedline_noise_spreads_the_shots():
+    lab = Lab(get_chip(), get_wiring(noise=0.01), seed=0)
+
+    acquired = lab.run(get_modules(0.0, shots=4, bins=4))[(READOUT_SLOT, 0)][0]
+
+    assert np.std(acquired.values) > 0
+
+
+def test_an_acquisition_misses_what_is_still_in_flight():
+    lab = Lab(get_chip(), get_wiring(delay=200), seed=0)
+
+    acquired = lab.run(get_modules(0.0))[(READOUT_SLOT, 0)][0]
+
+    assert abs(acquired.values[0]) == pytest.approx(0.8 * abs(read(0.0)[0]), rel=1e-2)
+
+
+def test_an_acquisition_into_a_bin_it_was_not_given_is_refused():
+    modules = get_modules(0.0, shots=2, bins=2)
+    readout = modules[1]
+    starved = dataclasses.replace(readout.sequencers[0], bin_counts={0: 1})
+    modules[1] = dataclasses.replace(readout, sequencers=(starved,))
+
+    with pytest.raises(SimError, match="bin 1"):
+        Lab(get_chip(), get_wiring(), seed=0).run(modules)
+
+
+def test_a_wiring_naming_a_missing_transmon_is_refused():
+    wiring = get_wiring().model_copy(
+        update={"drives": {"q9": get_wiring().drives["q0"]}}
+    )
+
+    with pytest.raises(SimError, match="q9"):
+        Lab(get_chip(), wiring)
+
+
+def test_a_drive_module_on_another_slot_drives_nothing():
+    modules = get_modules(1.0)
+    modules[0] = dataclasses.replace(modules[0], slot=DRIVE_SLOT + 5)
+    lab = Lab(get_chip(), get_wiring(), seed=0)
+
+    acquired = lab.run(modules)[(READOUT_SLOT, 0)][0]
+
+    assert acquired.values[0] == pytest.approx(
+        read(0.0)[0] * acquired.counts[0], rel=1e-2
+    )
+
+
+def test_static_gains_and_offsets_wrap_the_dynamic_ones():
+    program = parse_program(
+        """
+        set_awg_gain 16384,16384
+        set_awg_offs 8192,0
+        play 0,1,4
+        stop
+        """
+    )
+    sequencer = SequencerSetup(
+        index=0,
+        program=program,
+        waveforms={0: np.ones(4), 1: np.ones(4)},
+        weights={},
+        bin_counts={},
+        gains=(0.5, 1.0),
+        offsets=(0.1, 0.0),
+    )
+
+    baseband = SequencerOutput(sequencer, run_program(program)).get_baseband(0, 4)
+
+    assert baseband[0] == pytest.approx(0.5 * (0.5 + 0.25) + 0.1 + 0.5j)
+
+
+def test_the_nco_turns_the_output_at_its_frequency():
+    program = parse_program("set_awg_offs 8192,0\nupd_param 8\nstop")
+    sequencer = SequencerSetup(
+        index=0,
+        program=program,
+        waveforms={},
+        weights={},
+        bin_counts={},
+        nco_frequency=125e6,
+        is_modulated=True,
+    )
+
+    output = SequencerOutput(sequencer, run_program(program, 125e6)).get_output(0, 8)
+
+    assert output[2] == pytest.approx(0.25j)

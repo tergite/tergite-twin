@@ -1,0 +1,156 @@
+# This code is part of Tergite
+#
+# (C) Copyright Chalmers Next Labs AB 2026
+#
+# This code is licensed under the Apache License, Version 2.0. You may
+# obtain a copy of this license in the LICENSE.txt file in the root directory
+# of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+#
+# Any modifications or derivative works of this code must retain this
+# copyright notice, and modified files need to carry a notice indicating
+# that they have been altered from the originals.
+"""A one-transmon chip wired to a drive module and a readout module, and Q1 programs for it."""
+
+import numpy as np
+
+from tergite_sim.chip import ChipConfig, Resonator, Transmon
+from tergite_sim.control import parse_program
+from tergite_sim.control.setup import ModuleSetup, SequencerSetup
+from tergite_sim.wiring import Feedline, Port, Wiring
+
+DRIVE_SLOT = 1
+READOUT_SLOT = 2
+TRANSMON_FREQUENCY = 4.0e9
+DRIVE_LO = 3.9e9
+RESONATOR_FREQUENCY = 6.5e9
+READOUT_LO = 6.55e9
+# a pulse of this length, at full scale, turns the transmon half a turn
+PI_LENGTH = 20
+RABI_FREQUENCY = 1 / (2 * PI_LENGTH * 1e-9)
+SHOT_PERIOD = 300_000
+INTEGRATION = 1000
+
+
+def get_chip() -> ChipConfig:
+    """Gets a chip of one transmon, q0, and its resonator."""
+    return ChipConfig(
+        transmons={
+            "q0": Transmon(
+                frequency=TRANSMON_FREQUENCY,
+                anharmonicity=-200e6,
+                rabi_frequency=RABI_FREQUENCY,
+                t1=50e-6,
+                t2=40e-6,
+            )
+        },
+        resonators={
+            "q0": Resonator(
+                frequency=RESONATOR_FREQUENCY,
+                dispersive_shift=-1e6,
+                bare_frequency=RESONATOR_FREQUENCY + 2e6,
+                critical_amplitude=0.5,
+                internal_quality=1e6,
+                coupling_quality=2e4,
+            )
+        },
+    )
+
+
+def get_wiring(noise: float = 0.0, delay: int = 0) -> Wiring:
+    """Gets q0's drive line on the drive module and its feedline on the readout module."""
+    return Wiring(
+        drives={"q0": Port(slot=DRIVE_SLOT, index=0)},
+        feedlines=(
+            Feedline(
+                transmons=("q0",),
+                source=Port(slot=READOUT_SLOT, index=0),
+                sink=Port(slot=READOUT_SLOT, index=0),
+                noise=noise,
+                delay=delay,
+            ),
+        ),
+    )
+
+
+def get_modules(
+    amplitude: float,
+    shots: int = 1,
+    drive_frequency: float = TRANSMON_FREQUENCY,
+    readout_frequency: float = RESONATOR_FREQUENCY,
+    bins: int = 1,
+) -> list[ModuleSetup]:
+    """Gets the two modules for shots of a square pulse on q0, then its readout.
+
+    Args:
+        amplitude: The pulse's amplitude, in full-scale units.
+        shots: How many times the pulse and readout repeat.
+        drive_frequency: The pulse's frequency, in Hz.
+        readout_frequency: The readout tone's frequency, in Hz.
+        bins: How many bins the shots acquire into, in turn.
+
+    Returns:
+        The drive module, then the readout module.
+    """
+    gain = round(amplitude * (2**15 - 1)) & 0xFFFF
+    drive = parse_program(
+        f"""
+        move {shots},R0
+        shot: wait_sync 4
+         set_awg_gain {gain},{gain}
+         play 0,1,{PI_LENGTH}
+         wait {SHOT_PERIOD - PI_LENGTH}
+         loop R0,@shot
+        stop
+        """
+    )
+    readout = parse_program(
+        f"""
+        move {shots},R0
+        move 0,R1
+        shot: wait_sync 4
+         wait {PI_LENGTH}
+         set_awg_offs 8192,0
+         upd_param 4
+         acquire 0,R1,{INTEGRATION}
+         set_awg_offs 0,0
+         upd_param 4
+         wait {SHOT_PERIOD - PI_LENGTH - INTEGRATION - 8}
+         add R1,1,R1
+         jlt R1,{bins},@next
+         move 0,R1
+        next: loop R0,@shot
+        stop
+        """
+    )
+    drive_sequencer = SequencerSetup(
+        index=0,
+        program=drive,
+        waveforms={0: np.ones(PI_LENGTH), 1: np.zeros(PI_LENGTH)},
+        weights={},
+        bin_counts={},
+        nco_frequency=drive_frequency - DRIVE_LO,
+        is_modulated=True,
+        outputs=(0,),
+    )
+    readout_sequencer = SequencerSetup(
+        index=0,
+        program=readout,
+        waveforms={},
+        weights={},
+        bin_counts={0: bins},
+        nco_frequency=readout_frequency - READOUT_LO,
+        is_modulated=True,
+        is_demodulated=True,
+        integration_length=INTEGRATION,
+        outputs=(0,),
+        inputs=(0,),
+    )
+    return [
+        ModuleSetup(DRIVE_SLOT, (drive_sequencer,), output_frequencies={0: DRIVE_LO}),
+        ModuleSetup(
+            READOUT_SLOT,
+            (readout_sequencer,),
+            output_frequencies={0: READOUT_LO},
+            input_frequencies={0: READOUT_LO},
+        ),
+    ]
