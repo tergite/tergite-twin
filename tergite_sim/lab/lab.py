@@ -17,8 +17,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from tergite_sim.chip.cell import Cell
-from tergite_sim.chip.config import ChipConfig, Coupler
+from tergite_sim.chip.cell import Cell, get_parked_energies, get_static_energies
+from tergite_sim.chip.config import ChipConfig, Coupler, Transmon
 from tergite_sim.control import Acquisition, run_program
 from tergite_sim.control.setup import ModuleSetup
 from tergite_sim.exc import SimError
@@ -50,7 +50,11 @@ class Lab:
     """A chip wired to a cluster."""
 
     def __init__(
-        self, chip: ChipConfig, wiring: Wiring, seed: int | None = None
+        self,
+        chip: ChipConfig,
+        wiring: Wiring,
+        seed: int | None = None,
+        should_simulate_static_zz: bool = True,
     ) -> None:
         """Wires the chip.
 
@@ -58,6 +62,8 @@ class Lab:
             chip: The chip's true parameters.
             wiring: How the cluster is wired to it.
             seed: Seeds the shots' levels and noise, so that runs repeat; fresh if None.
+            should_simulate_static_zz: Whether two driven transmons pick up the static ZZ of
+                the parked coupler between them, which plays them together.
 
         Raises:
             SimError: The wiring names a transmon or coupler the chip lacks.
@@ -65,8 +71,26 @@ class Lab:
         _check_wiring(chip, wiring)
         self.chip = chip
         self.wiring = wiring
+        self.should_simulate_static_zz = should_simulate_static_zz
         self._rng = np.random.default_rng(seed)
-        self._cells: dict[tuple[tuple[str, ...], tuple[str, ...]], Cell] = {}
+        self._currents: dict[str, float] = {}
+        self._cells: dict[tuple[tuple[str, ...], ...], Cell] = {}
+        self._parked: dict[tuple[str, float], np.ndarray] = {}
+
+    def set_current(self, coupler: str, current: float) -> None:
+        """Sets the DC current through a coupler's flux bias, which moves its flux.
+
+        Args:
+            coupler: The coupler's name.
+            current: The current, in amperes.
+
+        Raises:
+            SimError: The chip has no such coupler.
+        """
+        if coupler not in self.chip.couplers:
+            raise SimError(f"the chip has no coupler {coupler}")
+        self._currents[coupler] = current
+        self._cells.clear()
 
     def run(
         self, modules: Sequence[ModuleSetup]
@@ -135,8 +159,9 @@ class Lab:
     ) -> Levels:
         """Draws each read transmon's level at each of its readings, a cell's levels jointly.
 
-        Couplers whose flux lines play join their transmons into a cell; every other transmon
-        is a cell of its own.
+        Couplers whose flux lines play join their transmons into a cell, and so do parked
+        couplers between driven transmons if they pick up its static ZZ; every other
+        transmon is a cell of its own.
         """
         times = _get_reading_times(self.wiring.feedlines, outputs)
         pulses = {
@@ -144,18 +169,35 @@ class Lab:
             for name in [*self.chip.transmons, *self.wiring.fluxes]
         }
         active = [name for name in self.wiring.fluxes if pulses[name]]
+        links = active + self._get_static_links(pulses, active)
         levels: Levels = {time: {} for names in times.values() for time in names}
         for transmons, couplers in _get_groups(
-            self.chip.couplers, self.chip.transmons, active
+            self.chip.couplers, self.chip.transmons, links
         ):
             cell_pulses = [
-                pulse for name in [*transmons, *couplers] for pulse in pulses[name]
+                pulse
+                for name in [*transmons, *couplers]
+                for pulse in pulses.get(name, [])
             ]
             read = {name: times[name] for name in transmons if name in times}
             if read:
-                cell = self._get_cell(transmons, couplers)
+                cell = self._get_cell(transmons, couplers, active)
                 self._draw_cell_levels(cell, cell_pulses, read, levels)
         return levels
+
+    def _get_static_links(
+        self, pulses: Mapping[str, list[Pulse]], active: Sequence[str]
+    ) -> list[str]:
+        """Gets the parked couplers whose static ZZ joins their transmons, both driven."""
+        if not self.should_simulate_static_zz:
+            return []
+        driven = {name for name in self.chip.transmons if pulses[name]}
+        driven |= {t for name in active for t in self.chip.couplers[name].transmons}
+        return [
+            name
+            for name, coupler in self.chip.couplers.items()
+            if name not in active and set(coupler.transmons) <= driven
+        ]
 
     def _draw_cell_levels(
         self,
@@ -176,16 +218,71 @@ class Lab:
                 {name: drawn[name] for name, names in times.items() if time in names}
             )
 
-    def _get_cell(self, transmons: tuple[str, ...], couplers: tuple[str, ...]) -> Cell:
-        key = (transmons, couplers)
+    def _get_cell(
+        self,
+        transmons: tuple[str, ...],
+        couplers: tuple[str, ...],
+        active: Sequence[str],
+    ) -> Cell:
+        """Gets the cell of the transmons, its active couplers its modes and its parked ones static."""
+        modes = tuple(name for name in couplers if name in active)
+        static = tuple(name for name in couplers if name not in active)
+        parked = tuple(name for name in self.chip.couplers if name not in active)
+        key = (transmons, modes, static, parked)
         cell = self._cells.get(key)
         if cell is None:
             cell = Cell(
-                {name: self.chip.transmons[name] for name in transmons},
-                {name: self.chip.couplers[name] for name in couplers},
+                {name: self._get_shifted(name, parked) for name in transmons},
+                {name: self.chip.couplers[name] for name in modes},
+                {name: self._get_flux(name) for name in modes},
+                {
+                    self.chip.couplers[name].transmons: get_static_energies(
+                        self._get_parked_energies(name)
+                    )
+                    for name in static
+                },
             )
             self._cells[key] = cell
         return cell
+
+    def _get_shifted(self, name: str, parked: Sequence[str]) -> Transmon:
+        """Gets a transmon as the parked couplers' currents move it from its flux offsets."""
+        transmon = self.chip.transmons[name]
+        frequency, second = (
+            transmon.frequency,
+            2 * transmon.frequency + transmon.anharmonicity,
+        )
+        for coupler in parked:
+            config = self.chip.couplers[coupler]
+            flux = self._get_flux(coupler)
+            if name not in config.transmons or flux == config.flux_offset:
+                continue
+            levels = (1, 0) if config.transmons[0] == name else (0, 1)
+            shift = self._get_parked_energies(coupler) - self._get_parked_energies(
+                coupler, config.flux_offset
+            )
+            frequency += shift[levels]
+            second += shift[tuple(2 * level for level in levels)]
+        return transmon.model_copy(
+            update={"frequency": frequency, "anharmonicity": second - 2 * frequency}
+        )
+
+    def _get_parked_energies(self, name: str, flux: float | None = None) -> np.ndarray:
+        """Gets a parked coupler's transmons' energies, at its flux or another."""
+        coupler = self.chip.couplers[name]
+        flux = self._get_flux(name) if flux is None else flux
+        energies = self._parked.get((name, flux))
+        if energies is None:
+            first, second = (self.chip.transmons[t] for t in coupler.transmons)
+            energies = get_parked_energies(first, second, coupler, flux)
+            self._parked[(name, flux)] = energies
+        return energies
+
+    def _get_flux(self, name: str) -> float:
+        coupler = self.chip.couplers[name]
+        return coupler.flux_offset + coupler.flux_per_current * self._currents.get(
+            name, 0.0
+        )
 
     def _get_line_pulses(
         self,
@@ -261,11 +358,11 @@ def _get_reading_times(
 
 
 def _get_groups(
-    couplers: Mapping[str, Coupler], transmons: Sequence[str], active: Sequence[str]
+    couplers: Mapping[str, Coupler], transmons: Sequence[str], links: Sequence[str]
 ) -> list[tuple[tuple[str, ...], tuple[str, ...]]]:
-    """Gets the transmons joined by the active couplers, each group with its couplers."""
+    """Gets the transmons joined by the linking couplers, each group with its couplers."""
     group_of = {name: {name} for name in transmons}
-    for name in active:
+    for name in links:
         first, second = couplers[name].transmons
         joined = group_of[first] | group_of[second]
         for member in joined:
@@ -274,7 +371,7 @@ def _get_groups(
     for members in {id(g): g for g in group_of.values()}.values():
         ordered = tuple(name for name in transmons if name in members)
         joining = tuple(
-            name for name in active if couplers[name].transmons[0] in members
+            name for name in links if couplers[name].transmons[0] in members
         )
         groups.append((ordered, joining))
     return sorted(groups, key=lambda group: list(transmons).index(group[0][0]))

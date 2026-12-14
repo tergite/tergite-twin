@@ -42,8 +42,10 @@ at that level, reaches the input after the feedline's time of flight, and is dem
 sequencer's NCO and summed into its bin.
 
 A coupler whose flux line plays in a run joins its transmons into one cell, and the cell's levels are drawn
-together; every other transmon is a cell of its own. A coupler that stays at its flux offset is left out, so its
-residual ZZ is not simulated: the transmons' configured frequencies are their dressed ones at that offset. In a
+together. A parked coupler, whose line does not play, is left out of the cells as a mode: it shifts its
+transmons' frequencies as `Lab.set_current` moves it from its flux offset, where their configured frequencies
+are their dressed ones, and, unless the lab is told not to, joins two driven transmons into a cell with its
+static ZZ. Every other transmon is a cell of its own: one that is not driven stays in its ground state. In a
 cell, drive tones that overlap on distinct transmons are each played as if alone, which holds while their drives
 commute; a flux pulse that overlaps any other tone is refused. A flux pulse's carrier phase is kept to 1/64 of a
 turn, so that the pulses of a run's shots are computed once.

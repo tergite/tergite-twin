@@ -64,6 +64,7 @@ class Cell:
         transmons: Mapping[str, Transmon],
         couplers: Mapping[str, Coupler] | None = None,
         fluxes: Mapping[str, float] | None = None,
+        static: Mapping[tuple[str, str], np.ndarray] | None = None,
     ) -> None:
         """Models the cell.
 
@@ -71,6 +72,8 @@ class Cell:
             transmons: Its transmons, by name.
             couplers: The couplers between them, by name.
             fluxes: Each coupler's flux, in flux quanta; its flux offset if left out.
+            static: The energies, in Hz, that parked couplers outside the cell add to pairs of
+                its transmons, by pair, each indexed by their levels; see `get_static_energies`.
 
         Raises:
             SimError: The cell has too many modes, or a coupler a transmon outside it.
@@ -84,6 +87,7 @@ class Cell:
         self.modes = {name: mode for mode, name in enumerate([*transmons, *couplers])}
         _check_modes(self.modes, couplers)
         self.fluxes = {name: fluxes[name] for name in couplers}
+        self.static = dict(static or {})
         self.frame_frequency = float(np.mean([t.frequency for t in transmons.values()]))
         excitations = 3 if len(self.modes) <= MAX_MODES_AT_THREE else 2
         self.basis = np.array(
@@ -352,6 +356,13 @@ class Cell:
             + anharmonicity / 2 * levels[:, mode] * (levels[:, mode] - 1)
             for mode, (frequency, anharmonicity) in enumerate(parameters)
         )
+        for (first, second), energies in self.static.items():
+            diagonal = (
+                diagonal
+                + energies[
+                    self.basis[:, self.modes[first]], self.basis[:, self.modes[second]]
+                ]
+            )
         hamiltonian = np.diag(diagonal).astype(float)
         for name, coupler in self.couplers.items():
             for transmon, coupling in zip(
@@ -393,6 +404,56 @@ class Cell:
         if len(self._kept) >= MAX_KEPT:
             self._kept.clear()
         self._kept[key] = value
+
+
+def get_parked_energies(
+    first: Transmon, second: Transmon, coupler: Coupler, flux: float
+) -> np.ndarray:
+    """Gets the energies of two transmons with a coupler between them parked in its ground state.
+
+    Args:
+        first: The coupler's first transmon.
+        second: Its second.
+        coupler: The coupler.
+        flux: Its flux, in flux quanta.
+
+    Returns:
+        The energy, in Hz, of each pair of the transmons' levels above their ground state,
+        indexed by their levels.
+    """
+    names = coupler.transmons
+    cell = Cell(
+        {names[0]: first, names[1]: second}, {"coupler": coupler}, {"coupler": flux}
+    )
+    energies = np.real(
+        np.einsum("ij,ik,kj->j", cell._dressed.conj(), cell._hamiltonian, cell._dressed)
+    )
+    found = {
+        (state[0], state[1]): energies[i] - energies[0]
+        for i, state in enumerate(cell.basis)
+        if state[2] == 0
+    }
+    singles = [
+        [found[(level, 0)] for level in range(LEVELS)],
+        [found[(0, level)] for level in range(LEVELS)],
+    ]
+    # the levels the cell's basis leaves out pick up no energy of the pair's own
+    table = np.add.outer(*singles)
+    for levels, energy in found.items():
+        table[levels] = energy
+    return table
+
+
+def get_static_energies(parked: np.ndarray) -> np.ndarray:
+    """Gets what a parked coupler adds to its transmons' pair beyond each transmon's own energies.
+
+    Args:
+        parked: The pair's energies, as `get_parked_energies` gives them.
+
+    Returns:
+        The energies, in Hz, indexed by the transmons' levels, nought where either is in |0>.
+    """
+    return parked - parked[:, :1] - parked[:1, :]
 
 
 def _check_modes(modes: Mapping[str, int], couplers: Mapping[str, Coupler]) -> None:

@@ -16,7 +16,7 @@ import numpy as np
 import pytest
 
 from tergite_sim.chip import ChipConfig
-from tergite_sim.chip.cell import Cell
+from tergite_sim.chip.cell import Cell, get_parked_energies
 from tergite_sim.control import parse_program, run_program
 from tergite_sim.control.setup import SequencerSetup
 from tergite_sim.exc import SimError
@@ -201,3 +201,42 @@ def test_a_flux_pulse_overlapping_a_drive_tone_is_refused():
 
     with pytest.raises(SimError, match="flux pulse overlaps"):
         get_read_populations(cell, [get_pi_pulse("q0"), flux], [1000])
+
+
+def get_biased_lab() -> Lab:
+    """Gets a lab of the coupled chip whose coupler moves a hundredth of a flux quantum a mA."""
+    chip = get_coupled_chip()
+    coupler = chip.couplers["c"].model_copy(update={"flux_per_current": 10.0})
+    return Lab(
+        chip.model_copy(update={"couplers": {"c": coupler}}), get_coupled_wiring()
+    )
+
+
+def test_a_current_through_a_parked_coupler_moves_its_transmons_frequency():
+    lab = get_biased_lab()
+    coupler = lab.chip.couplers["c"]
+    lab.set_current("c", 2e-3)
+
+    cell = lab._get_cell(("q0",), (), [])
+
+    first, second = (lab.chip.transmons[name] for name in coupler.transmons)
+    moved = get_parked_energies(first, second, coupler, coupler.flux_offset + 0.02)
+    frequency = cell._get_transitions(cell._hamiltonian)[0][0]
+    assert frequency == pytest.approx(moved[1, 0], abs=1e3)
+    assert abs(frequency - first.frequency) > 1e5
+
+
+def test_two_driven_transmons_pick_up_their_parked_couplers_static_zz():
+    lab = get_biased_lab()
+    coupler = lab.chip.couplers["c"]
+    first, second = (lab.chip.transmons[name] for name in coupler.transmons)
+    parked = get_parked_energies(first, second, coupler, coupler.flux_offset)
+
+    cell = lab._get_cell(("q0", "q1"), ("c",), [])
+
+    energies = {
+        tuple(state): cell._hamiltonian[i, i] for i, state in enumerate(cell.basis)
+    }
+    zz = energies[(1, 1)] - energies[(1, 0)] - energies[(0, 1)] + energies[(0, 0)]
+    assert zz == pytest.approx(parked[1, 1] - parked[1, 0] - parked[0, 1], abs=1.0)
+    assert abs(zz) > 1e3
