@@ -81,8 +81,9 @@ class SequencerOutput:
         Returns:
             Its segments, each at one frequency and phase offset.
         """
-        inside = [u.time for u in self.timeline.updates if start < u.time < stop]
-        bounds = [start, *inside, stop]
+        first = np.searchsorted(self._update_times, start, side="right")
+        last = np.searchsorted(self._update_times, stop, side="left")
+        bounds = [start, *self._update_times[first:last].tolist(), stop]
         segments = []
         for first, last in zip(bounds[:-1], bounds[1:], strict=True):
             frequency, phase = self.get_nco(first)

@@ -139,7 +139,8 @@ def _get_turns(frequency: float, time: int) -> float:
 
 def _check_overlaps(cell: Cell, pulses: list[Pulse]) -> None:
     for index, first in enumerate(pulses):
-        for second in pulses[index + 1 :]:
+        for later in range(index + 1, len(pulses)):
+            second = pulses[later]
             if second.tone.start >= first.tone.stop:
                 break
             if first.name == second.name:
