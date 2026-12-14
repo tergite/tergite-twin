@@ -56,9 +56,16 @@ def get_tones(output: SequencerOutput, lo_frequency: float, scale: float) -> lis
         Its tones, each with its phase in turns at its start.
     """
     tones = []
+    # the scaled envelope of each baseband, which equal stretches share
+    scaled: dict[int, tuple[np.ndarray, np.ndarray]] = {}
     for start, stop in output.get_active_intervals():
         for segment in output.get_segments(start, stop):
-            envelope = output.get_baseband(segment.start, segment.stop) * scale
+            baseband = output.get_baseband(segment.start, segment.stop)
+            kept = scaled.get(id(baseband))
+            if kept is None or kept[0] is not baseband:
+                kept = (baseband, baseband * scale)
+                scaled[id(baseband)] = kept
+            envelope = kept[1]
             if not envelope.any():
                 continue
             nco_frequency, nco_phase = (

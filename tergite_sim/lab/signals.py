@@ -24,6 +24,9 @@ import numpy as np
 from tergite_sim.control import Timeline
 from tergite_sim.control.setup import SequencerSetup
 
+# stretches whose baseband a sequencer keeps, so that a run's repeated shots build it once
+KEPT_BASEBANDS = 4096
+
 
 @dataclass(frozen=True)
 class Segment:
@@ -57,6 +60,14 @@ class SequencerOutput:
         self._play_waveforms = np.array(
             [p.waveforms for p in timeline.plays], dtype=np.int64
         ).reshape(-1, 2)
+        self._play_lengths = np.max(
+            [
+                _read_table(self._bank_lengths, self._play_waveforms[:, path])
+                for path in (0, 1)
+            ],
+            axis=0,
+        )
+        self._basebands: dict[tuple, np.ndarray] = {}
 
     def get_active_intervals(self) -> list[tuple[int, int]]:
         """Gets the stretches, in ns, in which the output may not be zero, merged and in order.
@@ -120,10 +131,49 @@ class SequencerOutput:
             stop: Its stop, in ns.
 
         Returns:
-            A complex sample a nanosecond.
+            A complex sample a nanosecond, read-only.
         """
+        key = self._get_baseband_key(start, stop)
+        baseband = self._basebands.get(key)
+        if baseband is None:
+            baseband = self._compute_baseband(start, stop)
+            baseband.flags.writeable = False
+            if len(self._basebands) >= KEPT_BASEBANDS:
+                self._basebands.clear()
+            self._basebands[key] = baseband
+        return baseband
+
+    def _get_baseband_key(self, start: int, stop: int) -> tuple:
+        """Gets what decides a stretch's baseband, relative to its start: the gains and
+        offsets in force and set in it, the play still sounding into it and those in it."""
+        first, last = np.searchsorted(
+            self._update_times, (start, stop - 1), side="right"
+        )
+        updates = (
+            (self._update_times[first:last] - start).tobytes(),
+            self._gains[first : last + 1].tobytes(),
+            self._offsets[first : last + 1].tobytes(),
+        )
+        first, last = np.searchsorted(self._play_times, (start, stop - 1), side="right")
+        sounding = None
+        if (
+            first
+            and start - self._play_times[first - 1] < self._play_lengths[first - 1]
+        ):
+            sounding = (
+                int(start - self._play_times[first - 1]),
+                self._play_waveforms[first - 1].tobytes(),
+            )
+        plays = (
+            (self._play_times[first:last] - start).tobytes(),
+            self._play_waveforms[first:last].tobytes(),
+        )
+        return stop - start, updates, sounding, plays
+
+    def _compute_baseband(self, start: int, stop: int) -> np.ndarray:
+        """Computes a stretch's baseband sample by sample."""
         times = np.arange(start, stop, dtype=np.int64)
-        latest = np.searchsorted(self._update_times, times, side="right")
+        latest = _count_until(self._update_times, times)
         gains, offsets = self._gains[latest], self._offsets[latest]
         waves = self._get_waves(times)
         static_gains, static_offsets = self.sequencer.gains, self.sequencer.offsets
@@ -217,7 +267,7 @@ class SequencerOutput:
     def _get_waves(self, times: np.ndarray) -> np.ndarray:
         """Gets the waveform samples playing on each path at each time; 0 where none plays."""
         waves = np.zeros((len(times), 2))
-        latest = np.searchsorted(self._play_times, times, side="right") - 1
+        latest = _count_until(self._play_times, times) - 1
         is_played = latest >= 0
         if not is_played.any():
             return waves
@@ -242,6 +292,16 @@ def _get_bank(sequencer: SequencerSetup) -> tuple[np.ndarray, np.ndarray, np.nda
         position += len(samples)
     bank = np.concatenate(chunks) if chunks else np.zeros(0)
     return bank, starts, lengths
+
+
+def _count_until(events: np.ndarray, times: np.ndarray) -> np.ndarray:
+    """Counts the sorted event times at or before each of the ascending times."""
+    if not len(times):
+        return np.zeros(0, dtype=np.int64)
+    # a stretch spans few of a run's events, so it searches among those alone
+    first = np.searchsorted(events, times[0], side="right")
+    last = np.searchsorted(events, times[-1], side="right")
+    return first + np.searchsorted(events[first:last], times, side="right")
 
 
 def _read_table(table: np.ndarray, indices: np.ndarray | int) -> np.ndarray:

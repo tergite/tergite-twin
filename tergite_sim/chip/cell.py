@@ -109,6 +109,8 @@ class Cell:
         self._collapses = self._get_collapses()
         self._coherences = (self._totals[:, np.newaxis] - self._totals).ravel()
         self._kept: dict[Hashable, object] = {}
+        # each envelope's bytes, by its identity, with the envelope to tell a reused id apart
+        self._envelope_keys: dict[int, tuple[np.ndarray, bytes]] = {}
 
     def get_ground_state(self) -> np.ndarray:
         """Gets the cell's ground state.
@@ -153,7 +155,7 @@ class Cell:
         """
         mode = self.modes[name]
         detuning = frequency - self.frame_frequency
-        key = ("tone", mode, envelope.tobytes(), round(frequency))
+        key = ("tone", mode, self._get_envelope_key(envelope), round(frequency))
         propagator = self._kept.get(key)
         if propagator is None:
             propagator = self._get_tone_propagator(mode, envelope, frequency)
@@ -187,7 +189,7 @@ class Cell:
             The state after the pulse.
         """
         phase = round(phase * PHASE_BINS) % PHASE_BINS / PHASE_BINS
-        key = ("flux", name, envelope.tobytes(), round(frequency), phase)
+        key = ("flux", name, self._get_envelope_key(envelope), round(frequency), phase)
         unitaries = self._kept.get(key)
         if unitaries is None:
             unitaries = self._get_flux_unitaries(name, envelope, frequency, phase)
@@ -398,6 +400,17 @@ class Cell:
                 lower[mode] -= 1
                 lowering[self._index[tuple(lower)], column] = math.sqrt(state[mode])
         return lowering
+
+    def _get_envelope_key(self, envelope: np.ndarray) -> bytes:
+        """Gets an envelope's bytes, once for each envelope a run's shots share."""
+        kept = self._envelope_keys.get(id(envelope))
+        if kept is not None and kept[0] is envelope:
+            return kept[1]
+        if len(self._envelope_keys) >= MAX_KEPT:
+            self._envelope_keys.clear()
+        key = envelope.tobytes()
+        self._envelope_keys[id(envelope)] = (envelope, key)
+        return key
 
     def _keep(self, key: Hashable, value: object) -> None:
         """Keeps a value by its key, forgetting all once there are too many."""

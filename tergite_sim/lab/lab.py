@@ -208,6 +208,7 @@ class Lab:
     ) -> None:
         """Draws a cell's state at each reading of its transmons, and records the read ones' levels."""
         read = sorted({time for names in times.values() for time in names})
+        readings = {name: set(names) for name, names in times.items()}
         populations = get_read_populations(cell, pulses, read)
         for time, draw in zip(read, self._rng.random(len(read)), strict=True):
             cumulative = np.cumsum(populations[time])
@@ -215,7 +216,7 @@ class Lab:
                 int(np.searchsorted(cumulative, draw * cumulative[-1]))
             )
             levels[time].update(
-                {name: drawn[name] for name, names in times.items() if time in names}
+                {name: drawn[name] for name, names in readings.items() if time in names}
             )
 
     def _get_cell(
