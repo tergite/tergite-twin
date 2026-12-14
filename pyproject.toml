@@ -38,6 +38,8 @@ dependencies = [
     "pydantic>=2.11.3,<3",
     # tergite-backend's and tergite-tuner's; the twin hooks into its dummy transports
     "qblox-instruments~=0.14.2",
+    # tergite-backend's 0.49 up; 0.57 drops the qcodes.instrument.base that 0.14.2 imports
+    "qcodes>=0.49,<0.57",
 ]
 
 [dependency-groups]
