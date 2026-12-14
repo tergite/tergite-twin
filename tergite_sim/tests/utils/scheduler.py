@@ -19,6 +19,15 @@ from qblox_scheduler.instrument_coordinator.components.qblox import ClusterCompo
 
 from tergite_sim.instruments import TwinCluster
 from tergite_sim.lab import Lab
+from tergite_sim.tests.utils.cz import (
+    CONTROL_FREQUENCY,
+    CONTROL_RESONATOR,
+    FLUX_SLOT,
+    TARGET_FREQUENCY,
+    TARGET_RESONATOR,
+    get_coupled_chip,
+    get_coupled_wiring,
+)
 from tergite_sim.tests.utils.lab import (
     DRIVE_LO,
     DRIVE_SLOT,
@@ -35,7 +44,9 @@ MODULES = {
     DRIVE_SLOT: ClusterType.CLUSTER_QCM_RF,
     READOUT_SLOT: ClusterType.CLUSTER_QRM_RF,
 }
+COUPLED_MODULES = MODULES | {FLUX_SLOT: ClusterType.CLUSTER_QCM_RF}
 TIME_OF_FLIGHT = 100
+FLUX_LO = 3.9e9
 
 
 def get_cluster() -> TwinCluster:
@@ -88,6 +99,63 @@ def get_device(drive_output: int = 0) -> QuantumDevice:
                     "q0:mw",
                 ],
                 [f"{CLUSTER_NAME}.module{READOUT_SLOT}.complex_output_0", "q0:res"],
+            ]
+        },
+    }
+    return device
+
+
+def get_coupled_cluster() -> TwinCluster:
+    """Gets a twin cluster driving the coupled chip of `tests.utils.cz`."""
+    lab = Lab(get_coupled_chip(), get_coupled_wiring(delay=TIME_OF_FLIGHT), seed=0)
+    return TwinCluster(CLUSTER_NAME, lab, COUPLED_MODULES)
+
+
+def get_coupled_device() -> QuantumDevice:
+    """Gets a device of q0 and q1, and the port c:fl of their coupler's flux line, compiled for
+    the coupled twin cluster."""
+    device = QuantumDevice("device")
+    for name, frequency, resonator in (
+        ("q0", CONTROL_FREQUENCY, CONTROL_RESONATOR),
+        ("q1", TARGET_FREQUENCY, TARGET_RESONATOR),
+    ):
+        transmon = BasicTransmonElement(name)
+        device.add_element(transmon)
+        transmon.clock_freqs.f01 = frequency
+        transmon.clock_freqs.readout = resonator
+        transmon.measure.acq_delay = TIME_OF_FLIGHT * 1e-9
+        transmon.measure.pulse_amp = 0.05
+        transmon.measure.pulse_duration = 1.2e-6
+        transmon.measure.integration_time = 1e-6
+        # long enough for the coupler and both transmons to relax between shots
+        transmon.reset.duration = 500e-6
+    device.hardware_config = {
+        "config_type": "QbloxHardwareCompilationConfig",
+        "hardware_description": {
+            CLUSTER_NAME: {
+                "instrument_type": "Cluster",
+                "ref": "internal",
+                "modules": {
+                    str(DRIVE_SLOT): {"instrument_type": "QCM_RF"},
+                    str(READOUT_SLOT): {"instrument_type": "QRM_RF"},
+                    str(FLUX_SLOT): {"instrument_type": "QCM_RF"},
+                },
+            }
+        },
+        "hardware_options": {
+            "modulation_frequencies": {
+                "q0:mw-q0.01": {"lo_freq": CONTROL_FREQUENCY - 100e6},
+                "q1:mw-q1.01": {"lo_freq": TARGET_FREQUENCY - 100e6},
+                "q1:res-q1.ro": {"lo_freq": READOUT_LO},
+                "c:fl-c.cz": {"lo_freq": FLUX_LO},
+            }
+        },
+        "connectivity": {
+            "graph": [
+                [f"{CLUSTER_NAME}.module{DRIVE_SLOT}.complex_output_0", "q0:mw"],
+                [f"{CLUSTER_NAME}.module{DRIVE_SLOT}.complex_output_1", "q1:mw"],
+                [f"{CLUSTER_NAME}.module{READOUT_SLOT}.complex_output_0", "q1:res"],
+                [f"{CLUSTER_NAME}.module{FLUX_SLOT}.complex_output_0", "c:fl"],
             ]
         },
     }

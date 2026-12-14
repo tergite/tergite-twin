@@ -17,62 +17,137 @@ import pytest
 from pydantic import ValidationError
 
 from tergite_sim.chip import Transmon
+from tergite_sim.chip.cell import Cell
+from tergite_sim.chip.flux import get_coupler_frequency
 from tergite_sim.chip.resonator import get_transmission
-from tergite_sim.chip.transmon import (
-    TransmonModel,
-    get_dephased,
-    get_ground_state,
-    get_populations,
+from tergite_sim.exc import SimError
+from tergite_sim.tests.utils.cz import (
+    CZ_FREQUENCY,
+    get_coupled_chip,
+    get_cz_envelope,
 )
 from tergite_sim.tests.utils.lab import PI_LENGTH, RESONATOR_FREQUENCY, get_chip
 
 TRANSMON = get_chip().transmons["q0"]
 RESONATOR = get_chip().resonators["q0"]
+COUPLED = get_coupled_chip()
+COUPLER = COUPLED.couplers["c"]
+
+
+def play(cell: Cell, envelope: np.ndarray, detuning: float, phase: float, state=None):
+    state = cell.get_ground_state() if state is None else state
+    tone = cell.get_tone("q0", envelope, TRANSMON.frequency + detuning, phase)
+    return tone @ state
+
+
+def get_coupled_cell() -> Cell:
+    return Cell(COUPLED.transmons, COUPLED.couplers)
+
+
+def get_pair_state(cell: Cell, *labels: tuple[int, int]) -> np.ndarray:
+    """Gets the equal superposition of the dressed states of the transmons' levels, the coupler in |0>."""
+    index = {tuple(state): i for i, state in enumerate(cell.basis)}
+    vector = sum(cell._dressed[:, index[(*label, 0)]] for label in labels)
+    vector = vector / np.linalg.norm(vector)
+    return np.outer(vector, vector.conj()).ravel()
+
+
+def get_dressed_matrix(cell: Cell, state: np.ndarray) -> np.ndarray:
+    dimension = len(cell.basis)
+    return cell._dressed.conj().T @ state.reshape(dimension, dimension) @ cell._dressed
 
 
 def test_a_resonant_pi_pulse_excites_the_transmon():
-    model = TransmonModel("q0", TRANSMON)
+    cell = Cell({"q0": TRANSMON})
 
-    state = (
-        model.get_tone(np.ones(PI_LENGTH, dtype=complex), 0.0, 0.0) @ get_ground_state()
-    )
+    state = play(cell, np.ones(PI_LENGTH, dtype=complex), 0.0, 0.0)
 
     # a square pulse this short leaks a little into |2>
-    assert get_populations(state)[1] > 0.98
+    assert cell.get_populations(state)[1] > 0.98
 
 
 def test_two_half_pi_pulses_in_antiphase_undo_each_other():
-    model = TransmonModel("q0", TRANSMON)
+    cell = Cell({"q0": TRANSMON})
     # weak and long, so that the pulses barely touch |2>
     half = np.full(5 * PI_LENGTH, 0.1 + 0j)
 
-    state = model.get_tone(half, 0.0, 0.0) @ get_ground_state()
-    state = model.get_tone(half, 0.0, 0.5) @ state
+    state = play(cell, half, 0.0, 0.0)
+    state = play(cell, half, 0.0, 0.5, state)
 
-    assert get_populations(state)[0] == pytest.approx(1.0, abs=2e-3)
+    assert cell.get_populations(state)[0] == pytest.approx(1.0, abs=2e-3)
 
 
 def test_a_far_detuned_pulse_leaves_the_transmon_in_its_ground_state():
-    model = TransmonModel("q0", TRANSMON)
+    cell = Cell({"q0": TRANSMON})
 
-    state = (
-        model.get_tone(np.ones(PI_LENGTH, dtype=complex), 500e6, 0.0)
-        @ get_ground_state()
-    )
+    state = play(cell, np.ones(PI_LENGTH, dtype=complex), 500e6, 0.0)
 
-    assert get_populations(state)[0] > 0.95
+    assert cell.get_populations(state)[0] > 0.95
 
 
 def test_the_excited_state_relaxes_at_its_t1():
-    model = TransmonModel("q0", TRANSMON)
-    excited = (
-        model.get_tone(np.ones(PI_LENGTH, dtype=complex), 0.0, 0.0) @ get_ground_state()
+    cell = Cell({"q0": TRANSMON})
+    excited = cell.get_dephased(play(cell, np.ones(PI_LENGTH, dtype=complex), 0.0, 0.0))
+
+    state = cell.get_idle(round(TRANSMON.t1 * 1e9)) @ excited
+
+    assert cell.get_populations(state)[1] == pytest.approx(math.exp(-1), abs=5e-3)
+
+
+def test_a_coupled_cell_keeps_its_transmons_frequencies():
+    cell = get_coupled_cell()
+
+    transitions = cell._get_transitions(cell._hamiltonian)
+
+    for (f01, f12), transmon in zip(
+        transitions, COUPLED.transmons.values(), strict=True
+    ):
+        assert f01 == pytest.approx(transmon.frequency, abs=1e3)
+        assert f12 - f01 == pytest.approx(transmon.anharmonicity, abs=1e3)
+
+
+def test_a_coupler_peaks_at_zero_flux_and_falls_to_its_asymmetry_at_half():
+    frequencies = get_coupler_frequency(COUPLER, np.array([0.0, 0.5, -0.5]))
+
+    assert frequencies == pytest.approx(
+        COUPLER.max_frequency
+        * np.array([1.0, COUPLER.asymmetry**0.5, COUPLER.asymmetry**0.5])
     )
-    t1 = round(TRANSMON.t1 * 1e9)
 
-    state = model.get_idle(t1) @ get_dephased(excited)
 
-    assert get_populations(state)[1] == pytest.approx(math.exp(-1), abs=5e-3)
+def test_a_flux_pulse_at_the_cz_resonance_returns_11_with_a_conditional_phase_of_pi():
+    cell = get_coupled_cell()
+    state = get_pair_state(cell, (0, 0), (0, 1), (1, 0), (1, 1))
+
+    state = cell.play_flux(state, "c", get_cz_envelope(), CZ_FREQUENCY, 0.0)
+
+    index = {tuple(s): i for i, s in enumerate(cell.basis)}
+    matrix = get_dressed_matrix(cell, state)
+    ground = index[(0, 0, 0)]
+    phases = {
+        label: np.angle(matrix[index[(*label, 0)], ground])
+        for label in ((0, 1), (1, 0), (1, 1))
+    }
+    conditional = phases[(1, 1)] - phases[(1, 0)] - phases[(0, 1)]
+    assert 4 * matrix[index[(1, 1, 0)], index[(1, 1, 0)]].real > 0.95
+    assert abs(np.angle(np.exp(1j * (conditional - math.pi)))) < 0.25
+
+
+def test_a_flux_pulse_off_the_cz_resonance_does_not_swap_11_into_20():
+    cell = get_coupled_cell()
+    state = get_pair_state(cell, (1, 1))
+
+    state = cell.play_flux(state, "c", get_cz_envelope(), CZ_FREQUENCY - 40e6, 0.0)
+
+    index = {tuple(s): i for i, s in enumerate(cell.basis)}
+    assert cell.get_populations(state)[index[(2, 0, 0)]] < 0.01
+
+
+def test_a_cell_of_too_many_modes_is_refused():
+    transmons = {f"q{index}": TRANSMON for index in range(6)}
+
+    with pytest.raises(SimError, match="at most"):
+        Cell(transmons)
 
 
 def test_a_t2_longer_than_twice_t1_is_refused():

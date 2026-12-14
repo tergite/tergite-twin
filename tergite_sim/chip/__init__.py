@@ -11,6 +11,6 @@
 # that they have been altered from the originals.
 """The chip: its true parameters and its physics, knowing nothing of the instruments."""
 
-from tergite_sim.chip.config import ChipConfig, Resonator, Transmon
+from tergite_sim.chip.config import ChipConfig, Coupler, Resonator, Transmon
 
-__all__ = ["ChipConfig", "Resonator", "Transmon"]
+__all__ = ["ChipConfig", "Coupler", "Resonator", "Transmon"]

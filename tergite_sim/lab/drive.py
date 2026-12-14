@@ -9,19 +9,14 @@
 # Any modifications or derivative works of this code must retain this
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
-"""A transmon's drive line: the tones the sequencers send down it, and the state they leave it in."""
+"""The pulses the sequencers send down a cell's lines, and the state they leave the cell in."""
 
 import math
 from dataclasses import dataclass
 
 import numpy as np
 
-from tergite_sim.chip.transmon import (
-    TransmonModel,
-    get_dephased,
-    get_ground_state,
-    get_populations,
-)
+from tergite_sim.chip.cell import Cell
 from tergite_sim.exc import SimError
 from tergite_sim.lab.signals import SequencerOutput
 
@@ -39,6 +34,14 @@ class Tone:
     def stop(self) -> int:
         """When it stops, in ns."""
         return self.start + len(self.envelope)
+
+
+@dataclass(frozen=True)
+class Pulse:
+    """A tone on a line of a cell: a transmon's drive line, or a coupler's flux line."""
+
+    name: str
+    tone: Tone
 
 
 def get_tones(output: SequencerOutput, lo_frequency: float, scale: float) -> list[Tone]:
@@ -70,44 +73,62 @@ def get_tones(output: SequencerOutput, lo_frequency: float, scale: float) -> lis
     return tones
 
 
-def get_read_populations(
-    model: TransmonModel, tones: list[Tone], times: list[int]
-) -> dict[int, np.ndarray]:
-    """Plays the tones on the transmon from its ground state, and reads it at the times.
-
-    A reading dephases it, as a measurement does to the ensemble.
+def get_mixed_down(tone: Tone, mixer_frequency: float) -> Tone:
+    """Gets a tone after a mixer brings it down.
 
     Args:
-        model: The transmon.
-        tones: The tones on its drive line.
+        tone: The tone.
+        mixer_frequency: The mixer's local oscillator frequency, in Hz.
+
+    Returns:
+        The tone at the difference of the frequencies, which may be negative.
+    """
+    return Tone(
+        tone.start,
+        tone.envelope / 2,
+        tone.frequency - mixer_frequency,
+        tone.phase - _get_turns(mixer_frequency, tone.start),
+    )
+
+
+def get_read_populations(
+    cell: Cell, pulses: list[Pulse], times: list[int]
+) -> dict[int, np.ndarray]:
+    """Plays the pulses on the cell from its ground state, and reads it at the times.
+
+    A reading dephases it, as a measurement does to the ensemble. Drive tones that overlap on
+    distinct transmons are each played as if alone, which holds while the transmons' drives
+    commute.
+
+    Args:
+        cell: The cell.
+        pulses: The pulses on its lines.
         times: When it is read, in ns.
 
     Returns:
-        Its population of each level at each time.
+        Its population of each dressed state at each time.
 
     Raises:
-        SimError: Two tones overlap, or a reading falls within a tone.
+        SimError: Pulses overlap on one line, or a flux pulse with any other, or a reading
+            falls within a pulse.
     """
-    tones = sorted(tones, key=lambda tone: tone.start)
-    _check_overlaps(model, tones)
-    readings = sorted(set(times))
-    state, now = get_ground_state(), 0
+    pulses = sorted(pulses, key=lambda pulse: pulse.tone.start)
+    _check_overlaps(cell, pulses)
+    state, now = cell.get_ground_state(), 0
     populations: dict[int, np.ndarray] = {}
-    tone_index = 0
-    for time in readings:
-        while tone_index < len(tones) and tones[tone_index].start < time:
-            tone = tones[tone_index]
-            if tone.stop > time:
-                raise SimError(
-                    f"a drive tone plays on {model.name} while it is read at {time} ns"
-                )
-            state = _wait(model, state, tone.start - now)
-            state = _play(model, state, tone)
-            now, tone_index = tone.stop, tone_index + 1
-        state = _wait(model, state, time - now)
+    index = 0
+    for time in sorted(set(times)):
+        while index < len(pulses) and pulses[index].tone.start < time:
+            pulse = pulses[index]
+            if pulse.tone.stop > time:
+                raise SimError(f"{pulse.name} is pulsed while it is read at {time} ns")
+            state = _wait(cell, state, pulse.tone.start - now)
+            state = _play(cell, state, pulse)
+            now, index = pulse.tone.stop, index + 1
+        state = _wait(cell, state, time - now)
         now = time
-        populations[time] = get_populations(state)
-        state = get_dephased(state)
+        populations[time] = cell.get_populations(state)
+        state = cell.get_dephased(state)
     return populations
 
 
@@ -116,20 +137,35 @@ def _get_turns(frequency: float, time: int) -> float:
     return math.fmod(frequency * 1e-9 * time, 1.0)
 
 
-def _check_overlaps(model: TransmonModel, tones: list[Tone]) -> None:
-    for first, second in zip(tones[:-1], tones[1:], strict=True):
-        if second.start < first.stop:
-            raise SimError(
-                f"two drive tones overlap on {model.name} at {second.start} ns; "
-                "the twin plays one tone at a time on a drive line"
-            )
+def _check_overlaps(cell: Cell, pulses: list[Pulse]) -> None:
+    for index, first in enumerate(pulses):
+        for second in pulses[index + 1 :]:
+            if second.tone.start >= first.tone.stop:
+                break
+            if first.name == second.name:
+                raise SimError(
+                    f"two tones overlap on {first.name} at {second.tone.start} ns; the twin "
+                    "plays one tone at a time on a line"
+                )
+            if {first.name, second.name} & set(cell.couplers):
+                raise SimError(
+                    f"a flux pulse overlaps a tone on {first.name} or {second.name} at "
+                    f"{second.tone.start} ns, which the twin cannot play"
+                )
 
 
-def _wait(model: TransmonModel, state: np.ndarray, duration: int) -> np.ndarray:
-    return model.get_idle(duration) @ state if duration > 0 else state
+def _wait(cell: Cell, state: np.ndarray, duration: int) -> np.ndarray:
+    """Idles the cell for a duration, back in time if it is negative."""
+    if duration < 0:
+        return np.linalg.solve(cell.get_idle(-duration), state)
+    return cell.get_idle(duration) @ state if duration else state
 
 
-def _play(model: TransmonModel, state: np.ndarray, tone: Tone) -> np.ndarray:
-    detuning = tone.frequency - model.transmon.frequency
-    phase = tone.phase - _get_turns(model.transmon.frequency, tone.start)
-    return model.get_tone(tone.envelope, detuning, phase) @ state
+def _play(cell: Cell, state: np.ndarray, pulse: Pulse) -> np.ndarray:
+    tone = pulse.tone
+    if pulse.name in cell.couplers:
+        return cell.play_flux(
+            state, pulse.name, tone.envelope, tone.frequency, tone.phase
+        )
+    phase = tone.phase - _get_turns(cell.frame_frequency, tone.start)
+    return cell.get_tone(pulse.name, tone.envelope, tone.frequency, phase) @ state

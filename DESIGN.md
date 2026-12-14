@@ -12,14 +12,15 @@ qblox-instruments talks to it as to hardware, so everything above the instrument
 | --- | --- | --- |
 | Sequencers | `tergite_sim/control/q1.py` | parses a Q1 program and runs it as a sequencer does: the parameters each `upd_param`, `play` or `acquire` latches, the waveforms played and the acquisitions made, each at its time |
 | Setups | `tergite_sim/control/setup.py` | what a module and its sequencers hold as a run starts: programs, waveforms, weights, NCO, gains, offsets, LO frequencies, attenuations and channel map |
-| Chip | `tergite_sim/chip/config.py` | the true parameters of the chip's transmons and resonators |
-| Transmons | `tergite_sim/chip/transmon.py` | a three-level transmon in its rotating frame: the Lindblad superoperators of idling and of drive tones, kept for reuse |
+| Chip | `tergite_sim/chip/config.py` | the true parameters of the chip's transmons, resonators and couplers |
+| Cells | `tergite_sim/chip/cell.py` | transmons and the couplers between them, three levels each, in a frame turning at the cell's frequency: the Lindblad superoperators of idling and drive tones, flux pulses played on the state, and readings in the dressed basis; a transmon's configured frequency is kept as its dressed one by fitting its bare one |
+| Flux | `tergite_sim/chip/flux.py` | a coupler's frequency at a flux, as an asymmetric SQUID's, and a flux pulse's unitaries, its steps short enough to follow its carrier |
 | Resonators | `tergite_sim/chip/resonator.py` | a hanger's transmission, its dip moved by its transmon's level and pulled to its bare frequency by a strong tone |
-| Wiring | `tergite_sim/wiring.py` | which output drives which transmon, and each feedline's output, input, cable gains, noise and time of flight, written apart from the compiler's hardware configuration |
+| Wiring | `tergite_sim/wiring.py` | which output drives which transmon, which output and mixer drive which coupler's flux line, and each feedline's output, input, cable gains, noise and time of flight, written apart from the compiler's hardware configuration |
 | Outputs | `tergite_sim/lab/signals.py` | a sequencer's output sample by sample from its timeline: gains, offsets, waveforms and NCO |
-| Drive lines | `tergite_sim/lab/drive.py` | the tones on a transmon's drive line, played on it from its ground state through a whole run, each reading dephasing it |
+| Drive lines | `tergite_sim/lab/drive.py` | the tones on a cell's drive and flux lines, played on it from its ground state through a whole run, each reading dephasing it |
 | Readout | `tergite_sim/lab/readout.py` | the readout tones through the feedline's resonators, delayed, downconverted, demodulated and integrated as an acquisition does |
-| Lab | `tergite_sim/lab/lab.py` | runs the modules' sequencers together, draws each shot's levels and accumulates each acquisition into its bin with noise |
+| Lab | `tergite_sim/lab/lab.py` | runs the modules' sequencers together, groups the transmons into cells, draws each shot's levels and accumulates each acquisition into its bin with noise |
 | Modules | `tergite_sim/instruments/module.py` | a module's SCPI transport: keeps what the driver uploads, assembles programs with qblox-instruments' assembler in a temporary directory, and answers an acquisition's read with the lab's bins |
 | Cluster | `tergite_sim/instruments/cluster.py` | `TwinCluster`, qblox-instruments' `Cluster` with twin modules: at the first acquisition read after a start, it runs every started sequencer together on the lab |
 | Errors | `tergite_sim/exc.py` | `SimError` |
@@ -39,3 +40,10 @@ too short a repetition time leaves it excited, as in the lab. At each acquisitio
 level is drawn from its populations and its coherences cleared. The readout tone passes the feedline's resonators
 at that level, reaches the input after the feedline's time of flight, and is demodulated by the acquiring
 sequencer's NCO and summed into its bin.
+
+A coupler whose flux line plays in a run joins its transmons into one cell, and the cell's levels are drawn
+together; every other transmon is a cell of its own. A coupler that stays at its flux offset is left out, so its
+residual ZZ is not simulated: the transmons' configured frequencies are their dressed ones at that offset. In a
+cell, drive tones that overlap on distinct transmons are each played as if alone, which holds while their drives
+commute; a flux pulse that overlaps any other tone is refused. A flux pulse's carrier phase is kept to 1/64 of a
+turn, so that the pulses of a run's shots are computed once.

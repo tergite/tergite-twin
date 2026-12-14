@@ -10,3 +10,4 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 ### Added
 
 - Added `TwinCluster`, qblox-instruments' `Cluster` whose modules run the Q1 programs, waveforms and settings the driver uploads and play them on a simulated chip of transmons and resonators, wired as the lab is; a test had no way to run a compiled schedule without hardware
+- Added flux-tunable couplers to the chip and flux lines to the wiring, so that a compiled CZ's flux pulse plays on the transmons it couples, with the coupler and CZ physics of tergite-chipcal; a CZ had no coupler to play on

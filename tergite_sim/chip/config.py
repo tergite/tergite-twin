@@ -30,10 +30,13 @@ class Transmon(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     frequency: float = Field(
-        gt=0, description="Of the transition from |0> to |1>, in Hz."
+        gt=0,
+        description="Of the transition from |0> to |1>, in Hz, with its couplers at their "
+        "flux offsets.",
     )
     anharmonicity: float = Field(
-        description="The frequency of |1> to |2> less that of |0> to |1>, in Hz; negative for a transmon."
+        description="The frequency of |1> to |2> less that of |0> to |1>, in Hz, with its "
+        "couplers at their flux offsets; negative for a transmon."
     )
     rabi_frequency: float = Field(
         gt=0,
@@ -85,13 +88,63 @@ class Resonator(BaseModel):
     coupling_quality: float = Field(gt=0)
 
 
+class Coupler(BaseModel):
+    """A flux-tunable coupler, a transmon of an asymmetric SQUID between two transmons."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    transmons: tuple[str, str] = Field(description="The transmons it couples.")
+    max_frequency: float = Field(
+        gt=0, description="Of its transition from |0> to |1> at zero flux, in Hz."
+    )
+    asymmetry: float = Field(
+        ge=0,
+        le=1,
+        description="Of its SQUID's junctions; at half a flux quantum its frequency falls to "
+        "the max frequency times its square root.",
+    )
+    anharmonicity: float = Field(description="In Hz; negative for a transmon.")
+    couplings: tuple[float, float] = Field(
+        description="Its exchange coupling to each of its transmons, in their order, in Hz."
+    )
+    t1: float = Field(gt=0, description="Its relaxation time, in seconds.")
+    t2: float = Field(gt=0, description="Its dephasing time, in seconds.")
+    flux_offset: float = Field(
+        default=0.0,
+        description="Its flux, in flux quanta, without a current or a pulse.",
+    )
+    flux_per_current: float = Field(
+        default=0.0, description="The flux, in flux quanta, of an ampere of DC current."
+    )
+    flux_per_amplitude: float = Field(
+        description="The flux, in flux quanta, of an amplitude of 1 on its flux line at the chip."
+    )
+
+    @model_validator(mode="after")
+    def check_coupler(self) -> Self:
+        """Requires two distinct transmons and a T2 no longer than twice the T1.
+
+        Returns:
+            The coupler.
+
+        Raises:
+            ValueError: It couples a transmon to itself, or t2 is longer than twice t1.
+        """
+        if self.transmons[0] == self.transmons[1]:
+            raise ValueError(f"a coupler couples two transmons, not {self.transmons}")
+        if self.t2 > 2 * self.t1:
+            raise ValueError(f"t2 {self.t2} is longer than twice t1 {self.t1}")
+        return self
+
+
 class ChipConfig(BaseModel):
-    """The true parameters of a chip: its transmons and their resonators, by transmon name."""
+    """The true parameters of a chip: its transmons and their resonators, by transmon name, and its couplers."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     transmons: dict[str, Transmon]
     resonators: dict[str, Resonator]
+    couplers: dict[str, Coupler] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def check_resonators(self) -> Self:
@@ -108,4 +161,22 @@ class ChipConfig(BaseModel):
                 f"the transmons {sorted(self.transmons)} and the resonators "
                 f"{sorted(self.resonators)} must be the same names"
             )
+        return self
+
+    @model_validator(mode="after")
+    def check_couplers(self) -> Self:
+        """Requires each coupler's transmons on the chip.
+
+        Returns:
+            The chip.
+
+        Raises:
+            ValueError: A coupler couples a transmon the chip lacks.
+        """
+        for name, coupler in self.couplers.items():
+            missing = sorted(set(coupler.transmons) - set(self.transmons))
+            if missing:
+                raise ValueError(
+                    f"the coupler {name} couples transmons {missing} the chip lacks"
+                )
         return self

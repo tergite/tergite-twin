@@ -92,6 +92,10 @@ This project is a work of
 
 Special credit goes to the authors of this project as seen in the [CREDITS](./CREDITS.md) file.
 
+The physics of the couplers and of their CZ is ported from
+[tergite-chipcal](https://github.com/tergite/tergite-chipcal), by Chalmers Next Labs AB; cite it as its
+`CITATION.cff` asks.
+
 ## ChangeLog
 
 To view the changelog for each version, have a look at the [CHANGELOG.md](./CHANGELOG.md) file.

@@ -62,6 +62,18 @@ class Feedline(BaseModel):
     )
 
 
+class FluxLine(BaseModel):
+    """A coupler's flux line: the RF output that drives it, through a mixer that brings it down."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    port: Port = Field(description="The output that drives it, its gain to the chip.")
+    mixer_frequency: float = Field(
+        gt=0,
+        description="The frequency of the local oscillator that mixes the output down, in Hz.",
+    )
+
+
 class Wiring(BaseModel):
     """How a cluster is wired to a chip."""
 
@@ -71,6 +83,10 @@ class Wiring(BaseModel):
         description="The output that drives each transmon's drive line, by transmon name."
     )
     feedlines: tuple[Feedline, ...]
+    fluxes: dict[str, FluxLine] = Field(
+        default_factory=dict,
+        description="The flux line of each coupler, by coupler name.",
+    )
 
     @model_validator(mode="after")
     def check_feedlines(self) -> Self:

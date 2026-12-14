@@ -15,11 +15,20 @@ import dataclasses
 import numpy as np
 import pytest
 
+from tergite_sim.chip import ChipConfig
+from tergite_sim.chip.cell import Cell
 from tergite_sim.control import parse_program, run_program
 from tergite_sim.control.setup import SequencerSetup
 from tergite_sim.exc import SimError
 from tergite_sim.lab import Lab
+from tergite_sim.lab.drive import Pulse, Tone, get_read_populations
 from tergite_sim.lab.signals import SequencerOutput
+from tergite_sim.tests.utils.cz import (
+    CZ_FREQUENCY,
+    get_coupled_chip,
+    get_coupled_wiring,
+    get_cz_envelope,
+)
 from tergite_sim.tests.utils.lab import (
     DRIVE_SLOT,
     READOUT_SLOT,
@@ -157,3 +166,38 @@ def test_the_nco_turns_the_output_at_its_frequency():
     output = SequencerOutput(sequencer, run_program(program, 125e6)).get_output(0, 8)
 
     assert output[2] == pytest.approx(0.25j)
+
+
+def get_pi_pulse(name: str, start: int = 0) -> Pulse:
+    transmon = get_coupled_chip().transmons[name]
+    length = round(1 / (2 * transmon.rabi_frequency * 1e-9))
+    return Pulse(name, Tone(start, np.ones(length, complex), transmon.frequency, 0.0))
+
+
+def test_a_wiring_naming_a_coupler_the_chip_lacks_is_refused():
+    coupled = get_coupled_chip()
+    chip = ChipConfig(transmons=coupled.transmons, resonators=coupled.resonators)
+
+    with pytest.raises(SimError, match="couplers"):
+        Lab(chip, get_coupled_wiring())
+
+
+def test_pi_pulses_on_both_transmons_of_a_cell_at_once_excite_both():
+    chip = get_coupled_chip()
+    cell = Cell(chip.transmons, chip.couplers)
+
+    populations = get_read_populations(
+        cell, [get_pi_pulse("q0"), get_pi_pulse("q1")], [50]
+    )
+
+    both = [tuple(state) for state in cell.basis].index((1, 1, 0))
+    assert populations[50][both] > 0.95
+
+
+def test_a_flux_pulse_overlapping_a_drive_tone_is_refused():
+    chip = get_coupled_chip()
+    cell = Cell(chip.transmons, chip.couplers)
+    flux = Pulse("c", Tone(10, get_cz_envelope(), CZ_FREQUENCY, 0.0))
+
+    with pytest.raises(SimError, match="flux pulse overlaps"):
+        get_read_populations(cell, [get_pi_pulse("q0"), flux], [1000])

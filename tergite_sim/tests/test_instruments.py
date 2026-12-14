@@ -14,22 +14,36 @@ import numpy as np
 import pytest
 from qblox_instruments import ClusterType
 from qblox_scheduler import Schedule
-from qblox_scheduler.operations import Measure, Reset, SetClockFrequency
+from qblox_scheduler.operations import (
+    Measure,
+    NumericalPulse,
+    Reset,
+    SetClockFrequency,
+    ShiftClockPhase,
+)
 from qblox_scheduler.operations.expressions import DType
 from qblox_scheduler.operations.loop_domains import linspace
 from qblox_scheduler.operations.pulse_library import SquarePulse
+from qblox_scheduler.resources import ClockResource
 from qcodes import Instrument
 
 from tergite_sim.exc import SimError
 from tergite_sim.instruments import TwinCluster
 from tergite_sim.lab import Lab
+from tergite_sim.tests.utils.cz import CZ_FREQUENCY, MIXER_FREQUENCY, get_cz_envelope
 from tergite_sim.tests.utils.lab import (
     PI_LENGTH,
     RESONATOR_FREQUENCY,
     get_chip,
     get_wiring,
 )
-from tergite_sim.tests.utils.scheduler import get_cluster, get_device, run_schedule
+from tergite_sim.tests.utils.scheduler import (
+    get_cluster,
+    get_coupled_cluster,
+    get_coupled_device,
+    get_device,
+    run_schedule,
+)
 
 pytestmark = pytest.mark.slow
 
@@ -125,3 +139,76 @@ def test_a_module_the_twin_cannot_play_is_refused():
 
     with pytest.raises(SimError, match=r"\[3\]"):
         TwinCluster("cluster", lab, {3: ClusterType.CLUSTER_QTM})
+
+
+def get_conditional_ramsey(phases: np.ndarray, shots: int) -> Schedule:
+    """Gets X90 on q1, the CZ, then X90 at each phase, with q0 in |0> and then in |1>; first q1
+    in |0> and in |1>, to scale the readings."""
+    schedule = Schedule("conditional_ramsey", repetitions=shots)
+    schedule.add_resource(ClockResource("c.cz", MIXER_FREQUENCY - CZ_FREQUENCY))
+    envelope = np.append(2 * get_cz_envelope().real, 0.0)
+    for index, (control, target, phase) in enumerate(
+        [(0, 0, None), (0, 1, None)]
+        + [(control, 0, phase) for control in (0, 1) for phase in phases]
+    ):
+        schedule.add(Reset("q0", "q1"))
+        if control:
+            schedule.add(get_half_turns("q0", 2))
+        if phase is None:
+            if target:
+                schedule.add(get_half_turns("q1", 2))
+        else:
+            schedule.add(get_half_turns("q1", 1))
+            schedule.add(
+                NumericalPulse(
+                    samples=envelope,
+                    t_samples=np.arange(len(envelope)) * 1e-9,
+                    port="c:fl",
+                    clock="c.cz",
+                )
+            )
+            schedule.add(ShiftClockPhase(phase_shift=phase, clock="q1.01"))
+            schedule.add(get_half_turns("q1", 1))
+            schedule.add(ShiftClockPhase(phase_shift=-phase, clock="q1.01"))
+        schedule.add(Measure("q1", acq_index=index))
+    return schedule
+
+
+def get_half_turns(name: str, quarters: int) -> SquarePulse:
+    """Gets a square pulse that turns a transmon by quarters of a turn."""
+    return SquarePulse(
+        amplitude=quarters / 2,
+        duration=PI_LENGTH * 1e-9,
+        port=f"{name}:mw",
+        clock=f"{name}.01",
+    )
+
+
+def test_a_compiled_cz_flips_the_target_fringe_when_the_control_is_excited(
+    tmp_path, monkeypatch
+):
+    monkeypatch.chdir(tmp_path)
+    phases = np.linspace(0.0, 360.0, 8, endpoint=False)
+
+    readings = run_schedule(
+        get_coupled_cluster(),
+        get_coupled_device(),
+        get_conditional_ramsey(phases, shots=200),
+    )
+
+    excitations = (
+        np.real((readings[2:] - readings[0]) * np.conj(readings[1] - readings[0]))
+        / abs(readings[1] - readings[0]) ** 2
+    )
+    fringes = [
+        get_fringe_phase(np.radians(phases), excitations[part])
+        for part in (slice(0, len(phases)), slice(len(phases), None))
+    ]
+    assert abs(np.angle(np.exp(1j * (fringes[1] - fringes[0] - np.pi)))) < 0.3
+
+
+def get_fringe_phase(phases: np.ndarray, excitations: np.ndarray) -> float:
+    """Gets the phase of the fringe a + b cos(phase - phase0) that fits the excitations."""
+    design = np.column_stack((np.ones_like(phases), np.cos(phases), np.sin(phases)))
+    _, cosine, sine = np.linalg.lstsq(design, excitations, rcond=None)[0]
+    return float(np.arctan2(sine, cosine))
