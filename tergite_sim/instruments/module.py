@@ -152,7 +152,8 @@ class TwinModuleTransport(QcmQrmDummyTransport):
                 for metadata in self._acq_metadata.get(key, {}).values()
             },
             nco_frequency=float(nco.get("freq_hz", 0.0)),
-            nco_phase=math.radians(float(nco.get("po", 0.0))),
+            # lagged by, as an offset set by the program is
+            nco_phase=-math.radians(float(nco.get("po", 0.0))),
             is_modulated=bool(awg.get("mixer", {}).get("en", False)),
             is_demodulated=bool(acq.get("demod", {}).get("en", False)),
             gains=tuple(awg.get("gain_path", (1.0, 1.0))),

@@ -203,7 +203,9 @@ class _Core:
         self._offsets = (0.0, 0.0)
         self._markers = 0
         self._nco_frequency = nco_frequency
-        # the NCO's phase in radians at _phase_time: its accumulator, and the offsets set on it
+        # the NCO's phase in radians at _phase_time: its accumulator, and the offsets set on it,
+        # which it lags by, so that quantify's clock phase shift turns later pulses as its
+        # virtual Z needs them turned
         self._accumulated_phase = 0.0
         self._relative_phase = 0.0
         self._phase_time = 0
@@ -402,7 +404,7 @@ class _Core:
                 gains=self._gains,
                 offsets=self._offsets,
                 nco_frequency=self._nco_frequency,
-                nco_phase=self._accumulated_phase + self._relative_phase,
+                nco_phase=self._accumulated_phase - self._relative_phase,
                 markers=self._markers,
             )
         )

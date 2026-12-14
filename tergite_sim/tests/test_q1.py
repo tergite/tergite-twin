@@ -85,7 +85,7 @@ def test_the_nco_phase_runs_at_its_frequency_between_updates():
     )
 
 
-def test_a_phase_delta_of_a_quarter_of_its_steps_turns_the_nco_a_quarter():
+def test_a_phase_delta_of_a_quarter_of_its_steps_turns_the_nco_back_a_quarter():
     timeline = run(
         """
         set_ph_delta 250000000
@@ -94,7 +94,7 @@ def test_a_phase_delta_of_a_quarter_of_its_steps_turns_the_nco_a_quarter():
         """
     )
 
-    assert timeline.updates[0].nco_phase == pytest.approx(math.pi / 2)
+    assert timeline.updates[0].nco_phase == pytest.approx(-math.pi / 2)
 
 
 def test_a_phase_reset_clears_the_accumulated_and_the_set_phase():

@@ -42,6 +42,11 @@ level is drawn from its populations and its coherences cleared. The readout tone
 at that level, reaches the input after the feedline's time of flight, and is demodulated by the acquiring
 sequencer's NCO and summed into its bin.
 
+A phase offset set on an NCO, by `set_ph`, `set_ph_delta` or its sequencer's `nco_phase_offs`, is one its carrier
+lags by. quantify compiles a virtual Z, `Rz(theta)`, to an offset of theta and gives a pulse's phase phi as
+`exp(i phi)` on its envelope; were the two to add, a transmon would turn the later pulse about `-(phi + theta)`, and
+the virtual Z the wrong way. Which the hardware does is not settled here; the twin follows quantify.
+
 A coupler whose flux line plays in a run joins its transmons into one cell, and the cell's levels are drawn
 together. A parked coupler, whose line does not play, is left out of the cells as a mode: it shifts its
 transmons' frequencies as `Lab.set_current` moves it from its flux offset, where their configured frequencies
