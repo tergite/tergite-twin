@@ -236,7 +236,6 @@ FORBIDDEN_IMPORTS = {
 # each package that may import these, and only it; the twin never imports the compiler it tests
 CONFINED_IMPORTS = {
     "quantify_scheduler": "tergite_sim/tests/",
-    "qblox_scheduler": "tergite_sim/tests/",
     "qblox_instruments": "tergite_sim/instruments/",
 }
 HOST_TAKEOVER_CALLS = frozenset({"quit", "exit", "sys.exit", "matplotlib.use"})

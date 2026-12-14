@@ -53,18 +53,12 @@ class TwinCluster(Cluster):
         if unknown:
             raise SimError(f"the twin cannot play the modules in slots {unknown}")
         self._lab = lab
-        self._module_types = dict(modules)
         super().__init__(name, dummy_cfg=dict(modules))
-
-    def _create_mod_handles(self, slot: int | None = None) -> None:
-        """Puts the twins in place of the dummy modules before the driver connects to them."""
+        # the driver keeps no state of its own in a module's transport, so the twins take
+        # the dummies' places once it has found the modules
         twins = self._transport._modules  # pylint: disable=protected-access
-        for key, module_type in self._module_types.items():
-            if not isinstance(twins.get(str(key)), TwinModuleTransport):
-                twins[str(key)] = TwinModuleTransport(
-                    module_type, key, self._run_pending
-                )
-        super()._create_mod_handles(slot)
+        for slot, module_type in modules.items():
+            twins[str(slot)] = TwinModuleTransport(module_type, slot, self._run_pending)
 
     def _run_pending(self) -> None:
         """Runs every module's started sequencers together on the lab, and writes their bins."""

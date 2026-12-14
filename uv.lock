@@ -116,15 +116,6 @@ wheels = [
 ]
 
 [[package]]
-name = "cachetools"
-version = "8.0.5"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/70/8f/a366660659cbbb76e9667021694495a74d4078074320cd6d757aeaa79fa2/cachetools-8.0.5.tar.gz", hash = "sha256:cc2dbc2ee6c37e275b479eb2d3600582ac084a2018c19d2365be32f039264300", size = 55050, upload-time = "2026-12-01T22:56:24.833Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/57/5b/ccd719f903d8b6afef153162b51d90fb39fd3fa839203f717b61b6bf1594/cachetools-8.0.5-py3-none-any.whl", hash = "sha256:bfde872a3964b249d4d8ff61a426010e44b2fa95c1984685831f84ceb678dca6", size = 19843, upload-time = "2026-12-01T22:56:23.294Z" },
-]
-
-[[package]]
 name = "cattrs"
 version = "26.2.1"
 source = { registry = "https://pypi.org/simple" }
@@ -321,15 +312,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/4c/13/7d740c5849255756bc17888787313b61fd38a0a8304fc4f073dfc46122aa/comm-0.2.3.tar.gz", hash = "sha256:2dc8048c10962d55d7ad693be1e7045d891b7ce8d999c97963a5e3e99c055971", size = 6319, upload-time = "2025-07-25T14:02:04.452Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/60/97/891a0971e1e4a8c5d2b20bbe0e524dc04548d2307fee33cdeba148fd4fc7/comm-0.2.3-py3-none-any.whl", hash = "sha256:c615d91d75f7f04f095b30d1c1711babd43bdc6419c1be9886a85f2f4e489417", size = 7294, upload-time = "2025-07-25T14:02:02.896Z" },
-]
-
-[[package]]
-name = "configparser"
-version = "7.3.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/05/b6/0740835503f8d6201154a6eb9fba37e1462fa9c21f363c28bbb972daaa3a/configparser-7.3.0.tar.gz", hash = "sha256:2e148379c75806e4ab879bea6245774c65b6206236f4b3d74d8231cb1c46c741", size = 55161, upload-time = "2026-10-22T16:24:31.432Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/48/07/6e0660b7d5012a4ad4459da74135f6487d51de5c8e43a80a5bc603f195b2/configparser-7.3.0-py3-none-any.whl", hash = "sha256:301444a02c87d115db7fb76eb8900cb5f79e1cb667c7e86537308dd822584a6a", size = 17044, upload-time = "2026-10-22T16:24:30.353Z" },
 ]
 
 [[package]]
@@ -1764,15 +1746,6 @@ wheels = [
 ]
 
 [[package]]
-name = "pysquashfsimage"
-version = "0.9.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/62/b6/8a453795e78c743bb6d765b8288f86ecbba4e3522bcc1db534142062ec0e/PySquashfsImage-0.9.0.tar.gz", hash = "sha256:d3330ccd111ac2ef2cebf0c392077fe8608e2760862531d960ec9cb6c6d3655f", size = 44190, upload-time = "2023-07-02T23:41:10.785Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/28/f7/fa862ed72fbd05c930aeb979785fcfe33f9b874e639eb563f5ab9e46e277/PySquashfsImage-0.9.0-py2.py3-none-any.whl", hash = "sha256:a8ea154bf946f985c65fab7d8c08dc73da7ad47a0aebf0d13ae50ae56e369f90", size = 43220, upload-time = "2023-07-02T23:41:09.091Z" },
-]
-
-[[package]]
 name = "pytest"
 version = "9.2.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1900,57 +1873,16 @@ wheels = [
 
 [[package]]
 name = "qblox-instruments"
-version = "1.3.1"
+version = "0.14.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "configparser" },
     { name = "fastjsonschema" },
     { name = "ifaddr" },
     { name = "numpy" },
-    { name = "pysquashfsimage" },
     { name = "qcodes" },
     { name = "spirack" },
-    { name = "strenum" },
-    { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c0/40/83685c0cb8c57777b7c1a2a8cdf59ca0aaa9fa5ea75917e91b5cb138df6e/qblox_instruments-1.3.1.tar.gz", hash = "sha256:abde1a61611d864f2ef1f6ea7b90d144e08d015b5b2d8376e7dcdb668c86ca78", size = 4207916, upload-time = "2026-08-13T14:55:25.443Z" }
-
-[[package]]
-name = "qblox-scheduler"
-version = "1.0.0b6"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "cachetools" },
-    { name = "columnar" },
-    { name = "dataclasses-json" },
-    { name = "fastjsonschema" },
-    { name = "h5netcdf" },
-    { name = "jinja2" },
-    { name = "matplotlib" },
-    { name = "netcdf4", version = "1.7.1.post2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "netcdf4", version = "1.7.5.1.post1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
-    { name = "networkx" },
-    { name = "numpy" },
-    { name = "pandas", extra = ["output-formatting"] },
-    { name = "pathvalidate" },
-    { name = "plotly" },
-    { name = "pydantic" },
-    { name = "pydantic-core" },
-    { name = "pyqt5-qt5", marker = "sys_platform == 'darwin'" },
-    { name = "qblox-instruments" },
-    { name = "qcodes" },
-    { name = "quantify-core" },
-    { name = "rich", extra = ["jupyter"] },
-    { name = "ruamel-yaml" },
-    { name = "scipy" },
-    { name = "tqdm" },
-    { name = "xarray", extra = ["io"] },
-    { name = "xxhash" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/20/90/fdb02d4b9c2fb2ca2e5281e21cb8a420114c99271d9d9998797daf8ffa01/qblox_scheduler-1.0.0b6.tar.gz", hash = "sha256:b737d752c06a774394622ab94250cb1245fade4a5753f29cf44a6e7606aa84d9", size = 3948387, upload-time = "2026-07-10T15:07:47.234Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/ad/2f/48475735ec354559f452cf899956be04e6f222b8a32fbe4040624066955e/qblox_scheduler-1.0.0b6-py3-none-any.whl", hash = "sha256:eeb2694a9d306b3ef43277684c782a601989c311f2061d77125f17d046371008", size = 545616, upload-time = "2026-07-10T15:07:41.605Z" },
-]
+sdist = { url = "https://files.pythonhosted.org/packages/9e/3b/b6371da7190c080530e731979f755d58310f6649e73dd0472b1810193aaa/qblox_instruments-0.14.2.tar.gz", hash = "sha256:92a3a6c5530cbaf912a525147314c7de4fe23897d5824ad798fd02e7f179c03f", size = 1349262, upload-time = "2024-11-12T16:40:36.177Z" }
 
 [[package]]
 name = "qcodes"
@@ -2039,6 +1971,34 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/0d/90/ff25aa0a5fbb4c1fe2d11a43669e3c77e4f46b255ca97394729974987491/quantify_core-0.8.3.tar.gz", hash = "sha256:aa7bb765b636492e0bf2dd669791a9b829b48397cc6bace3868b26e22093e630", size = 6125173, upload-time = "2025-07-23T13:59:07.161Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/f1/35/bea8c7f3979ba65fa0ca4f5981a6f2f2befd51c32afa8351827c258f82b3/quantify_core-0.8.3-py3-none-any.whl", hash = "sha256:03872f4c7defd4ab4ae3af8cb4e98f7a77aa489837f576fc71aebaf9f149c3a8", size = 141862, upload-time = "2025-07-23T13:59:05.758Z" },
+]
+
+[[package]]
+name = "quantify-scheduler"
+version = "0.22.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "columnar" },
+    { name = "dataclasses-json" },
+    { name = "fastjsonschema" },
+    { name = "jinja2" },
+    { name = "matplotlib" },
+    { name = "networkx" },
+    { name = "numpy" },
+    { name = "pandas", extra = ["output-formatting"] },
+    { name = "pathvalidate" },
+    { name = "plotly" },
+    { name = "pydantic" },
+    { name = "qblox-instruments" },
+    { name = "qcodes" },
+    { name = "quantify-core" },
+    { name = "rich", extra = ["jupyter"] },
+    { name = "scipy" },
+    { name = "xxhash" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/56/a5/8defe4164e7d0a1a056a3e3fa6a0dcd43ec888b1ae9efacaf7d9ab156da3/quantify_scheduler-0.22.3.tar.gz", hash = "sha256:6017b1302dd4558c996f039b465eae43adb29dea3e7106386102e92f757b73c1", size = 1730459, upload-time = "2025-03-20T20:59:35.772Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a7/39/d2691803c34174ef726ed977ee7dbcd45db40f247f802303a3150ca37dc8/quantify_scheduler-0.22.3-py3-none-any.whl", hash = "sha256:8ce710ac812c1838fb2477d1e0fe2c73380526e21240a09cfa0644390765022d", size = 413627, upload-time = "2025-03-20T20:59:33.777Z" },
 ]
 
 [[package]]
@@ -2323,15 +2283,6 @@ wheels = [
 ]
 
 [[package]]
-name = "strenum"
-version = "0.5.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/80/c6/08eb36e25f318037c93ae16f75e515e95ebf2801e42428d10b7ff332f9dd/strenum-0.5.0.tar.gz", hash = "sha256:9c50a5ce647c0a625ac25c1b719039e745466b6a04bd001aee6376381d8cdce7", size = 148156, upload-time = "2026-10-31T20:37:54.911Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/04/94/598975013306c83df1820bf6cf7424da43c98eff190d528b733be615e8c6/strenum-0.5.0-py3-none-any.whl", hash = "sha256:f23a35daa03c948885d616463f75ebb0f179cb13acd17c3ac3b2394bfc343967", size = 9101, upload-time = "2026-10-31T20:37:53.712Z" },
-]
-
-[[package]]
 name = "tabulate"
 version = "0.10.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2361,14 +2312,14 @@ test = [
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-xdist" },
-    { name = "qblox-scheduler" },
+    { name = "quantify-scheduler" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "numpy", specifier = ">=2.0" },
     { name = "pydantic", specifier = ">=2.11.3,<3" },
-    { name = "qblox-instruments", specifier = "~=1.3.1" },
+    { name = "qblox-instruments", specifier = "~=0.14.2" },
     { name = "scipy", specifier = ">=1.14.1" },
 ]
 
@@ -2382,7 +2333,7 @@ test = [
     { name = "pytest", specifier = ">=8.3.3" },
     { name = "pytest-cov", specifier = ">=7.0.0" },
     { name = "pytest-xdist", specifier = ">=3.6" },
-    { name = "qblox-scheduler", specifier = "==1.0.0b6" },
+    { name = "quantify-scheduler", specifier = "~=0.22.2" },
 ]
 
 [[package]]

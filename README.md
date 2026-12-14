@@ -4,7 +4,7 @@
 
 A digital twin of a superconducting quantum chip and the Qblox cluster that drives it.
 
-The twin stands where the hardware stands. A program compiles its schedules with qblox-scheduler as for a real
+The twin stands where the hardware stands. A program compiles its schedules with quantify-scheduler as for a real
 cluster, and the qcodes driver sends the cluster what it would send the hardware: Q1 programs, waveforms, NCO and
 LO frequencies, gains, offsets and output wiring. The twin runs those programs as the sequencers do, plays what they
 output on a simulated chip, and returns the acquisitions the readout modules would. Nothing above the instrument is
@@ -31,7 +31,7 @@ It needs Python 3.12 or 3.13.
 
 ## Usage
 
-Describe the chip and how the cluster is wired to it, and make a cluster on them. Hand it to qblox-scheduler's
+Describe the chip and how the cluster is wired to it, and make a cluster on them. Hand it to quantify-scheduler's
 instrument coordinator, or to anything else that drives a `qblox_instruments.Cluster`.
 
 ```python

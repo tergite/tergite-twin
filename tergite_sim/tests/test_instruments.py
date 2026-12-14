@@ -13,19 +13,17 @@
 import numpy as np
 import pytest
 from qblox_instruments import ClusterType
-from qblox_scheduler import Schedule
-from qblox_scheduler.operations import (
+from qcodes import Instrument
+from quantify_scheduler import Schedule
+from quantify_scheduler.operations import (
     Measure,
     NumericalPulse,
     Reset,
     SetClockFrequency,
     ShiftClockPhase,
+    SquarePulse,
 )
-from qblox_scheduler.operations.expressions import DType
-from qblox_scheduler.operations.loop_domains import linspace
-from qblox_scheduler.operations.pulse_library import SquarePulse
-from qblox_scheduler.resources import ClockResource
-from qcodes import Instrument
+from quantify_scheduler.resources import ClockResource
 
 from tergite_sim.exc import SimError
 from tergite_sim.instruments import TwinCluster
@@ -56,19 +54,17 @@ def close_instruments():
 
 def get_rabi(amplitudes: int, shots: int) -> Schedule:
     schedule = Schedule("rabi", repetitions=shots)
-    with schedule.loop(
-        linspace(0.0, 1.0, amplitudes, dtype=DType.AMPLITUDE)
-    ) as amplitude:
+    for index, amplitude in enumerate(np.linspace(0.0, 1.0, amplitudes)):
         schedule.add(Reset("q0"))
         schedule.add(
             SquarePulse(
-                amplitude=amplitude,
+                amp=amplitude,
                 duration=PI_LENGTH * 1e-9,
                 port="q0:mw",
                 clock="q0.01",
             )
         )
-        schedule.add(Measure("q0", coords={"amplitude": amplitude}))
+        schedule.add(Measure("q0", acq_index=index))
     return schedule
 
 
@@ -102,13 +98,9 @@ def test_a_drive_sent_to_the_wrong_output_leaves_the_transmon_alone():
 def test_resonator_spectroscopy_finds_the_dip_of_the_ground_state():
     frequencies = RESONATOR_FREQUENCY + np.linspace(-1e6, 1e6, 21)
     schedule = Schedule("spectroscopy", repetitions=1)
-    with schedule.loop(
-        linspace(
-            frequencies[0], frequencies[-1], len(frequencies), dtype=DType.FREQUENCY
-        )
-    ) as frequency:
-        schedule.add(SetClockFrequency(clock="q0.ro", frequency=frequency))
-        schedule.add(Measure("q0", coords={"frequency": frequency}))
+    for index, frequency in enumerate(frequencies):
+        schedule.add(SetClockFrequency(clock="q0.ro", clock_freq_new=frequency))
+        schedule.add(Measure("q0", acq_index=index))
 
     readings = run_schedule(get_cluster(), get_device(), schedule)
 
@@ -177,7 +169,7 @@ def get_conditional_ramsey(phases: np.ndarray, shots: int) -> Schedule:
 def get_half_turns(name: str, quarters: int) -> SquarePulse:
     """Gets a square pulse that turns a transmon by quarters of a turn."""
     return SquarePulse(
-        amplitude=quarters / 2,
+        amp=quarters / 2,
         duration=PI_LENGTH * 1e-9,
         port=f"{name}:mw",
         clock=f"{name}.01",

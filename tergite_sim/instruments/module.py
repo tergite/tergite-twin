@@ -26,18 +26,18 @@ from pathlib import Path
 import numpy as np
 import qblox_instruments
 from qblox_instruments import ClusterType
-from qblox_instruments.ieee488_2 import ModuleDummyTransport
+from qblox_instruments.ieee488_2 import QcmQrmDummyTransport
 
 from tergite_sim.control import parse_program
 from tergite_sim.control.setup import ModuleSetup, SequencerSetup
 from tergite_sim.lab import AcquiredBins
 
 # the driver divides a bin's integration by the square of the largest 12-bit sample
-BIN_SCALE = 2048**2
+BIN_SCALE = 2047**2
 _ASSEMBLERS = Path(qblox_instruments.__file__).parent / "assemblers"
 
 
-class TwinModuleTransport(ModuleDummyTransport):
+class TwinModuleTransport(QcmQrmDummyTransport):
     """A module's transport that keeps its programs and returns the lab's acquisitions."""
 
     def __init__(
@@ -56,6 +56,9 @@ class TwinModuleTransport(ModuleDummyTransport):
         super().__init__(module_type)
         self.slot = slot
         self._run_pending = run_pending
+        self._programs: dict[int, str] = {}
+        self._armed: set[int] = set()
+        self._started: set[int] = set()
 
     def pop_started(self) -> ModuleSetup | None:
         """Takes the sequencers started since the last run, as they start.
@@ -89,12 +92,6 @@ class TwinModuleTransport(ModuleDummyTransport):
             acquired = bins.get(int(metadata["index"]))
             if acquired is not None:
                 self._acq_acquisitions[key][name]["acq"]["bins"] = _get_bins(acquired)
-
-    def _reset_device_state(self) -> None:
-        super()._reset_device_state()
-        self._programs: dict[int, str] = {}
-        self._armed: set[int] = set()
-        self._started: set[int] = set()
 
     def _set_sequencer_program(
         self,
@@ -133,23 +130,11 @@ class TwinModuleTransport(ModuleDummyTransport):
         self._run_pending()
         super()._get_acq_acquisitions(cmd_params, cmd_args, bin_in)
 
-    def _get_acq_acquisitions_partial(
-        self, cmd_params: list, cmd_args: list, bin_in: bytes
-    ) -> None:
-        self._run_pending()
-        super()._get_acq_acquisitions_partial(cmd_params, cmd_args, bin_in)
-
     def _get_acq_acquisition_data(
         self, cmd_params: list, cmd_args: list, bin_in: bytes
     ) -> None:
         self._run_pending()
         super()._get_acq_acquisition_data(cmd_params, cmd_args, bin_in)
-
-    def _get_acq_acquisition_data_partial(
-        self, cmd_params: list, cmd_args: list, bin_in: bytes
-    ) -> None:
-        self._run_pending()
-        super()._get_acq_acquisition_data_partial(cmd_params, cmd_args, bin_in)
 
     def _get_sequencer_setup(self, index: int) -> SequencerSetup:
         key = str(index)

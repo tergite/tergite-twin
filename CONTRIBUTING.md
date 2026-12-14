@@ -71,10 +71,10 @@ uv run pytest tergite_sim -n 4
 | Tests | Where |
 | --- | --- |
 | a module's | `tergite_sim/tests/`, in a file named after the module |
-| end to end, through qblox-scheduler and the qcodes driver | `tergite_sim/tests/test_end_to_end.py` |
+| end to end, through quantify-scheduler and the qcodes driver | `tergite_sim/tests/test_instruments.py` |
 | shared helpers | `tergite_sim/tests/utils/`, one file per kind |
 
-The end-to-end tests compile real schedules with qblox-scheduler, a test dependency only: the twin never imports
+The end-to-end tests compile real schedules with quantify-scheduler, a test dependency only: the twin never imports
 it, so that it cannot lean on the compiler it tests.
 
 ### Lint
