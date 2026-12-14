@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+
+concurrency:
+  # cancel any previous run on this branch or tag that is still in progress
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: [ "3.12", "3.13" ]
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.26"
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: uv sync --locked --all-groups
+      - name: Format
+        run: uv run --locked ruff format --check tergite_sim dev
+      - name: Lint
+        run: |
+          uv run --locked python -m dev.lint.baseline ruff
+          uv run --locked python -m dev.lint.baseline pylint
+          uv run --locked python -m dev.lint.baseline vulture
+      - name: Run tests
+        run: uv run --locked pytest tergite_sim -n 4
+        env:
+          CODE_STATUS: ${{ vars.CODE_STATUS }}
+
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    if: |
+      startsWith(github.ref, 'refs/tags/') || 
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.job == 'release')
+    needs: tests
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the commit
+        uses: actions/checkout@v4
+      # the GitHub release's notes are the tag's CHANGELOG.md section; read first, a tag
+      # without one fails before anything is published
+      - name: Read the release notes
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          awk -v heading="## [${TAG#v}]" '
+            index($0, heading) == 1 { is_found = 1; next }
+            is_found && /^## \[/ { exit }
+            is_found { print }
+            END { if (!is_found) exit 1 }' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: |
+          cd $GITHUB_WORKSPACE
+          python -m pip install --upgrade pip
+          python --version
+          pip install .
+          pip install build twine
+      - name: Build
+        run: python -m build
+      - name: Publish to Test pypi
+        if: ${{ vars.SHOULD_PUBLISH_TO_STAGING == 'true' }}
+        run: |
+          twine upload --skip-existing \
+            -u __token__ \
+            -p ${{ secrets.TEST_PYPI_API_TOKEN }} \
+            -r https://test.pypi.org/legacy/ dist/*;
+      - name: Publish to pypi
+        if: ${{ vars.SHOULD_PUBLISH_TO_PROD == 'true' }}
+        run: |
+          twine upload --skip-existing \
+            -u __token__ \
+            -p ${{ secrets.PYPI_API_TOKEN }} dist/*;
+      - name: Create the GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          # a release candidate must not become the repository's latest release
+          IS_PRERELEASE: ${{ contains(github.ref_name, '-rc') }}
+        # the wheel and sdist are left to PyPI, where pip takes the twin from
+        run: >-
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag
+          --prerelease="$IS_PRERELEASE" --notes-file "$RUNNER_TEMP/notes.md"
+
+  upstream:
+    name: Update upstream
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'push' && vars.SHOULD_PUSH_UPSTREAM == 'true' }}
+    needs: tests
+    steps:
+      - name: Checkout the commit
+        uses: actions/checkout@v3
+
+      - name: Push upstream
+        run: |
+          if [ "${{ github.event_name }}" != "push" ] || [ "${{ vars.SHOULD_PUSH_UPSTREAM }}" != 'true' ]; then printf "upstream not enabled"; exit; fi
+          git config user.email ${{ secrets.UPSTREAM_USER }}
+          git fetch ${{ secrets.UPSTREAM_REPO }} ${{ secrets.UPSTREAM_BRANCH }}:${{ secrets.UPSTREAM_BRANCH }} || echo "${{ secrets.UPSTREAM_BRANCH }} does not exist"
+          git checkout ${{ github.ref_name }} || echo "${{ github.ref_name }} does not exist"
+          git rebase ${{ secrets.UPSTREAM_BRANCH }} || echo "errors rebasing to branch: ${{ secrets.UPSTREAM_BRANCH }}"
+          git push ${{ secrets.UPSTREAM_REPO }} ${{ github.ref_name }}:${{ secrets.UPSTREAM_BRANCH }} || echo "${{ secrets.UPSTREAM_BRANCH }} already exists"

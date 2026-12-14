@@ -1,0 +1,64 @@
+# Tergite Sim
+
+![CI](https://github.com/tergite/tergite-sim/actions/workflows/ci.yml/badge.svg)
+
+A digital twin of a superconducting quantum chip and the Qblox cluster that drives it.
+
+The twin stands where the hardware stands. A program compiles its schedules with qblox-scheduler as for a real
+cluster, and the qcodes driver sends the cluster what it would send the hardware: Q1 programs, waveforms, NCO and
+LO frequencies, gains, offsets and output wiring. The twin runs those programs as the sequencers do, plays what they
+output on a simulated chip, and returns the acquisitions the readout modules would. Nothing above the instrument is
+replaced, so a test on the twin covers the whole software pipeline: the nodes, the compiler, the hardware
+configuration and the drivers.
+
+It is used by [tergite-backend](https://github.com/tergite/tergite-backend), for its simulated backends, and by
+calibration libraries such as [tergite-tuner](https://github.com/tergite/tergite-tuner), for tests that run their
+nodes end to end without hardware.
+
+**This project is developed by a core group of collaborators.**
+**Chalmers Next Labs AB (CNL) takes on the role of managing and maintaining this project.**
+
+Note: The Tergite stack is developed on a separate version control system and mirrored on GitHub.
+If you are reading this on GitHub, then you are looking at a mirror.
+
+## Installation
+
+```shell
+pip install tergite-sim
+```
+
+It needs Python 3.12 or 3.13.
+
+## Contribution Guidelines
+
+If you would like to contribute, please have a look at our
+[contribution guidelines](./CONTRIBUTING.md).
+
+## Authors
+
+This project is a work of
+[many contributors](https://github.com/tergite/tergite-sim/graphs/contributors).
+
+Special credit goes to the authors of this project as seen in the [CREDITS](./CREDITS.md) file.
+
+## ChangeLog
+
+To view the changelog for each version, have a look at the [CHANGELOG.md](./CHANGELOG.md) file.
+
+## License
+
+[Apache 2.0 License](./LICENSE.txt)
+
+## Acknowledgements
+
+This project was sponsored by:
+
+- [Knut and Alice Wallenberg Foundation](https://kaw.wallenberg.org/en) under
+  the [Wallenberg Center for Quantum Technology (WACQT)](https://www.chalmers.se/en/centres/wacqt/) project
+  at [Chalmers University of Technology](https://www.chalmers.se)
+- [Nordic e-Infrastructure Collaboration (NeIC)](https://neic.no) and [NordForsk](https://www.nordforsk.org/sv) under
+  the [NordIQuEst](https://neic.no/nordiquest/) project
+- [European Union's Horizon Europe](https://research-and-innovation.ec.europa.eu/funding/funding-opportunities/funding-programmes-and-open-calls/horizon-europe_en)
+  under the [OpenSuperQ](https://cordis.europa.eu/project/id/820363) project
+- [European Union's Horizon Europe](https://research-and-innovation.ec.europa.eu/funding/funding-opportunities/funding-programmes-and-open-calls/horizon-europe_en)
+  under the [OpenSuperQPlus](https://opensuperqplus.eu/) project

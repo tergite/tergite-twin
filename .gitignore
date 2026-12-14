@@ -1,0 +1,23 @@
+# python
+__pycache__/
+*.py[cod]
+*egg*
+build/
+dist/
+.venv/
+
+# tools
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+report.xml
+.cache/
+
+# editors
+.idea/
+.vscode/
+.DS_Store
+
+# local tooling
+.claude/
