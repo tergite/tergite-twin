@@ -29,6 +29,57 @@ pip install tergite-sim
 
 It needs Python 3.12 or 3.13.
 
+## Usage
+
+Describe the chip and how the cluster is wired to it, and make a cluster on them. Hand it to qblox-scheduler's
+instrument coordinator, or to anything else that drives a `qblox_instruments.Cluster`.
+
+```python
+from qblox_instruments import ClusterType
+
+from tergite_sim.chip import ChipConfig, Resonator, Transmon
+from tergite_sim.instruments import TwinCluster
+from tergite_sim.lab import Lab
+from tergite_sim.wiring import Feedline, Port, Wiring
+
+chip = ChipConfig(
+    transmons={
+        "q0": Transmon(
+            frequency=4.0e9, anharmonicity=-200e6, rabi_frequency=25e6, t1=50e-6, t2=40e-6
+        )
+    },
+    resonators={
+        "q0": Resonator(
+            frequency=6.5e9,
+            dispersive_shift=-1e6,
+            bare_frequency=6.502e9,
+            critical_amplitude=0.5,
+            internal_quality=1e6,
+            coupling_quality=2e4,
+        )
+    },
+)
+wiring = Wiring(
+    drives={"q0": Port(slot=1, index=0)},
+    feedlines=(
+        Feedline(
+            transmons=("q0",),
+            source=Port(slot=2, index=0),
+            sink=Port(slot=2, index=0),
+            delay=100,
+        ),
+    ),
+)
+cluster = TwinCluster(
+    "cluster",
+    Lab(chip, wiring, seed=0),
+    {1: ClusterType.CLUSTER_QCM_RF, 2: ClusterType.CLUSTER_QRM_RF},
+)
+```
+
+The wiring is the lab's, not the compiler's: a hardware configuration that sends a drive to the wrong output drives
+nothing, as it would on hardware.
+
 ## Contribution Guidelines
 
 If you would like to contribute, please have a look at our

@@ -20,12 +20,18 @@ qblox-instruments talks to it as to hardware, so everything above the instrument
 | Drive lines | `tergite_sim/lab/drive.py` | the tones on a transmon's drive line, played on it from its ground state through a whole run, each reading dephasing it |
 | Readout | `tergite_sim/lab/readout.py` | the readout tones through the feedline's resonators, delayed, downconverted, demodulated and integrated as an acquisition does |
 | Lab | `tergite_sim/lab/lab.py` | runs the modules' sequencers together, draws each shot's levels and accumulates each acquisition into its bin with noise |
+| Modules | `tergite_sim/instruments/module.py` | a module's SCPI transport: keeps what the driver uploads, assembles programs with qblox-instruments' assembler in a temporary directory, and answers an acquisition's read with the lab's bins |
+| Cluster | `tergite_sim/instruments/cluster.py` | `TwinCluster`, qblox-instruments' `Cluster` with twin modules: at the first acquisition read after a start, it runs every started sequencer together on the lab |
 | Errors | `tergite_sim/exc.py` | `SimError` |
 
 The import layers are `chip`, `control`, `wiring` < `lab` < `instruments`, and qblox-instruments is imported in
 `instruments/` only. `tests/test_styleguide.py` checks both.
 
 ## How a run plays on the chip
+
+The driver arms and starts sequencers as on hardware; a sequencer that was not armed does not run. Nothing plays
+until the first acquisition is read after a start: then every started sequencer, on every module, runs together on
+the lab, and each acquisition's bins are replaced with the run's, as raw sums the driver scales and averages.
 
 Each sequencer's program runs on its own to a timeline. A transmon's state then evolves through the whole run,
 shot after shot, without a reset: the tones on its drive line drive it and the time between them relaxes it, so

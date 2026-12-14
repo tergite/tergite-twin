@@ -108,7 +108,8 @@ class SequencerOutput:
                 update.nco_phase,
                 update.time,
             )
-        return frequency, phase + 2 * math.pi * frequency * (time - since) * 1e-9
+        elapsed = 2 * math.pi * frequency * (time - since) * 1e-9
+        return frequency, self.sequencer.nco_phase + phase + elapsed
 
     def get_baseband(self, start: int, stop: int) -> np.ndarray:
         """Gets path 0 plus i path 1, before the NCO, over a stretch.

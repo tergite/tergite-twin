@@ -30,6 +30,7 @@ class SequencerSetup:
     weights: Mapping[int, np.ndarray]
     bin_counts: Mapping[int, int]
     nco_frequency: float = 0.0
+    nco_phase: float = 0.0
     is_modulated: bool = False
     is_demodulated: bool = False
     gains: tuple[float, float] = (1.0, 1.0)
