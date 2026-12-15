@@ -164,8 +164,6 @@ def _check_overlaps(cell: Cell, pulses: list[Pulse]) -> None:
 
 def _wait(cell: Cell, state: np.ndarray, duration: int) -> np.ndarray:
     """Idles the cell for a duration, back in time if it is negative."""
-    if duration < 0:
-        return np.linalg.solve(cell.get_idle(-duration), state)
     return cell.get_idle(duration) @ state if duration else state
 
 
@@ -176,4 +174,4 @@ def _play(cell: Cell, state: np.ndarray, pulse: Pulse) -> np.ndarray:
             state, pulse.name, tone.envelope, tone.frequency, tone.phase
         )
     phase = tone.phase - _get_turns(cell.frame_frequency, tone.start)
-    return cell.get_tone(pulse.name, tone.envelope, tone.frequency, phase) @ state
+    return cell.play_tone(state, pulse.name, tone.envelope, tone.frequency, phase)

@@ -125,7 +125,8 @@ class Cell:
         """Gets the superoperator of idling, undriven.
 
         Args:
-            duration: How long it idles, in ns.
+            duration: How long it idles, in ns; back in time if negative, which undoes
+                idling as long.
 
         Returns:
             The superoperator.
@@ -139,31 +140,30 @@ class Cell:
             self._keep(key, propagator)
         return propagator
 
-    def get_tone(
-        self, name: str, envelope: np.ndarray, frequency: float, phase: float
+    def play_tone(
+        self,
+        state: np.ndarray,
+        name: str,
+        envelope: np.ndarray,
+        frequency: float,
+        phase: float,
     ) -> np.ndarray:
-        """Gets the superoperator of a drive tone of a constant frequency on a transmon.
+        """Plays a drive tone of a constant frequency on a transmon.
 
         Args:
+            state: The cell's state, its density matrix flattened by rows.
             name: The transmon's name.
             envelope: The tone's complex envelope at the chip, a sample a nanosecond.
             frequency: The tone's frequency, in Hz.
             phase: The turns by which the tone's phase leads the cell's frame at its start.
 
         Returns:
-            The superoperator.
+            The state after the tone.
         """
-        mode = self.modes[name]
-        detuning = frequency - self.frame_frequency
-        key = ("tone", mode, self._get_envelope_key(envelope), round(frequency))
-        propagator = self._kept.get(key)
-        if propagator is None:
-            propagator = self._get_tone_propagator(mode, envelope, frequency)
-            self._keep(key, propagator)
-        turns = detuning * len(envelope) * SAMPLE + phase
-        before = np.exp(2j * math.pi * phase * self._coherences)
-        after = np.exp(-2j * math.pi * turns * self._coherences)
-        return after[:, np.newaxis] * propagator * before
+        before, propagator, after = self._get_tone_parts(
+            name, envelope, frequency, phase
+        )
+        return after * (propagator @ (before * state))
 
     def play_flux(
         self,
@@ -243,6 +243,22 @@ class Cell:
         return {
             name: int(self.basis[index][self.modes[name]]) for name in self.transmons
         }
+
+    def _get_tone_parts(
+        self, name: str, envelope: np.ndarray, frequency: float, phase: float
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Gets a tone's superoperator in its own frame, kept for the tones that repeat it,
+        and the phases that turn a state into that frame before it and out of it after."""
+        mode = self.modes[name]
+        key = ("tone", mode, self._get_envelope_key(envelope), round(frequency))
+        propagator = self._kept.get(key)
+        if propagator is None:
+            propagator = self._get_tone_propagator(mode, envelope, frequency)
+            self._keep(key, propagator)
+        turns = (frequency - self.frame_frequency) * len(envelope) * SAMPLE + phase
+        before = np.exp(2j * math.pi * phase * self._coherences)
+        after = np.exp(-2j * math.pi * turns * self._coherences)
+        return before, propagator, after
 
     def _get_tone_propagator(
         self, mode: int, envelope: np.ndarray, frequency: float

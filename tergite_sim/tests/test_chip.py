@@ -36,8 +36,7 @@ COUPLER = COUPLED.couplers["c"]
 
 def play(cell: Cell, envelope: np.ndarray, detuning: float, phase: float, state=None):
     state = cell.get_ground_state() if state is None else state
-    tone = cell.get_tone("q0", envelope, TRANSMON.frequency + detuning, phase)
-    return tone @ state
+    return cell.play_tone(state, "q0", envelope, TRANSMON.frequency + detuning, phase)
 
 
 def get_coupled_cell() -> Cell:
@@ -92,6 +91,15 @@ def test_the_excited_state_relaxes_at_its_t1():
     state = cell.get_idle(round(TRANSMON.t1 * 1e9)) @ excited
 
     assert cell.get_populations(state)[1] == pytest.approx(math.exp(-1), abs=5e-3)
+
+
+def test_idling_back_in_time_undoes_idling_as_long():
+    cell = Cell({"q0": TRANSMON})
+    state = play(cell, np.ones(PI_LENGTH // 2, dtype=complex), 0.0, 0.0)
+
+    returned = cell.get_idle(-500) @ (cell.get_idle(500) @ state)
+
+    np.testing.assert_allclose(returned, state, atol=1e-9)
 
 
 def test_a_coupled_cell_keeps_its_transmons_frequencies():
