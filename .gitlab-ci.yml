@@ -33,7 +33,7 @@ test_lint_build:
     - uv sync --locked --all-groups
     # print the status of the code
     - echo "CODE_STATUS=${CODE_STATUS}"
-    - uv run --locked ruff format --check tergite_twin dev
+    - uv run --locked ruff format --check tergite_twin dev examples
     - uv run --locked python -m dev.lint.baseline ruff
     - uv run --locked python -m dev.lint.baseline pylint
     - uv run --locked python -m dev.lint.baseline vulture

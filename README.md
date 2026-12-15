@@ -80,6 +80,9 @@ cluster = TwinCluster(
 The wiring is the lab's, not the compiler's: a hardware configuration that sends a drive to the wrong output drives
 nothing, as it would on hardware.
 
+The [examples](./examples) play schedules on such a cluster: a Rabi oscillation, a coupled pair's CZ, a hand-written Q1
+program and a test suite.
+
 ## Contribution Guidelines
 
 If you would like to contribute, please have a look at our

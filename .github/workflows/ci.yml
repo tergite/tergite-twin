@@ -30,7 +30,7 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked --all-groups
       - name: Format
-        run: uv run --locked ruff format --check tergite_twin dev
+        run: uv run --locked ruff format --check tergite_twin dev examples
       - name: Lint
         run: |
           uv run --locked python -m dev.lint.baseline ruff

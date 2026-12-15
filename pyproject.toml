@@ -86,8 +86,9 @@ select = ["F", "I", "E", "W", "B", "UP", "SIM", "C4", "RET", "ARG", "T20"]
 ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
-# the command-line tools print their results
+# the command-line tools and the examples print their results
 "dev/**" = ["T20"]
+"examples/**" = ["T20"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["tergite_twin"]

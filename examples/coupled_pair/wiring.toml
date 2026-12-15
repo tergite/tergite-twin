@@ -1,0 +1,21 @@
+# Which output and input of the cluster reaches which line of the chip.
+
+[drives.q0]
+slot = 1
+index = 0
+
+[drives.q1]
+slot = 1
+index = 1
+
+[[feedlines]]
+transmons = ["q0", "q1"]
+source = { slot = 2, index = 0 }
+sink = { slot = 2, index = 0 }
+delay = 100
+noise = 1e-3
+
+# an RF module cannot play a coupler's few hundred MHz, so a mixer brings its output down
+[fluxes.c]
+port = { slot = 3, index = 0 }
+mixer_frequency = 4.4e9

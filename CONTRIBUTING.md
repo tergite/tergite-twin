@@ -24,7 +24,7 @@ requests.
 2. If you've added code that should be tested, add tests.
 3. If you've changed APIs, update the documentation.
 4. Ensure the test suite passes. Run: `uv run pytest tergite_twin -n 4`
-5. Make sure your code lints. Run: `uv run ruff format --check tergite_twin dev`
+5. Make sure your code lints. Run: `uv run ruff format --check tergite_twin dev examples`
 6. Create the merge request!
 
 ### Issues and bug reports
@@ -73,6 +73,7 @@ uv run pytest tergite_twin -n 4
 | a module's | `tergite_twin/tests/`, in a file named after the module |
 | end to end, through quantify-scheduler and the qcodes driver | `tergite_twin/tests/test_instruments.py` |
 | a coupled pair calibrated end to end, coupler, qubits and CZ, from rough guesses to a Bell state, each value against the chip's true one | `tergite_twin/tests/test_calibration.py` |
+| the [examples](./examples) and the README's code, run as a user runs them | `tergite_twin/tests/test_examples.py` |
 | shared helpers | `tergite_twin/tests/utils/`, one file per kind |
 
 The end-to-end tests compile real schedules with quantify-scheduler, a test dependency only: the twin never imports
