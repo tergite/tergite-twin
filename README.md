@@ -101,6 +101,10 @@ The physics of the couplers and of their CZ is ported from
 
 ## ChangeLog
 
+## Roadmap
+
+What may come next is in [ROADMAP.md](./ROADMAP.md).
+
 To view the changelog for each version, have a look at the [CHANGELOG.md](./CHANGELOG.md) file.
 
 ## License

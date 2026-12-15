@@ -22,7 +22,8 @@ requests.
 
 1. Clone the repo and create your branch from `main`.
 2. If you've added code that should be tested, add tests.
-3. If you've changed APIs, update the documentation.
+3. If you've changed APIs, update the documentation. If you've finished something on the
+   [roadmap](./ROADMAP.md), take it off.
 4. Ensure the test suite passes. Run: `uv run pytest tergite_twin -n 4`
 5. Make sure your code lints. Run: `uv run ruff format --check tergite_twin dev examples`
 6. Create the merge request!
@@ -184,6 +185,8 @@ you will also most likely need to sign a [corporate CLA](https://tergite.github.
 All signed CLAs are send by email
 to [contact@quantum.chalmersnextlabs.se](mailto://contact@quantum.chalmersnextlabs.se).
 
+- [ROADMAP.md](./ROADMAP.md) lists only what is left to do. The commit that finishes an item deletes it there, and one
+  that finds or leaves a gap adds it.
 ## References
 
 This document was adapted from [a gist by Brian A. Danielak](https://gist.github.com/briandk/3d2e8b3ec8daf5a27a62) which
