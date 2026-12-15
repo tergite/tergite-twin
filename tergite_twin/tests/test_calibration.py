@@ -9,326 +9,167 @@
 # Any modifications or derivative works of this code must retain this
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
-"""A chip calibrated from rough guesses, then entangled, through compiled schedules alone.
+"""The coupled chip calibrated from rough guesses, coupler and qubits, up to a Bell state.
 
 Every value is measured as a lab measures it, on schedules quantify-scheduler compiles and the
 qcodes driver uploads, and checked against the chip's true one, which only the twin knows.
 """
 
-from typing import NamedTuple
-
 import numpy as np
 import pytest
 from qcodes import Instrument
-from quantify_scheduler import QuantumDevice, Schedule
-from quantify_scheduler.enums import BinMode
-from quantify_scheduler.operations import (
-    X90,
-    IdlePulse,
-    Measure,
-    NumericalPulse,
-    Operation,
-    Reset,
-    Rxy,
-    SetClockFrequency,
-    ShiftClockPhase,
-    SquarePulse,
-    X,
-)
-from quantify_scheduler.operations.pulse_factories import rxy_drag_pulse
-from quantify_scheduler.resources import ClockResource
 from quantify_scheduler.waveforms import drag
-from scipy.optimize import curve_fit
 
-from tergite_twin.instruments import TwinCluster
-from tergite_twin.tests.utils.cz import CZ_FREQUENCY, MIXER_FREQUENCY, get_cz_envelope
-from tergite_twin.tests.utils.lab import (
-    RABI_FREQUENCY,
-    RESONATOR_FREQUENCY,
-    TRANSMON_FREQUENCY,
-    get_chip,
+from tergite_twin.chip import ChipConfig
+from tergite_twin.chip.cell import get_parked_energies
+from tergite_twin.tests.utils.calibration import (
+    CONTROL,
+    PAIR,
+    TARGET,
+    Bench,
+    find_crossings,
+    find_cz_pulse,
+    find_discriminators,
+    find_local_phase,
+    find_pi_amplitude,
+    find_resonator,
+    find_t1,
+    find_transmon,
+    measure_bell_parities,
+    measure_conditional_phase,
+    refine_cz_pulse,
+    refine_transmon,
 )
+from tergite_twin.tests.utils.cz import get_coupled_chip
 from tergite_twin.tests.utils.scheduler import (
-    acquire_channels,
-    get_cluster,
     get_coupled_cluster,
     get_coupled_device,
-    get_device,
-    run_schedule,
+    get_coupled_lab,
 )
 
-# the real part of the flux pulse's tone alone drives the coupler, so it is played at twice its amplitude
-CZ_PULSE = np.append(2 * get_cz_envelope().real, 0.0)
-# quantify's DRAG pulse is cut this many standard deviations from its middle
-DRAG_SIGMAS = 4
-PAIR = ("q0", "q1")
+# the coupler's flux without a current, as a stray field leaves it, and what an ampere adds
+STRAY_FLUX = 0.2
+FLUX_PER_CURRENT = 100.0
+# where the coupler is to be parked, between its sweet spot and its crossings of the qubits
+PARKED_FLUX = 0.25
+# over more than a flux quantum, from one crossing of the control to the third
+CURRENTS = np.arange(-6.6e-3, 5.4e-3, 0.25e-3)
+READOUT_ERRORS = {CONTROL: 1.3e6, TARGET: -1.1e6}
+FREQUENCY_ERRORS = {CONTROL: -7e6, TARGET: 6e6}
 # the drive LO above the qubit, as the simulated devices of tergite-backend have it
 LO_OFFSET = 100e6
 PULSE_LENGTH = 80e-9
+# quantify's DRAG pulse is cut this many standard deviations from its middle
+DRAG_SIGMAS = 4
+CZ_FREQUENCY_GUESS = 369.5e6
+# of the quarter turn before each reading of the Bell state, in degrees; None for no turn
+BASES = (None, 0.0, 30.0, 60.0, 90.0, 120.0, 150.0)
 
 pytestmark = pytest.mark.slow
 
 
-class Discriminator(NamedTuple):
-    """The mean readings of a transmon in |0> and in |1>."""
-
-    ground: complex
-    excited: complex
-
-    def get_populations(self, readings: np.ndarray) -> np.ndarray:
-        """Gets how far each reading is from |0>'s towards |1>'s, from 0 to 1."""
-        span = self.excited - self.ground
-        return np.real((readings - self.ground) * np.conj(span)) / abs(span) ** 2
-
-
-@pytest.fixture(autouse=True)
-def run_in_a_temporary_directory(tmp_path, monkeypatch):
+@pytest.fixture
+def bench(tmp_path, monkeypatch):
     """The driver's assembler writes into the working directory"""
     monkeypatch.chdir(tmp_path)
-    yield
+    lab = get_coupled_lab(get_biased_chip())
+    yield Bench(lab, get_coupled_cluster(lab), get_coupled_device(LO_OFFSET))
     Instrument.close_all()
 
 
-def test_a_transmon_is_calibrated_from_rough_guesses():
-    cluster, device = get_cluster(), get_device()
-    q0 = device.get_element("q0")
-    q0.clock_freqs.readout(RESONATOR_FREQUENCY + 1.3e6)
-    q0.clock_freqs.f01(TRANSMON_FREQUENCY - 7e6)
-    q0.rxy.duration(PULSE_LENGTH)
+def test_a_coupled_pair_is_calibrated_from_rough_guesses_to_a_bell_state(bench):
+    chip = bench.lab.chip
+    set_rough_guesses(bench)
 
-    q0.clock_freqs.readout(find_resonator(cluster, device))
-    assert q0.clock_freqs.readout() == pytest.approx(RESONATOR_FREQUENCY, abs=1e5)
-
-    q0.clock_freqs.f01(find_transmon(cluster, device))
-    assert q0.clock_freqs.f01() == pytest.approx(TRANSMON_FREQUENCY, abs=1e6)
-
-    q0.rxy.amp180(find_pi_amplitude(cluster, device))
-    assert q0.rxy.amp180() == pytest.approx(get_true_pi_amplitude(), rel=0.03)
-
-    q0.clock_freqs.f01(refine_transmon(cluster, device))
-    assert q0.clock_freqs.f01() == pytest.approx(TRANSMON_FREQUENCY, abs=2e4)
-
-    true_t1 = get_chip().transmons["q0"].t1
-    assert find_t1(cluster, device) == pytest.approx(true_t1, rel=0.2)
-
-
-def find_resonator(cluster: TwinCluster, device: QuantumDevice) -> float:
-    """Finds the dip of q0's resonator around its device's readout frequency."""
-    frequencies = device.get_element("q0").clock_freqs.readout() + np.linspace(
-        -3e6, 3e6, 121
-    )
-    schedule = Schedule("resonator_spectroscopy", repetitions=4)
-    for index, frequency in enumerate(frequencies):
-        schedule.add(Reset("q0"))
-        schedule.add(SetClockFrequency(clock="q0.ro", clock_freq_new=frequency))
-        schedule.add(Measure("q0", acq_index=index))
-    readings = run_schedule(cluster, device, schedule)
-    return frequencies[np.argmin(abs(readings))]
-
-
-def find_transmon(cluster: TwinCluster, device: QuantumDevice) -> float:
-    """Finds q0's transition around its device's f01, with a weak pulse longer than a pi pulse."""
-    frequencies = device.get_element("q0").clock_freqs.f01() + np.linspace(
-        -15e6, 15e6, 61
-    )
-    schedule = Schedule("qubit_spectroscopy", repetitions=100)
-    for index, frequency in enumerate(frequencies):
-        schedule.add(Reset("q0"))
-        schedule.add(SetClockFrequency(clock="q0.01", clock_freq_new=frequency))
-        schedule.add(
-            SquarePulse(amp=0.02, duration=1e-6, port="q0:mw", clock="q0.01"),
-        )
-        schedule.add(Measure("q0", acq_index=index))
-    readings = run_schedule(cluster, device, schedule)
-    return frequencies[np.argmax(abs(readings - np.median(readings)))]
-
-
-def find_pi_amplitude(cluster: TwinCluster, device: QuantumDevice) -> float:
-    """Finds the amplitude of q0's DRAG pulse at which its Rabi oscillation first peaks."""
-    amplitudes = np.linspace(0.0, 1.0, 31)
-    schedule = Schedule("rabi", repetitions=200)
-    for index, amplitude in enumerate(amplitudes):
-        schedule.add(Reset("q0"))
-        schedule.add(
-            rxy_drag_pulse(
-                amp180=amplitude,
-                motzoi=0.0,
-                theta=180,
-                phi=0,
-                port="q0:mw",
-                duration=PULSE_LENGTH,
-                clock="q0.01",
-            )
-        )
-        schedule.add(Measure("q0", acq_index=index))
-    signal = get_signal(run_schedule(cluster, device, schedule))
-    first_peak = amplitudes[np.argmax(signal > 0.8 * signal.max())]
-    (pi_amplitude, _, _), _ = curve_fit(
-        lambda amplitude, pi, height, floor: (
-            floor + height * np.sin(np.pi * amplitude / (2 * pi)) ** 2
-        ),
-        amplitudes,
-        signal,
-        p0=(first_peak, signal.max(), 0.0),
-    )
-    return pi_amplitude
-
-
-def refine_transmon(cluster: TwinCluster, device: QuantumDevice) -> float:
-    """Finds q0's transition by the Ramsey fringes of a detuning its second pulse's phase adds."""
-    detuning = 1.5e6
-    delays = np.arange(1, 61) * 40e-9
-    schedule = Schedule("ramsey", repetitions=200)
-    for index, delay in enumerate(delays):
-        # the precession lasts from the middle of one pulse to that of the other
-        phase = 360 * detuning * (delay + PULSE_LENGTH)
-        schedule.add(Reset("q0"))
-        schedule.add(X90("q0"))
-        schedule.add(IdlePulse(delay))
-        schedule.add(Rxy(theta=90, phi=phase % 360, qubit="q0"))
-        schedule.add(Measure("q0", acq_index=index))
-    signal = get_signal(run_schedule(cluster, device, schedule))
-    spectrum = abs(np.fft.rfft(signal - signal.mean(), n=1024))
-    guess = np.fft.rfftfreq(1024, delays[1] - delays[0])[np.argmax(spectrum)]
-    (fringe, *_), _ = curve_fit(
-        lambda time, frequency, height, phase, floor: (
-            floor + height * np.cos(2 * np.pi * frequency * time + phase)
-        ),
-        delays,
-        signal,
-        p0=(guess, np.ptp(signal) / 2, 0.0, signal.mean()),
-    )
-    return device.get_element("q0").clock_freqs.f01() + detuning - fringe
-
-
-def find_t1(cluster: TwinCluster, device: QuantumDevice) -> float:
-    """Finds how long q0 stays in |1>, by the decay of its reading after a pi pulse."""
-    delays = np.linspace(0.0, 160e-6, 17)
-    schedule = Schedule("t1", repetitions=400)
-    for index, delay in enumerate(delays):
-        schedule.add(Reset("q0"))
-        schedule.add(X("q0"))
-        schedule.add(IdlePulse(4e-9 + delay))
-        schedule.add(Measure("q0", acq_index=index))
-    signal = get_signal(run_schedule(cluster, device, schedule))
-    (t1, _, _), _ = curve_fit(
-        lambda time, t1, height, floor: floor + height * np.exp(-time / t1),
-        delays,
-        signal,
-        p0=(40e-6, np.ptp(signal), signal[-1]),
-    )
-    return t1
-
-
-def test_a_calibrated_pair_makes_a_bell_state():
-    """H on both, the CZ and the local phases its calibration finds, then H on q1, whose parity
-    turns with both qubits' phases as an ideal Bell state's: a virtual Z of the wrong sign, or a
-    local phase left in, moves it"""
-    cluster, device = get_coupled_cluster(), get_coupled_device(LO_OFFSET)
     for name in PAIR:
-        transmon = device.get_element(name)
-        transmon.rxy.duration(PULSE_LENGTH)
-        transmon.rxy.amp180(get_true_pi_amplitude())
-    discriminators = find_discriminators(cluster, device)
-    phases = {
-        "q0": find_local_phase(cluster, device, discriminators, "q0"),
-        "q1": find_local_phase(cluster, device, discriminators, "q1"),
-    }
+        readout = bench.device.get_element(name).clock_freqs.readout
+        readout(find_resonator(bench, name))
+        assert readout() == pytest.approx(chip.resonators[name].frequency, abs=1e5)
 
-    bases = (None, *np.arange(0.0, 180.0, 30.0))
-    parities = measure_bell_parities(cluster, device, discriminators, phases, bases)
+    flux_per_current, current = calibrate_coupler(bench)
+    flux = STRAY_FLUX + FLUX_PER_CURRENT * current
+    assert flux_per_current == pytest.approx(FLUX_PER_CURRENT, rel=0.02)
+    assert flux == pytest.approx(PARKED_FLUX, abs=0.005)
 
-    assert parities == pytest.approx([get_bell_parity(b) for b in bases], abs=0.25)
-
-
-def find_discriminators(
-    cluster: TwinCluster, device: QuantumDevice
-) -> dict[str, Discriminator]:
-    """Finds where each of the pair reads in |0> and in |1>."""
-    schedule = Schedule("discriminators", repetitions=100)
-    for index, gates in enumerate(((), (X("q0"), X("q1")))):
-        schedule.add(Reset(*PAIR))
-        for gate in gates:
-            schedule.add(gate)
-        add_pair_measurement(schedule, index)
-    readings = acquire_channels(cluster, device, schedule)
-    return {
-        name: Discriminator(*readings[channel]) for channel, name in enumerate(PAIR)
-    }
-
-
-def find_local_phase(
-    cluster: TwinCluster,
-    device: QuantumDevice,
-    discriminators: dict[str, Discriminator],
-    name: str,
-) -> float:
-    """Finds the phase shift that undoes what the CZ adds to one of the pair, the other in |0>.
-
-    It is measured as tergite-tuner's `cz_local_phases` does: the phase of a Ramsey's fringe over
-    its second pulse's phase, with the CZ between the pulses less that with an idle as long.
-    """
-    angles = np.linspace(0.0, 360.0, 8, endpoint=False)
-    schedule = get_pair_schedule("local_phases", shots=200)
-    for index, (is_gate_on, angle) in enumerate(
-        (is_gate_on, angle) for is_gate_on in (True, False) for angle in angles
-    ):
-        schedule.add(Reset(*PAIR))
-        schedule.add(X90(name))
-        schedule.add(
-            get_cz_pulse() if is_gate_on else IdlePulse((len(CZ_PULSE) + 3) // 4 * 4e-9)
+    for name, frequency in get_true_frequencies(chip, flux).items():
+        t1 = calibrate_transmon(bench, name)
+        transmon = bench.device.get_element(name)
+        assert transmon.clock_freqs.f01() == pytest.approx(frequency, abs=2e4)
+        assert transmon.rxy.amp180() == pytest.approx(
+            get_true_pi_amplitude(chip.transmons[name].rabi_frequency), rel=0.03
         )
-        schedule.add(Rxy(theta=90, phi=angle, qubit=name))
-        add_pair_measurement(schedule, index)
-    readings = acquire_channels(cluster, device, schedule)[PAIR.index(name)]
-    populations = discriminators[name].get_populations(readings)
-    with_gate, without_gate = (
-        np.angle(np.sum(part * np.exp(-1j * np.radians(angles))))
-        for part in np.split(populations, 2)
-    )
-    return float(np.degrees(with_gate - without_gate))
+        assert t1 == pytest.approx(chip.transmons[name].t1, rel=0.2)
+
+    bench.discriminators = find_discriminators(bench)
+    bench.cz = find_cz_pulse(bench, CZ_FREQUENCY_GUESS)
+    bench.cz = refine_cz_pulse(bench)
+    assert measure_conditional_phase(bench) == pytest.approx(180, abs=12)
+
+    bench.local_phases = {name: find_local_phase(bench, name) for name in PAIR}
+    parities = measure_bell_parities(bench, BASES)
+    assert parities == pytest.approx([get_bell_parity(b) for b in BASES], abs=0.25)
 
 
-def measure_bell_parities(
-    cluster: TwinCluster,
-    device: QuantumDevice,
-    discriminators: dict[str, Discriminator],
-    phases: dict[str, float],
-    bases: tuple[float | None, ...],
-) -> np.ndarray:
-    """Measures the pair's parity, shot by shot, in the state the Bell circuit leaves.
+def get_biased_chip() -> ChipConfig:
+    """Gets the coupled chip with its coupler off where it is to be parked, and a bias to move it."""
+    chip = get_coupled_chip()
+    bias = {"flux_offset": STRAY_FLUX, "flux_per_current": FLUX_PER_CURRENT}
+    coupler = chip.couplers["c"].model_copy(update=bias)
+    return chip.model_copy(update={"couplers": {"c": coupler}})
 
-    Args:
-        cluster: The twin cluster.
-        device: The pair's device.
-        discriminators: Where each of the pair reads in |0> and in |1>.
-        phases: Each one's phase shift after the CZ, in degrees.
-        bases: The phase, in degrees, of the quarter turn on both before each reading; None
-            for no turn.
+
+def set_rough_guesses(bench: Bench) -> None:
+    """Sets each transmon's frequencies off its true ones, and how long its pulses last."""
+    for name in PAIR:
+        transmon = bench.device.get_element(name)
+        readout, f01 = transmon.clock_freqs.readout, transmon.clock_freqs.f01
+        readout(readout() + READOUT_ERRORS[name])
+        f01(f01() + FREQUENCY_ERRORS[name])
+        transmon.rxy.duration(PULSE_LENGTH)
+
+
+def calibrate_coupler(bench: Bench) -> tuple[float, float]:
+    """Finds the flux of a current through the coupler, and parks it.
+
+    Its frequency is symmetric about every half flux quantum, so the middles of its crossings of
+    the control are half a flux quantum apart, the first its sweet spot.
 
     Returns:
-        Each basis' parity, from -1 to 1.
+        The flux an ampere adds, in flux quanta, and the current it is parked with, in amperes.
     """
-    schedule = get_pair_schedule("bell", shots=200)
-    for index, basis in enumerate(bases):
-        schedule.add(Reset(*PAIR))
-        for gate in (Rxy(90, 90, "q0"), Rxy(90, 90, "q1"), get_cz_pulse()):
-            schedule.add(gate)
-        for name in PAIR:
-            schedule.add(ShiftClockPhase(phases[name] % 360, clock=f"{name}.01"))
-        schedule.add(Rxy(-90, 90, "q1"))
-        if basis is not None:
-            schedule.add(Rxy(90, basis, "q0"))
-            schedule.add(Rxy(90, basis, "q1"))
-        for name in PAIR:
-            schedule.add(ShiftClockPhase(-phases[name] % 360, clock=f"{name}.01"))
-        add_pair_measurement(schedule, index, BinMode.APPEND)
-    readings = acquire_channels(cluster, device, schedule)
-    signs = [
-        np.where(discriminators[name].get_populations(readings[channel]) > 0.5, -1, 1)
-        for channel, name in enumerate(PAIR)
-    ]
-    return np.mean(signs[0] * signs[1], axis=0)
+    f01 = bench.device.get_element(CONTROL).clock_freqs.f01
+    f01(find_transmon(bench, CONTROL, width=15e6))
+    crossings = find_crossings(bench, CURRENTS)
+    sweet_spot, half_quantum = (crossings[:-1] + crossings[1:]) / 2
+    flux_per_current = 0.5 / (half_quantum - sweet_spot)
+    current = sweet_spot + PARKED_FLUX / flux_per_current
+    bench.lab.set_current("c", current)
+    return flux_per_current, current
+
+
+def calibrate_transmon(bench: Bench, name: str) -> float:
+    """Finds a transmon's frequency and pi pulse, sets them on its device, and returns its T1."""
+    transmon = bench.device.get_element(name)
+    transmon.clock_freqs.f01(find_transmon(bench, name, width=15e6))
+    transmon.rxy.amp180(find_pi_amplitude(bench, name))
+    transmon.clock_freqs.f01(refine_transmon(bench, name))
+    return find_t1(bench, name)
+
+
+def get_true_frequencies(chip: ChipConfig, flux: float) -> dict[str, float]:
+    """Gets each transmon's frequency, in Hz, as the coupler parked at a flux leaves it."""
+    first, second = (chip.transmons[name] for name in PAIR)
+    energies = get_parked_energies(first, second, chip.couplers["c"], flux)
+    return {CONTROL: energies[1, 0], TARGET: energies[0, 1]}
+
+
+def get_true_pi_amplitude(rabi_frequency: float) -> float:
+    """Gets the amplitude at which the area of quantify's DRAG pulse is half a turn."""
+    times = np.arange(0, PULSE_LENGTH, 1e-9)
+    envelope = drag(
+        times, G_amp=1.0, D_amp=0.0, duration=PULSE_LENGTH, nr_sigma=DRAG_SIGMAS
+    ).real
+    return 1 / (2 * rabi_frequency * envelope.sum() * 1e-9)
 
 
 def get_bell_parity(basis: float | None) -> float:
@@ -354,50 +195,3 @@ def get_rotation(theta: float, phi: float) -> np.ndarray:
             [off_diagonal * np.exp(1j * axis), np.cos(half)],
         ]
     )
-
-
-def get_pair_schedule(name: str, shots: int) -> Schedule:
-    """Gets an empty schedule with the CZ's clock."""
-    schedule = Schedule(name, repetitions=shots)
-    schedule.add_resource(ClockResource("c.cz", MIXER_FREQUENCY - CZ_FREQUENCY))
-    return schedule
-
-
-def get_cz_pulse() -> Operation:
-    """Gets the CZ's flux pulse."""
-    return NumericalPulse(
-        samples=CZ_PULSE,
-        t_samples=np.arange(len(CZ_PULSE)) * 1e-9,
-        port="c:fl",
-        clock="c.cz",
-    )
-
-
-def add_pair_measurement(
-    schedule: Schedule, index: int, bin_mode: BinMode = BinMode.AVERAGE
-) -> None:
-    """Reads both of the pair at once, each into its own acquisition channel."""
-    previous = schedule.add(IdlePulse(4e-9))
-    for channel, name in enumerate(PAIR):
-        schedule.add(
-            Measure(name, acq_channel=channel, acq_index=index, bin_mode=bin_mode),
-            ref_op=previous,
-        )
-
-
-def get_true_pi_amplitude() -> float:
-    """Gets the amplitude at which the area of quantify's DRAG pulse turns q0 half a turn."""
-    times = np.arange(0, PULSE_LENGTH, 1e-9)
-    envelope = drag(
-        times, G_amp=1.0, D_amp=0.0, duration=PULSE_LENGTH, nr_sigma=DRAG_SIGMAS
-    ).real
-    return 1 / (2 * RABI_FREQUENCY * envelope.sum() * 1e-9)
-
-
-def get_signal(readings: np.ndarray) -> np.ndarray:
-    """Gets each reading's place along the line the readings vary on most, the first below the rest."""
-    centred = readings - readings.mean()
-    axis = np.exp(0.5j * np.angle(np.sum(centred**2)))
-    signal = np.real(centred * np.conj(axis))
-    signal *= -np.sign(signal[0])
-    return signal - signal[0]

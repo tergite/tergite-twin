@@ -18,6 +18,7 @@ from quantify_scheduler.backends import SerialCompiler
 from quantify_scheduler.device_under_test.transmon_element import BasicTransmonElement
 from quantify_scheduler.instrument_coordinator.components.qblox import ClusterComponent
 
+from tergite_twin.chip import ChipConfig
 from tergite_twin.instruments import TwinCluster
 from tergite_twin.lab import Lab
 from tergite_twin.tests.utils.cz import (
@@ -111,9 +112,14 @@ def get_device(drive_output: int = 0) -> QuantumDevice:
     return device
 
 
-def get_coupled_cluster() -> TwinCluster:
-    """Gets a twin cluster driving the coupled chip of `tests.utils.cz`."""
-    lab = Lab(get_coupled_chip(), get_coupled_wiring(delay=TIME_OF_FLIGHT), seed=0)
+def get_coupled_lab(chip: ChipConfig) -> Lab:
+    """Gets a lab of a chip wired as the coupled chip of `tests.utils.cz` is."""
+    return Lab(chip, get_coupled_wiring(delay=TIME_OF_FLIGHT), seed=0)
+
+
+def get_coupled_cluster(lab: Lab | None = None) -> TwinCluster:
+    """Gets a twin cluster driving a coupled chip, by default that of `tests.utils.cz`."""
+    lab = lab or get_coupled_lab(get_coupled_chip())
     return TwinCluster(CLUSTER_NAME, lab, COUPLED_MODULES)
 
 
