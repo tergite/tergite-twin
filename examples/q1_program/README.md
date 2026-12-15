@@ -4,7 +4,7 @@ Uploads a hand-written Q1 program through the qcodes driver of qblox-instruments
 over a resonator, one acquisition bin per frequency.
 
 ```shell
-uv run python examples/q1_program/main.py
+python main.py
 ```
 
 ```text

@@ -7,6 +7,10 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+### Changed
+
+- Changed the tutorial and the examples to install from PyPI alone; they had users clone the repository for a compiler that `pip` installs, on Apple silicon too
+
 ## [2026.12.0] - 2026-12-15
 
 ### Added

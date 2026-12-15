@@ -10,11 +10,10 @@ Small programs that make a digital twin and use it. Each folder stands alone.
 | [pytest_suite](./pytest_suite) | a test suite that checks a measurement against a chip whose values it knows | yes |
 
 The compiler is [quantify-scheduler](https://quantify-os.org/docs/quantify-scheduler/), which tergite-twin does not
-install. From a clone of this repository, [uv](https://docs.astral.sh/uv/) installs it with the tests' dependencies:
+install:
 
 ```shell
-git clone https://github.com/tergite/tergite-twin.git
-cd tergite-twin
-uv sync --group test
-uv run python examples/rabi/main.py
+pip install tergite-twin "quantify-scheduler~=0.22.2"
 ```
+
+Then run each program from its own folder, as its README says.

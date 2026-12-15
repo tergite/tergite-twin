@@ -13,14 +13,14 @@ Two transmons and the flux-tunable coupler between them.
 it pushes q0 first down, then up:
 
 ```shell
-uv run python examples/coupled_pair/bias_coupler.py
+python bias_coupler.py
 ```
 
 `run_cz.py` plays a CZ, a flux pulse on the coupler, inside a Ramsey sequence, and measures how much further it turns
 q1 when q0 is excited. An ideal CZ turns it 180 degrees:
 
 ```shell
-uv run python examples/coupled_pair/run_cz.py
+python run_cz.py
 ```
 
 ```text
