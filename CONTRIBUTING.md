@@ -190,6 +190,22 @@ detail below it.
 - Versions are `{year}.{month}.{patch}`. A release sets the version in `pyproject.toml`, runs `uv lock`, and
   dates the `[Unreleased]` section.
 
+### Releases
+
+Push a tag `v{version}` of the commit that made the release. Once the tests pass, GitHub Actions builds the package,
+checks that the tag is its version, runs it as installed, publishes it and makes a GitHub release of the change log's
+section. Then it adds the version to the [documentation site](#documentation).
+
+The repository's settings, under Secrets and variables > Actions, say where it publishes:
+
+| Variable, when `true` | Publishes to | With the secret |
+| --- | --- | --- |
+| `SHOULD_PUBLISH_TO_STAGING` | [Test PyPI](https://test.pypi.org) | `TEST_PYPI_API_TOKEN` |
+| `SHOULD_PUBLISH_TO_PROD` | [PyPI](https://pypi.org) | `PYPI_API_TOKEN` |
+
+Without either, a tag makes the GitHub release alone. A release candidate, `v{version}-rc.{n}`, publishes as a
+pre-release, which `pip` takes only when asked.
+
 ## License
 
 When you submit code changes, your submissions are understood to be under the
