@@ -42,8 +42,9 @@ MAX_TABLE = 8192
 # the lattice points of a table's frequencies decomposed together, and kept for later pulses
 TABLE_CHUNK = 64
 
-# a block's eigendecompositions at chunks of lattice points, by the lattice's exponent and chunk
-Tables = dict[tuple[int, int], tuple[np.ndarray, np.ndarray]]
+# a block's eigendecompositions at chunks of lattice points, by the lattice's exponent and
+# chunk, and its steps' unitaries at them, by those and the step
+Tables = dict[tuple, tuple[np.ndarray, np.ndarray] | np.ndarray]
 
 
 def get_coupler_frequency(coupler: Coupler, flux: np.ndarray | float) -> np.ndarray:
@@ -140,11 +141,20 @@ def _get_block_steps(
     exponent = _get_table_exponent(float(shifts.max() - shifts.min()))
     spacing = TABLE_RESOLUTION * 2.0**exponent
     nearest = np.rint(shifts / spacing).astype(np.int64)
-    points, inverse = np.unique(nearest, return_inverse=True)
-    table = _get_table(operators, exponent, points, step, tables)
+    first, last = int(nearest.min()) // TABLE_CHUNK, int(nearest.max()) // TABLE_CHUNK
+    table = np.concatenate(
+        [
+            _get_chunk_table(operators, exponent, chunk, step, tables)
+            for chunk in range(first, last + 1)
+        ]
+    )
     rest = shifts - nearest * spacing
     half = np.exp(-1j * math.pi * rest[:, np.newaxis] * step * number[np.newaxis])
-    return half[:, :, np.newaxis] * table[inverse] * half[:, np.newaxis, :]
+    return (
+        half[:, :, np.newaxis]
+        * table[nearest - first * TABLE_CHUNK]
+        * half[:, np.newaxis, :]
+    )
 
 
 def _get_table_exponent(span: float) -> int:
@@ -158,50 +168,39 @@ def _get_table_exponent(span: float) -> int:
     return 0
 
 
-def _get_table(
-    operators: tuple[np.ndarray, np.ndarray],
-    exponent: int,
-    points: np.ndarray,
-    step: float,
-    tables: Tables,
-) -> np.ndarray:
-    """Gets a step's unitary on the block at each lattice point, from the eigendecompositions
-    of the chunks of points they fall in."""
-    size = len(operators[1])
-    energies = np.empty((len(points), size))
-    vectors = np.empty((len(points), size, size), dtype=complex)
-    chunks = points // TABLE_CHUNK
-    for chunk in np.unique(chunks):
-        chosen = chunks == chunk
-        chunk_energies, chunk_vectors = _get_chunk(
-            operators, exponent, int(chunk), tables
-        )
-        offsets = points[chosen] - chunk * TABLE_CHUNK
-        energies[chosen] = chunk_energies[offsets]
-        vectors[chosen] = chunk_vectors[offsets]
-    return (
-        vectors * np.exp(-2j * math.pi * energies * step)[:, np.newaxis, :]
-    ) @ vectors.conj().swapaxes(-1, -2)
-
-
-def _get_chunk(
+def _get_chunk_table(
     operators: tuple[np.ndarray, np.ndarray],
     exponent: int,
     chunk: int,
+    step: float,
     tables: Tables,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Gets the eigendecomposition of the block's Hamiltonian at a chunk's lattice points,
-    kept for later pulses."""
-    kept = tables.get((exponent, chunk))
-    if kept is None:
-        hamiltonian, number = operators
-        spacing = TABLE_RESOLUTION * 2.0**exponent
-        grid = (np.arange(TABLE_CHUNK) + chunk * TABLE_CHUNK) * spacing
-        kept = np.linalg.eigh(
-            hamiltonian[np.newaxis] + grid[:, np.newaxis, np.newaxis] * np.diag(number)
+) -> np.ndarray:
+    """Gets a step's unitary on the block at each of a chunk's lattice points, kept for
+    later pulses of the step, from the chunk's kept eigendecomposition."""
+    key = (exponent, chunk, step)
+    table = tables.get(key)
+    if table is None:
+        energies, vectors = tables.get((exponent, chunk)) or _get_eigen(
+            operators, exponent, chunk
         )
-        tables[(exponent, chunk)] = kept
-    return kept
+        tables[(exponent, chunk)] = (energies, vectors)
+        table = (
+            vectors * np.exp(-2j * math.pi * energies * step)[:, np.newaxis, :]
+        ) @ vectors.conj().swapaxes(-1, -2)
+        tables[key] = table
+    return table
+
+
+def _get_eigen(
+    operators: tuple[np.ndarray, np.ndarray], exponent: int, chunk: int
+) -> tuple[np.ndarray, np.ndarray]:
+    """Gets the eigendecomposition of the block's Hamiltonian at a chunk's lattice points."""
+    hamiltonian, number = operators
+    spacing = TABLE_RESOLUTION * 2.0**exponent
+    grid = (np.arange(TABLE_CHUNK) + chunk * TABLE_CHUNK) * spacing
+    return np.linalg.eigh(
+        hamiltonian[np.newaxis] + grid[:, np.newaxis, np.newaxis] * np.diag(number)
+    )
 
 
 def _get_ordered_product(steps: np.ndarray) -> np.ndarray:
