@@ -12,13 +12,17 @@
 """The pulses the sequencers send down a cell's lines, and the state they leave the cell in."""
 
 import math
+from collections.abc import Hashable
 from dataclasses import dataclass
 
 import numpy as np
 
-from tergite_sim.chip.cell import Cell
+from tergite_sim.chip.cell import PHASE_BINS, Cell
 from tergite_sim.exc import SimError
 from tergite_sim.lab.signals import SequencerOutput
+
+# the bins of a turn in which stretches between readings tell their tones' phases apart
+STRETCH_PHASE_BINS = 10**9
 
 
 @dataclass(frozen=True)
@@ -105,7 +109,8 @@ def get_read_populations(
 
     A reading dephases it, as a measurement does to the ensemble. Drive tones that overlap on
     distinct transmons are each played as if alone, which holds while the transmons' drives
-    commute.
+    commute. A stretch between readings that repeats an earlier one, but for a phase common to
+    its tones, is played from what that one did to each dressed state.
 
     Args:
         cell: The cell.
@@ -121,21 +126,20 @@ def get_read_populations(
     """
     pulses = sorted(pulses, key=lambda pulse: pulse.tone.start)
     _check_overlaps(cell, pulses)
-    state, now = cell.get_ground_state(), 0
+    read = cell.get_populations(cell.get_ground_state())
     populations: dict[int, np.ndarray] = {}
-    index = 0
+    start, index = 0, 0
     for time in sorted(set(times)):
+        stretch = []
         while index < len(pulses) and pulses[index].tone.start < time:
             pulse = pulses[index]
             if pulse.tone.stop > time:
                 raise SimError(f"{pulse.name} is pulsed while it is read at {time} ns")
-            state = _wait(cell, state, pulse.tone.start - now)
-            state = _play(cell, state, pulse)
-            now, index = pulse.tone.stop, index + 1
-        state = _wait(cell, state, time - now)
-        now = time
-        populations[time] = cell.get_populations(state)
-        state = cell.get_dephased(state)
+            stretch.append(pulse)
+            index += 1
+        read = _play_stretch(cell, read, stretch, start, time)
+        populations[time] = read
+        start = time
     return populations
 
 
@@ -160,6 +164,67 @@ def _check_overlaps(cell: Cell, pulses: list[Pulse]) -> None:
                     f"a flux pulse overlaps a tone on {first.name} or {second.name} at "
                     f"{second.tone.start} ns, which the twin cannot play"
                 )
+
+
+def _play_stretch(
+    cell: Cell, populations: np.ndarray, pulses: list[Pulse], start: int, stop: int
+) -> np.ndarray:
+    """Plays the pulses of a stretch between readings on the mixture of dressed states the
+    first reading left, and gets the populations at the second; what the stretch does to
+    each dressed state is kept once it repeats."""
+    key = _get_stretch_key(cell, pulses, start, stop)
+    kept = cell.get_kept(key)
+    if kept is None:
+        cell.keep(key, True)
+        return _play_through(cell, cell.get_mixture(populations), pulses, start, stop)
+    if kept is True:
+        dressed = cell.get_mixture(np.eye(len(populations)))
+        kept = _play_through(cell, dressed, pulses, start, stop)
+        cell.keep(key, kept)
+    read = np.clip(kept @ populations, 0.0, None)
+    return read / read.sum()
+
+
+def _get_stretch_key(
+    cell: Cell, pulses: list[Pulse], start: int, stop: int
+) -> Hashable:
+    """Gets what decides what a stretch between readings does to each dressed state."""
+    parts = []
+    reference = None
+    for pulse in pulses:
+        tone = pulse.tone
+        if pulse.name in cell.couplers:
+            phase = round(tone.phase * PHASE_BINS) % PHASE_BINS
+        else:
+            # a phase common to all tones turns the cell about its total excitations, which
+            # its evolution keeps and which leaves a mixture of dressed states as it is
+            turns = tone.phase - _get_turns(cell.frame_frequency, tone.start)
+            reference = turns if reference is None else reference
+            bins = round((turns - reference) % 1.0 * STRETCH_PHASE_BINS)
+            phase = bins % STRETCH_PHASE_BINS
+        parts.append(
+            (
+                pulse.name,
+                tone.start - start,
+                cell.get_envelope_key(tone.envelope),
+                round(tone.frequency),
+                phase,
+            )
+        )
+    return ("stretch", stop - start, tuple(parts))
+
+
+def _play_through(
+    cell: Cell, state: np.ndarray, pulses: list[Pulse], start: int, stop: int
+) -> np.ndarray:
+    """Plays a stretch's pulses on a state, or states one a column, and gets their
+    populations at its stop."""
+    now = start
+    for pulse in pulses:
+        state = _wait(cell, state, pulse.tone.start - now)
+        state = _play(cell, state, pulse)
+        now = pulse.tone.stop
+    return cell.get_populations(_wait(cell, state, stop - now))
 
 
 def _wait(cell: Cell, state: np.ndarray, duration: int) -> np.ndarray:

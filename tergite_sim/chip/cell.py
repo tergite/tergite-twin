@@ -137,7 +137,7 @@ class Cell:
             static = self._hamiltonian - self.frame_frequency * np.diag(self._totals)
             liouvillian = _get_liouvillian(static, self._collapses)
             propagator = expm(liouvillian * duration * SAMPLE)
-            self._keep(key, propagator)
+            self.keep(key, propagator)
         return propagator
 
     def play_tone(
@@ -151,18 +151,21 @@ class Cell:
         """Plays a drive tone of a constant frequency on a transmon.
 
         Args:
-            state: The cell's state, its density matrix flattened by rows.
+            state: The cell's state, its density matrix flattened by rows; or states, one a
+                column.
             name: The transmon's name.
             envelope: The tone's complex envelope at the chip, a sample a nanosecond.
             frequency: The tone's frequency, in Hz.
             phase: The turns by which the tone's phase leads the cell's frame at its start.
 
         Returns:
-            The state after the tone.
+            The state after the tone, or the states.
         """
         before, propagator, after = self._get_tone_parts(
             name, envelope, frequency, phase
         )
+        if state.ndim > 1:
+            before, after = before[:, np.newaxis], after[:, np.newaxis]
         return after * (propagator @ (before * state))
 
     def play_flux(
@@ -179,57 +182,105 @@ class Cell:
         Re[envelope exp(2 pi i (phase + frequency t))], t from the pulse's start.
 
         Args:
-            state: The cell's state, its density matrix flattened by rows.
+            state: The cell's state, its density matrix flattened by rows; or states, one a
+                column.
             name: The coupler's name.
             envelope: The pulse's complex envelope at the chip, a sample a nanosecond.
             frequency: The pulse's carrier frequency, in Hz.
             phase: The carrier's phase at the pulse's start, in turns.
 
         Returns:
-            The state after the pulse.
+            The state after the pulse, or the states.
         """
         phase = round(phase * PHASE_BINS) % PHASE_BINS / PHASE_BINS
-        key = ("flux", name, self._get_envelope_key(envelope), round(frequency), phase)
+        key = ("flux", name, self.get_envelope_key(envelope), round(frequency), phase)
         unitaries = self._kept.get(key)
         if unitaries is None:
             unitaries = self._get_flux_unitaries(name, envelope, frequency, phase)
-            self._keep(key, unitaries)
+            self.keep(key, unitaries)
         dimension = len(self.basis)
+        columns = state.reshape(dimension**2, -1)
         for duration, unitary in unitaries:
             damping = self._get_damping(duration / 2)
-            matrix = (damping @ state).reshape(dimension, dimension)
-            state = damping @ (unitary @ matrix @ unitary.conj().T).ravel()
-        return state
+            matrices = (damping @ columns).T.reshape(-1, dimension, dimension)
+            turned = unitary @ matrices @ unitary.conj().T
+            columns = damping @ turned.reshape(-1, dimension**2).T
+        return columns.reshape(state.shape)
 
     def get_populations(self, state: np.ndarray) -> np.ndarray:
         """Gets the cell's population of each dressed state.
 
         Args:
-            state: Its density matrix, flattened by rows.
+            state: Its density matrix, flattened by rows; or states, one a column.
 
         Returns:
             The populations, in the order of the basis whose labels the dressed states take,
-            clipped to be a distribution.
+            clipped to be a distribution; a column of them for each state.
         """
         dimension = len(self.basis)
-        matrix = state.reshape(dimension, dimension)
+        matrices = state.reshape(dimension, dimension, -1)
         populations = np.einsum(
-            "ij,ik,kj->j", self._dressed.conj(), matrix, self._dressed
+            "ij,ikn,kj->jn", self._dressed.conj(), matrices, self._dressed
         )
         populations = np.clip(populations.real, 0.0, None)
-        return populations / populations.sum()
+        populations /= populations.sum(axis=0)
+        return populations.reshape((dimension, *state.shape[1:]))
 
-    def get_dephased(self, state: np.ndarray) -> np.ndarray:
-        """Clears the cell's coherences between dressed states, as a measurement does to the ensemble.
+    def get_mixture(self, populations: np.ndarray) -> np.ndarray:
+        """Gets the mixture of dressed states of the populations, as a measurement leaves the
+        ensemble.
 
         Args:
-            state: Its density matrix, flattened by rows.
+            populations: The population of each dressed state, in the order of the basis; or
+                a column of them for each mixture.
 
         Returns:
-            The density matrix of its populations alone.
+            Its density matrix, flattened by rows; or theirs, one a column.
         """
-        populations = self.get_populations(state)
-        return ((self._dressed * populations) @ self._dressed.conj().T).ravel()
+        mixed = np.einsum(
+            "ik,k...,jk->ij...", self._dressed, populations, self._dressed.conj()
+        )
+        return mixed.reshape((len(self.basis) ** 2, *populations.shape[1:]))
+
+    def get_envelope_key(self, envelope: np.ndarray) -> bytes:
+        """Gets what tells an envelope apart from others, once for each envelope shots share.
+
+        Args:
+            envelope: The envelope, which is not to change while the cell keeps it.
+
+        Returns:
+            Its bytes.
+        """
+        kept = self._envelope_keys.get(id(envelope))
+        if kept is not None and kept[0] is envelope:
+            return kept[1]
+        if len(self._envelope_keys) >= MAX_KEPT:
+            self._envelope_keys.clear()
+        key = envelope.tobytes()
+        self._envelope_keys[id(envelope)] = (envelope, key)
+        return key
+
+    def get_kept(self, key: Hashable) -> object | None:
+        """Gets what the cell keeps by a key, for the runs that repeat what made it.
+
+        Args:
+            key: The key.
+
+        Returns:
+            The value, or None if it keeps none by the key.
+        """
+        return self._kept.get(key)
+
+    def keep(self, key: Hashable, value: object) -> None:
+        """Keeps a value by its key, forgetting all once there are too many.
+
+        Args:
+            key: The key, which tells apart all that decides the value.
+            value: The value.
+        """
+        if len(self._kept) >= MAX_KEPT:
+            self._kept.clear()
+        self._kept[key] = value
 
     def get_levels(self, index: int) -> dict[str, int]:
         """Gets each transmon's level in a dressed state.
@@ -250,11 +301,11 @@ class Cell:
         """Gets a tone's superoperator in its own frame, kept for the tones that repeat it,
         and the phases that turn a state into that frame before it and out of it after."""
         mode = self.modes[name]
-        key = ("tone", mode, self._get_envelope_key(envelope), round(frequency))
+        key = ("tone", mode, self.get_envelope_key(envelope), round(frequency))
         propagator = self._kept.get(key)
         if propagator is None:
             propagator = self._get_tone_propagator(mode, envelope, frequency)
-            self._keep(key, propagator)
+            self.keep(key, propagator)
         turns = (frequency - self.frame_frequency) * len(envelope) * SAMPLE + phase
         before = np.exp(2j * math.pi * phase * self._coherences)
         after = np.exp(-2j * math.pi * turns * self._coherences)
@@ -321,7 +372,7 @@ class Cell:
         if damping is None:
             zero = np.zeros_like(self._hamiltonian)
             damping = expm(_get_liouvillian(zero, self._collapses) * duration)
-            self._keep(key, damping)
+            self.keep(key, damping)
         return damping
 
     def _fit_bare(self) -> list[tuple[float, float]]:
@@ -416,23 +467,6 @@ class Cell:
                 lower[mode] -= 1
                 lowering[self._index[tuple(lower)], column] = math.sqrt(state[mode])
         return lowering
-
-    def _get_envelope_key(self, envelope: np.ndarray) -> bytes:
-        """Gets an envelope's bytes, once for each envelope a run's shots share."""
-        kept = self._envelope_keys.get(id(envelope))
-        if kept is not None and kept[0] is envelope:
-            return kept[1]
-        if len(self._envelope_keys) >= MAX_KEPT:
-            self._envelope_keys.clear()
-        key = envelope.tobytes()
-        self._envelope_keys[id(envelope)] = (envelope, key)
-        return key
-
-    def _keep(self, key: Hashable, value: object) -> None:
-        """Keeps a value by its key, forgetting all once there are too many."""
-        if len(self._kept) >= MAX_KEPT:
-            self._kept.clear()
-        self._kept[key] = value
 
 
 def get_parked_energies(

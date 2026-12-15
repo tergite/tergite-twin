@@ -86,7 +86,8 @@ def test_a_far_detuned_pulse_leaves_the_transmon_in_its_ground_state():
 
 def test_the_excited_state_relaxes_at_its_t1():
     cell = Cell({"q0": TRANSMON})
-    excited = cell.get_dephased(play(cell, np.ones(PI_LENGTH, dtype=complex), 0.0, 0.0))
+    played = play(cell, np.ones(PI_LENGTH, dtype=complex), 0.0, 0.0)
+    excited = cell.get_mixture(cell.get_populations(played))
 
     state = cell.get_idle(round(TRANSMON.t1 * 1e9)) @ excited
 
