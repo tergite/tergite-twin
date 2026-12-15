@@ -30,12 +30,14 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked --all-groups
       - name: Format
-        run: uv run --locked ruff format --check tergite_twin dev
+        run: uv run --locked ruff format --check tergite_twin dev examples docs
       - name: Lint
         run: |
           uv run --locked python -m dev.lint.baseline ruff
           uv run --locked python -m dev.lint.baseline pylint
           uv run --locked python -m dev.lint.baseline vulture
+      - name: Build the docs
+        run: uv run --locked sphinx-build -W --keep-going -b html docs docs/_build
       - name: Run tests
         run: uv run --locked pytest tergite_twin -n 4
         env:
@@ -66,31 +68,39 @@ jobs:
             is_found { print }
             END { if (!is_found) exit 1 }' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
       - name: Set up Python 3.13
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install dependencies
-        run: |
-          cd $GITHUB_WORKSPACE
-          python -m pip install --upgrade pip
-          python --version
-          pip install .
-          pip install build twine
       - name: Build
-        run: python -m build
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build
+          twine check --strict dist/*
+      - name: Check that the tag is the version built
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(python -c "import sys; from packaging.version import Version; print(Version(sys.argv[1]))" "$TAG")
+          ls "dist/tergite_twin-$version-py3-none-any.whl"
+      - name: Run the wheel as a user installs it
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install dist/*.whl
+          cp examples/q1_program/main.py "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP" && venv/bin/python main.py
       - name: Publish to Test pypi
         if: ${{ vars.SHOULD_PUBLISH_TO_STAGING == 'true' }}
-        run: |
-          twine upload --skip-existing \
-            -u __token__ \
-            -p ${{ secrets.TEST_PYPI_API_TOKEN }} \
-            -r https://test.pypi.org/legacy/ dist/*;
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.TEST_PYPI_API_TOKEN }}
+        run: twine upload --non-interactive --skip-existing --repository testpypi dist/*
       - name: Publish to pypi
         if: ${{ vars.SHOULD_PUBLISH_TO_PROD == 'true' }}
-        run: |
-          twine upload --skip-existing \
-            -u __token__ \
-            -p ${{ secrets.PYPI_API_TOKEN }} dist/*;
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+        run: twine upload --non-interactive --skip-existing dist/*
       - name: Create the GitHub release
         if: startsWith(github.ref, 'refs/tags/')
         env:
@@ -103,6 +113,45 @@ jobs:
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag
           --prerelease="$IS_PRERELEASE" --notes-file "$RUNNER_TEMP/notes.md"
 
+  docs:
+    name: Publish the docs
+    runs-on: ubuntu-latest
+    # a mirror of this repository has no site of its own; a release candidate's docs are
+    # those of dev
+    if: |
+      !cancelled() && needs.tests.result == 'success' && needs.release.result != 'failure' &&
+      github.event_name == 'push' && github.repository == 'tergite/tergite-twin' &&
+      !contains(github.ref_name, '-rc')
+    needs: [ tests, release ]
+    permissions:
+      contents: write
+      pages: write
+    env:
+      TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'dev' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.26"
+          python-version: "3.13"
+      - name: Build
+        run: |
+          export DOCS_VERSION="${TAG#v}"
+          uv run --locked --group docs sphinx-build -W -b html docs docs/_build
+      - name: Add the version to the gh-pages branch
+        run: uv run --locked --group docs dev/docs/deploy.sh docs/_build "${TAG#v}"
+      # a push with the workflow's own token does not make GitHub Pages build the branch
+      - name: Ask GitHub Pages to serve it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api --silent "repos/$GITHUB_REPOSITORY/pages"; then
+            gh api --silent --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          else
+            echo "::warning::set the repository's Settings > Pages to deploy from the gh-pages branch"
+          fi
+
   upstream:
     name: Update upstream
     runs-on: ubuntu-latest
@@ -110,7 +159,7 @@ jobs:
     needs: tests
     steps:
       - name: Checkout the commit
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Push upstream
         run: |

@@ -21,6 +21,8 @@ nodes end to end without hardware.
 Note: The Tergite stack is developed on a separate version control system and mirrored on GitHub.
 If you are reading this on GitHub, then you are looking at a mirror.
 
+**Documentation:** <https://tergite.github.io/tergite-twin/>
+
 ## Installation
 
 ```shell
@@ -80,6 +82,9 @@ cluster = TwinCluster(
 The wiring is the lab's, not the compiler's: a hardware configuration that sends a drive to the wrong output drives
 nothing, as it would on hardware.
 
+The [examples](./examples) play schedules on such a cluster: a Rabi oscillation, a coupled pair's CZ, a hand-written Q1
+program and a test suite. The [limits](./docs/limits.md) say what the twin leaves out.
+
 ## Contribution Guidelines
 
 If you would like to contribute, please have a look at our
@@ -95,6 +100,10 @@ Special credit goes to the authors of this project as seen in the [CREDITS](./CR
 The physics of the couplers and of their CZ is ported from
 [tergite-chipcal](https://github.com/tergite/tergite-chipcal), by Chalmers Next Labs AB; cite it as its
 `CITATION.cff` asks.
+
+## Roadmap
+
+What may come next is in [ROADMAP.md](./ROADMAP.md).
 
 ## ChangeLog
 

@@ -1,0 +1,32 @@
+{
+  "config_type": "quantify_scheduler.backends.qblox_backend.QbloxHardwareCompilationConfig",
+  "hardware_description": {
+    "cluster": {
+      "instrument_type": "Cluster",
+      "ref": "internal",
+      "modules": {
+        "1": { "instrument_type": "QCM_RF" },
+        "2": { "instrument_type": "QRM_RF" },
+        "3": { "instrument_type": "QCM_RF" }
+      }
+    }
+  },
+  "hardware_options": {
+    "modulation_frequencies": {
+      "q0:mw-q0.01": { "lo_freq": 4.7e9 },
+      "q1:mw-q1.01": { "lo_freq": 4.1e9 },
+      "q0:res-q0.ro": { "lo_freq": 6.55e9 },
+      "q1:res-q1.ro": { "lo_freq": 6.55e9 },
+      "c:fl-c.cz": { "lo_freq": 3.9e9 }
+    }
+  },
+  "connectivity": {
+    "graph": [
+      ["cluster.module1.complex_output_0", "q0:mw"],
+      ["cluster.module1.complex_output_1", "q1:mw"],
+      ["cluster.module2.complex_output_0", "q0:res"],
+      ["cluster.module2.complex_output_0", "q1:res"],
+      ["cluster.module3.complex_output_0", "c:fl"]
+    ]
+  }
+}

@@ -22,9 +22,10 @@ requests.
 
 1. Clone the repo and create your branch from `main`.
 2. If you've added code that should be tested, add tests.
-3. If you've changed APIs, update the documentation.
+3. If you've changed APIs, update the documentation. If you've finished something on the
+   [roadmap](./ROADMAP.md), take it off.
 4. Ensure the test suite passes. Run: `uv run pytest tergite_twin -n 4`
-5. Make sure your code lints. Run: `uv run ruff format --check tergite_twin dev`
+5. Make sure your code lints. Run: `uv run ruff format --check tergite_twin dev examples docs`
 6. Create the merge request!
 
 ### Issues and bug reports
@@ -73,10 +74,35 @@ uv run pytest tergite_twin -n 4
 | a module's | `tergite_twin/tests/`, in a file named after the module |
 | end to end, through quantify-scheduler and the qcodes driver | `tergite_twin/tests/test_instruments.py` |
 | a coupled pair calibrated end to end, coupler, qubits and CZ, from rough guesses to a Bell state, each value against the chip's true one | `tergite_twin/tests/test_calibration.py` |
+| the [examples](./examples) and the README's code, run as a user runs them | `tergite_twin/tests/test_examples.py` |
+| the docs site's versions and their deployment | `tergite_twin/tests/test_docs.py` |
 | shared helpers | `tergite_twin/tests/utils/`, one file per kind |
 
 The end-to-end tests compile real schedules with quantify-scheduler, a test dependency only: the twin never imports
 it, so that it cannot lean on the compiler it tests.
+
+### Documentation
+
+The site is built from `docs/` by [Sphinx](https://www.sphinx-doc.org), in Markdown through
+[MyST](https://myst-parser.readthedocs.io):
+
+```bash
+uv run --group docs sphinx-build -W -b html docs docs/_build
+```
+
+Open `docs/_build/index.html`. A warning fails the build in CI.
+
+- A page is one kind of thing: a tutorial (`get-started.md`), a guide to one task (`guides/`), an explanation
+  (`how-it-works.md`, `limits.md`) or reference (`api.md`, made from the docstrings).
+- Follow the [Google developer documentation style guide](https://developers.google.com/style): second person, present
+  tense, active voice, short sentences.
+- Include code from `examples/` with `literalinclude`, as the tests run it.
+- A change to what the twin models updates `limits.md`.
+
+GitHub Actions publishes the site from <https://github.com/tergite/tergite-twin>. A push to `main` updates `dev`. A tag
+`v*` adds its version and makes the newest release `stable`; a release candidate adds none. Each is a folder of the
+`gh-pages` branch, put there by `dev/docs/deploy.sh`; to take a version down, delete its folder there and its entry in
+`switcher.json`.
 
 ### Lint
 
@@ -108,7 +134,8 @@ to the baseline.
   named in the commit body.
 
 CI (GitLab, mirrored by GitHub Actions) runs on every merge request, on `main` and on tags, on Python 3.12 and
-3.13: `uv sync --locked`, `ruff format --check`, the three lint baselines, then pytest with coverage.
+3.13: `uv sync --locked`, `ruff format --check`, the three lint baselines, the docs, then pytest with
+coverage.
 
 ### Code structure
 
@@ -158,8 +185,26 @@ detail below it.
 - Every change users notice gets a [CHANGELOG.md](./CHANGELOG.md) entry under `[Unreleased]`, in
   `Added`/`Changed`/`Fixed`: one or two sentences on what changed and what a user would have hit before. The
   reasoning goes in the commit body.
+- [ROADMAP.md](./ROADMAP.md) lists only what is left to do. The commit that finishes an item deletes it there, and one
+  that finds or leaves a gap adds it.
 - Versions are `{year}.{month}.{patch}`. A release sets the version in `pyproject.toml`, runs `uv lock`, and
   dates the `[Unreleased]` section.
+
+### Releases
+
+Push a tag `v{version}` of the commit that made the release. Once the tests pass, GitHub Actions builds the package,
+checks that the tag is its version, runs it as installed, publishes it and makes a GitHub release of the change log's
+section. Then it adds the version to the [documentation site](#documentation).
+
+The repository's settings, under Secrets and variables > Actions, say where it publishes:
+
+| Variable, when `true` | Publishes to | With the secret |
+| --- | --- | --- |
+| `SHOULD_PUBLISH_TO_STAGING` | [Test PyPI](https://test.pypi.org) | `TEST_PYPI_API_TOKEN` |
+| `SHOULD_PUBLISH_TO_PROD` | [PyPI](https://pypi.org) | `PYPI_API_TOKEN` |
+
+Without either, a tag makes the GitHub release alone. A release candidate, `v{version}-rc.{n}`, publishes as a
+pre-release, which `pip` takes only when asked.
 
 ## License
 

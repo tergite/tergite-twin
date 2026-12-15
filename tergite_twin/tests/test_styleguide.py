@@ -27,7 +27,7 @@ from pathlib import Path
 APP_ROOT = Path(__file__).resolve().parent.parent.parent
 BASELINE_FILE = Path(__file__).parent / "fixtures" / "styleguide_baseline.txt"
 PACKAGE = "tergite_twin"
-ALL_ROOTS = (PACKAGE, "dev")
+ALL_ROOTS = (PACKAGE, "dev", "examples")
 
 # a new verb is added here in review, never to the baseline
 VERBS = frozenset(

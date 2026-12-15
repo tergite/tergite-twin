@@ -26,6 +26,8 @@ from collections import Counter
 from pathlib import Path
 
 PATHS = ["tergite_twin", "dev"]
+# the examples repeat one another, as each stands alone, and Sphinx reads the docs' names
+RUFF_PATHS = [*PATHS, "examples", "docs"]
 BASELINE_DIR = Path(__file__).parent
 
 
@@ -47,7 +49,9 @@ def main(tool: str, should_update: bool) -> int:
 
 
 def get_ruff_findings() -> list[str]:
-    output = _run(["ruff", "check", *PATHS, "--output-format", "json", "--exit-zero"])
+    output = _run(
+        ["ruff", "check", *RUFF_PATHS, "--output-format", "json", "--exit-zero"]
+    )
     return [
         f"{_relative(item['filename'])}: {item['code']} {item['message']}"
         for item in json.loads(output)

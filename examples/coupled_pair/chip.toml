@@ -1,0 +1,44 @@
+# The chip as it is. Only the twin reads this: a calibration has to find these values.
+
+[transmons.q0]
+frequency = 4.8e9
+anharmonicity = -230e6
+rabi_frequency = 25e6
+t1 = 60e-6
+t2 = 50e-6
+
+[transmons.q1]
+frequency = 4.2e9
+anharmonicity = -210e6
+rabi_frequency = 25e6
+t1 = 60e-6
+t2 = 50e-6
+
+[resonators.q0]
+frequency = 6.5e9
+dispersive_shift = -1e6
+bare_frequency = 6.502e9
+critical_amplitude = 0.5
+internal_quality = 1e6
+coupling_quality = 2e4
+
+[resonators.q1]
+frequency = 6.7e9
+dispersive_shift = -1e6
+bare_frequency = 6.702e9
+critical_amplitude = 0.5
+internal_quality = 1e6
+coupling_quality = 2e4
+
+[couplers.c]
+transmons = ["q0", "q1"]
+max_frequency = 7.0e9
+asymmetry = 0.05
+anharmonicity = -80e6
+couplings = [50e6, 50e6]
+t1 = 10e-6
+t2 = 5e-6
+# in flux quanta: a quarter of one without any current, and 0.1 more for each mA
+flux_offset = 0.25
+flux_per_current = 100.0
+flux_per_amplitude = 0.25
