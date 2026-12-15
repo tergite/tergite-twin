@@ -36,5 +36,4 @@ Each of these should be off unless the chip's configuration asks for it, so that
 
 ## Keep the project in order
 
-- [ ] Publish the first release to PyPI, and have tergite-backend install it from there.
 - [ ] Publish to PyPI by [trusted publishing](https://docs.pypi.org/trusted-publishers/), with no token to keep.
