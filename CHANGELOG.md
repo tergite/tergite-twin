@@ -7,6 +7,8 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+## [2026.12.0] - 2026-12-15
+
 ### Added
 
 - Added `TwinCluster`, qblox-instruments 0.14's `Cluster` whose modules run the Q1 programs, waveforms and settings the driver uploads and play them on a simulated chip of transmons and resonators, wired as the lab is; a test had no way to run a compiled schedule without hardware
