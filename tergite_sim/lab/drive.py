@@ -21,8 +21,10 @@ from tergite_sim.chip.cell import PHASE_BINS, Cell
 from tergite_sim.exc import SimError
 from tergite_sim.lab.signals import SequencerOutput
 
-# the bins of a turn in which stretches between readings tell their tones' phases apart
-STRETCH_PHASE_BINS = 10**9
+# the bins of a turn within which stretches between readings take their tones' phases as
+# alike: far finer than a gate resolves, and coarse enough that the rounding of a long run's
+# phases does not tell repeated shots apart
+STRETCH_PHASE_BINS = 2**20
 
 
 class Tone(NamedTuple):
