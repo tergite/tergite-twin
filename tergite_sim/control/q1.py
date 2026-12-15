@@ -21,6 +21,7 @@ import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
+from typing import NamedTuple
 
 from tergite_sim.exc import SimError
 
@@ -67,8 +68,7 @@ class Program:
     labels: Mapping[str, int] = field(default_factory=lambda: MappingProxyType({}))
 
 
-@dataclass(frozen=True)
-class Update:
+class Update(NamedTuple):
     """The parameters the real-time pipeline plays with from ``time`` on, in ns."""
 
     time: int
@@ -79,16 +79,14 @@ class Update:
     markers: int
 
 
-@dataclass(frozen=True)
-class Play:
+class Play(NamedTuple):
     """A waveform pair the sequencer starts playing at ``time``, in ns: their indices, path 0 then 1."""
 
     time: int
     waveforms: tuple[int, int]
 
 
-@dataclass(frozen=True)
-class Acquisition:
+class Acquisition(NamedTuple):
     """An acquisition the sequencer starts at ``time``, in ns, into a bin; ``weights`` if weighed."""
 
     time: int
@@ -341,7 +339,7 @@ class _Core:
         return self._read(target) if remaining else None
 
     def _set_parameter(self, instruction: Instruction) -> None:
-        values = tuple(self._read(o) for o in instruction.operands)
+        values = tuple([self._read(o) for o in instruction.operands])
         self._pending.append((instruction.opcode, values))
 
     def _set_condition(self, instruction: Instruction) -> None:

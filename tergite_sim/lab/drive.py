@@ -13,7 +13,7 @@
 
 import math
 from collections.abc import Hashable
-from dataclasses import dataclass
+from typing import NamedTuple
 
 import numpy as np
 
@@ -25,8 +25,7 @@ from tergite_sim.lab.signals import SequencerOutput
 STRETCH_PHASE_BINS = 10**9
 
 
-@dataclass(frozen=True)
-class Tone:
+class Tone(NamedTuple):
     """A stretch of a drive line at one carrier frequency, in the lab's time in ns."""
 
     start: int
@@ -40,8 +39,7 @@ class Tone:
         return self.start + len(self.envelope)
 
 
-@dataclass(frozen=True)
-class Pulse:
+class Pulse(NamedTuple):
     """A tone on a line of a cell: a transmon's drive line, or a coupler's flux line."""
 
     name: str

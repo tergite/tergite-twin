@@ -18,7 +18,7 @@ i path 1 by its NCO's phasor; the RF output takes that up by its LO, as its uppe
 
 import math
 from bisect import bisect_right
-from dataclasses import dataclass
+from typing import NamedTuple
 
 import numpy as np
 
@@ -31,8 +31,7 @@ KEPT_BASEBANDS = 4096
 PHASE_TOLERANCE = 1e-9
 
 
-@dataclass(frozen=True)
-class Segment:
+class Segment(NamedTuple):
     """A stretch of a sequencer's output at one NCO frequency and phase offset, in ns."""
 
     start: int
