@@ -63,10 +63,19 @@ READOUT_PARAMETERS = {
 }
 
 
-def get_cluster() -> TwinCluster:
-    """Gets a twin cluster driving the one-transmon chip of `tests.utils.lab`."""
+def get_cluster(should_phases_advance: bool = False) -> TwinCluster:
+    """Gets a twin cluster driving the one-transmon chip of `tests.utils.lab`.
+
+    Args:
+        should_phases_advance: As `TwinCluster` takes it.
+
+    Returns:
+        The cluster.
+    """
     lab = Lab(get_chip(), get_wiring(delay=TIME_OF_FLIGHT), seed=0)
-    return TwinCluster(CLUSTER_NAME, lab, MODULES)
+    return TwinCluster(
+        CLUSTER_NAME, lab, MODULES, should_phases_advance=should_phases_advance
+    )
 
 
 def get_device(drive_output: int = 0) -> QuantumDevice:

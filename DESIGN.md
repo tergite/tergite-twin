@@ -46,7 +46,9 @@ A phase offset set on an NCO, by `set_ph`, `set_ph_delta` or its sequencer's `nc
 lags by. quantify compiles a virtual Z, `Rz(theta)`, to an offset of theta and gives a pulse's phase phi as
 `exp(i phi)` on its envelope; were the two to add, a transmon would turn the later pulse about `-(phi + theta)`, and
 the virtual Z the wrong way. With this sign, the local phases of a CZ are undone as tergite-autocalibration undoes
-them on hardware.
+them on hardware. Qblox documents the opposite, `exp(i (omega t + phi))`, and qblox-scheduler plays a swept pulse
+phase as an offset of the same sign; `TwinCluster(should_phases_advance=True)` adds the offset instead, until it is
+measured on a cluster which of the two it does.
 
 A coupler whose flux line plays in a run joins its transmons into one cell, and the cell's levels are drawn
 together. A parked coupler, whose line does not play, is left out of the cells as a mode: it shifts its

@@ -31,6 +31,7 @@ class SequencerSetup:
     bin_counts: Mapping[int, int]
     nco_frequency: float = 0.0
     nco_phase: float = 0.0
+    should_phases_advance: bool = False
     is_modulated: bool = False
     is_demodulated: bool = False
     gains: tuple[float, float] = (1.0, 1.0)

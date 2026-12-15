@@ -108,7 +108,12 @@ class Lab:
         """
         outputs = {
             (module.slot, sequencer.index): SequencerOutput(
-                sequencer, run_program(sequencer.program, sequencer.nco_frequency)
+                sequencer,
+                run_program(
+                    sequencer.program,
+                    sequencer.nco_frequency,
+                    sequencer.should_phases_advance,
+                ),
             )
             for module in modules
             for sequencer in module.sequencers

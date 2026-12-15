@@ -18,8 +18,8 @@ from tergite_twin.control import parse_program, run_program
 from tergite_twin.exc import TwinError
 
 
-def run(text: str, nco_frequency: float = 0.0):
-    return run_program(parse_program(text), nco_frequency)
+def run(text: str, nco_frequency: float = 0.0, should_phases_advance: bool = False):
+    return run_program(parse_program(text), nco_frequency, should_phases_advance)
 
 
 def test_a_loop_runs_its_body_its_count_of_times():
@@ -85,16 +85,20 @@ def test_the_nco_phase_runs_at_its_frequency_between_updates():
     )
 
 
-def test_a_phase_delta_of_a_quarter_of_its_steps_turns_the_nco_back_a_quarter():
+@pytest.mark.parametrize("should_phases_advance, turns", [(False, -1), (True, 1)])
+def test_a_phase_delta_of_a_quarter_of_its_steps_turns_the_nco_a_quarter(
+    should_phases_advance, turns
+):
     timeline = run(
         """
         set_ph_delta 250000000
         upd_param 4
         stop
-        """
+        """,
+        should_phases_advance=should_phases_advance,
     )
 
-    assert timeline.updates[0].nco_phase == pytest.approx(-math.pi / 2)
+    assert timeline.updates[0].nco_phase == pytest.approx(turns * math.pi / 2)
 
 
 def test_a_phase_reset_clears_the_accumulated_and_the_set_phase():

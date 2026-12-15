@@ -40,4 +40,7 @@ goes into its bin.
 A phase offset of the NCO, from `set_ph`, `set_ph_delta` or `nco_phase_offs`, is one its carrier *lags* by. Only then does
 quantify-scheduler's `Rz`, which compiles to such an offset, turn later pulses the right way.
 
+Qblox documents that the carrier *runs ahead* by the offset, and qblox-scheduler relies on it when you sweep a pulse's
+phase. Make the cluster with `TwinCluster(..., should_phases_advance=True)` to have it so.
+
 The {source}`design notes <DESIGN.md>` map this to the code.

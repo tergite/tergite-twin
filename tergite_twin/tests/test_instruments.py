@@ -109,12 +109,18 @@ def test_resonator_spectroscopy_finds_the_dip_of_the_ground_state():
     )
 
 
-def test_a_clock_phase_shift_turns_later_pulses_as_a_virtual_z_of_quantifys_gates():
-    """X90, Rz(90), then a quarter turn of phase 90, which together turn |0> to |1>"""
+@pytest.mark.parametrize(
+    "should_phases_advance, expected",
+    [(False, [0.5, 1.0, 0.0]), (True, [0.5, 0.0, 1.0])],
+)
+def test_a_clock_phase_shift_turns_later_pulses_against_their_own_phase_or_with_it(
+    should_phases_advance, expected
+):
+    """X90, Rz(90), then a quarter turn of phase 90: as gates, they turn |0> to |1>"""
     schedule = Schedule("virtual_z", repetitions=300)
     schedule.add(Reset("q0"))
     schedule.add(Measure("q0", acq_index=0))
-    for index, phase in enumerate((0.0, 90.0), start=1):
+    for index, phase in enumerate((0.0, 90.0, -90.0), start=1):
         schedule.add(Reset("q0"))
         schedule.add(get_half_turns("q0", 1))
         schedule.add(ShiftClockPhase(phase_shift=90.0, clock="q0.01"))
@@ -130,11 +136,12 @@ def test_a_clock_phase_shift_turns_later_pulses_as_a_virtual_z_of_quantifys_gate
         schedule.add(ShiftClockPhase(phase_shift=-90.0, clock="q0.01"))
         schedule.add(Measure("q0", acq_index=index))
 
-    readings = run_schedule(get_cluster(), get_device(), schedule)
+    readings = run_schedule(
+        get_cluster(should_phases_advance=should_phases_advance), get_device(), schedule
+    )
 
     excitations = get_excitations(readings)
-    assert excitations[2] == pytest.approx(1.0, abs=0.1)
-    assert excitations[1] == pytest.approx(0.5, abs=0.15)
+    assert excitations[1:] == pytest.approx(expected, abs=0.15)
 
 
 def test_a_program_the_assembler_rejects_is_refused_as_on_hardware(

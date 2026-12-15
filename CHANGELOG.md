@@ -11,6 +11,7 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 - Added support for qblox-instruments 1.3 beside 0.14, so that schedules qblox-scheduler 1.0.0b6 compiles play on the twin; it could not be installed with either, nor with bragi-quantum
 - Added the arithmetic and jumps of Qblox's newer Q1 instruction set, which qblox-scheduler's hardware agent compiles loops to; the twin refused every program with one
+- Added `TwinCluster(should_phases_advance=True)`, with which an NCO runs ahead by a phase set on it, as Qblox documents, instead of lagging by it; bragi-quantum's Ramsey fringes corrected a frequency the wrong way
 
 ### Changed
 

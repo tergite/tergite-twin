@@ -33,6 +33,8 @@ Each of these should be off unless the chip's configuration asks for it, so that
 - [ ] A residual excited population, as a warm chip has.
 - [ ] Mixers with LO leakage and an image, so that a mixer calibration has something to correct.
 - [ ] Frequencies, T1 and T2 that drift during a run.
+- [ ] Measure on a cluster whether `set_ph_delta` advances or delays the NCO, then drop `should_phases_advance` for what
+      it does: tergite-autocalibration's CZ phases need the one, Qblox's documentation and bragi's Ramsey the other.
 - [ ] Compare the twin's CZ chevron and Rabi with ones measured on a chip whose parameters are known.
 
 ## Keep the project in order
