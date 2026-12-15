@@ -14,6 +14,7 @@
 import math
 
 import numpy as np
+import pytest
 
 from tergite_sim.chip.cell import Cell
 from tergite_sim.lab import drive
@@ -30,12 +31,20 @@ SHOT = 2000
 SHOTS = 5
 
 
-def test_repeated_stretches_read_as_when_each_is_played_through(monkeypatch):
-    pulses, times = get_shots(get_coupled_cell())
-    kept = get_read_populations(get_coupled_cell(), pulses, times)
+@pytest.mark.parametrize(
+    "is_coupled, turns",
+    [(True, (0.37, 0.37)), (True, (0.37, 0.11)), (False, (0.37, 0.11))],
+)
+def test_repeated_stretches_read_as_when_each_is_played_through(
+    monkeypatch, is_coupled, turns
+):
+    """Each shot turns each transmon's tones' phases on by its turns"""
+    get_cell = get_coupled_cell if is_coupled else get_uncoupled_cell
+    pulses, times = get_shots(get_cell(), is_coupled, turns)
+    kept = get_read_populations(get_cell(), pulses, times)
     monkeypatch.setattr(drive, "_get_stretch_key", lambda *_: object())
 
-    alone = get_read_populations(get_coupled_cell(), pulses, times)
+    alone = get_read_populations(get_cell(), pulses, times)
 
     for time in times:
         np.testing.assert_allclose(kept[time], alone[time], atol=1e-9)
@@ -45,24 +54,36 @@ def get_coupled_cell() -> Cell:
     return Cell(COUPLED.transmons, COUPLED.couplers)
 
 
-def get_shots(cell: Cell) -> tuple[list[Pulse], list[int]]:
-    """Gets shots of overlapping half-pi tones on both transmons and a CZ, each read after,
-    their tones' phases turned on together from shot to shot."""
+def get_uncoupled_cell() -> Cell:
+    zz = np.zeros((3, 3))
+    zz[1, 1] = -0.2e6
+    return Cell(COUPLED.transmons, static={("q0", "q1"): zz})
+
+
+def get_shots(
+    cell: Cell, is_coupled: bool, turns: tuple[float, float]
+) -> tuple[list[Pulse], list[int]]:
+    """Gets shots of overlapping half-pi tones on both transmons, with a CZ if the cell is
+    coupled, each read after, each transmon's tones' phases turned on by its turns from
+    shot to shot."""
     pulses, times = [], []
-    half_pi = np.full(10, 1.0, dtype=complex)
     for shot in range(SHOTS):
         start = shot * SHOT
-        for name, offset, phase in (("q0", 10, 0.1), ("q1", 15, 0.6)):
-            time = start + offset
-            frame = math.fmod(cell.frame_frequency * 1e-9 * time, 1.0)
-            tone = Tone(
-                time,
-                half_pi,
-                COUPLED.transmons[name].frequency,
-                phase + 0.37 * shot + frame,
-            )
-            pulses.append(Pulse(name, tone))
-        flux = Tone(start + 100, get_cz_envelope(), CZ_FREQUENCY, 0.0)
-        pulses.append(Pulse("c", flux))
+        for (name, offset, phase), turn in zip(
+            (("q0", 10, 0.1), ("q1", 15, 0.6)), turns, strict=True
+        ):
+            pulses.append(get_half_pi(cell, name, start + offset, phase + turn * shot))
+        if is_coupled:
+            flux = Tone(start + 100, get_cz_envelope(), CZ_FREQUENCY, 0.0)
+            pulses.append(Pulse("c", flux))
         times.append(start + 150 + CZ_DURATION)
     return pulses, times
+
+
+def get_half_pi(cell: Cell, name: str, time: int, phase: float) -> Pulse:
+    """Gets a half-pi tone on a transmon whose phase leads the cell's frame by the turns."""
+    frame = math.fmod(cell.frame_frequency * 1e-9 * time, 1.0)
+    frequency = COUPLED.transmons[name].frequency
+    return Pulse(
+        name, Tone(time, np.full(10, 1.0, dtype=complex), frequency, phase + frame)
+    )

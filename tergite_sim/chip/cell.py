@@ -110,6 +110,10 @@ class Cell:
         bare = self._fit_bare()
         self._hamiltonian = self._get_hamiltonian(bare, self.fluxes)
         self._dressed = _get_dressed(self._hamiltonian)
+        # with no exchange between modes, each keeps its own excitations
+        self.is_each_number_kept = not np.any(
+            self._hamiltonian - np.diag(np.diag(self._hamiltonian))
+        )
         self._collapses = self._get_collapses()
         self._coherences = (self._totals[:, np.newaxis] - self._totals).ravel()
         self._kept: dict[Hashable, object] = {}

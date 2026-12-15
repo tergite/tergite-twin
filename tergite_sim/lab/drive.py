@@ -188,16 +188,18 @@ def _get_stretch_key(
 ) -> Hashable:
     """Gets what decides what a stretch between readings does to each dressed state."""
     parts = []
-    reference = None
+    references: dict[str, float] = {}
     for pulse in pulses:
         tone = pulse.tone
         if pulse.name in cell.couplers:
             phase = round(tone.phase * PHASE_BINS) % PHASE_BINS
         else:
             # a phase common to all tones turns the cell about its total excitations, which
-            # its evolution keeps and which leaves a mixture of dressed states as it is
+            # its evolution keeps and which leaves a mixture of dressed states as it is; one
+            # common to a transmon's tones turns it about its own, if the cell keeps those
             turns = tone.phase - _get_turns(cell.frame_frequency, tone.start)
-            reference = turns if reference is None else reference
+            group = pulse.name if cell.is_each_number_kept else ""
+            reference = references.setdefault(group, turns)
             bins = round((turns - reference) % 1.0 * STRETCH_PHASE_BINS)
             phase = bins % STRETCH_PHASE_BINS
         parts.append(
