@@ -13,3 +13,4 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 - Added flux-tunable couplers to the chip and flux lines to the wiring, so that a compiled CZ's flux pulse plays on the transmons it couples, with the coupler and CZ physics of tergite-chipcal; a CZ had no coupler to play on
 - Added `Lab.set_current`, the DC current through a coupler's flux bias, which moves its transmons' frequencies; a parked coupler also gives two driven transmons its static ZZ
 - Added `examples/`, four small programs that make a twin and run on it; the README only showed how to make one
+- Added a documentation site, <https://tergite.github.io/tergite-twin/>, with a menu of the releases' versions; the README was all a user had

@@ -21,6 +21,8 @@ nodes end to end without hardware.
 Note: The Tergite stack is developed on a separate version control system and mirrored on GitHub.
 If you are reading this on GitHub, then you are looking at a mirror.
 
+**Documentation:** <https://tergite.github.io/tergite-twin/>
+
 ## Installation
 
 ```shell
@@ -81,7 +83,7 @@ The wiring is the lab's, not the compiler's: a hardware configuration that sends
 nothing, as it would on hardware.
 
 The [examples](./examples) play schedules on such a cluster: a Rabi oscillation, a coupled pair's CZ, a hand-written Q1
-program and a test suite.
+program and a test suite. The [limits](./docs/limits.md) say what the twin leaves out.
 
 ## Contribution Guidelines
 
@@ -99,11 +101,11 @@ The physics of the couplers and of their CZ is ported from
 [tergite-chipcal](https://github.com/tergite/tergite-chipcal), by Chalmers Next Labs AB; cite it as its
 `CITATION.cff` asks.
 
-## ChangeLog
-
 ## Roadmap
 
 What may come next is in [ROADMAP.md](./ROADMAP.md).
+
+## ChangeLog
 
 To view the changelog for each version, have a look at the [CHANGELOG.md](./CHANGELOG.md) file.
 

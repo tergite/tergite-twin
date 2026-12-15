@@ -30,12 +30,14 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked --all-groups
       - name: Format
-        run: uv run --locked ruff format --check tergite_twin dev examples
+        run: uv run --locked ruff format --check tergite_twin dev examples docs
       - name: Lint
         run: |
           uv run --locked python -m dev.lint.baseline ruff
           uv run --locked python -m dev.lint.baseline pylint
           uv run --locked python -m dev.lint.baseline vulture
+      - name: Build the docs
+        run: uv run --locked sphinx-build -W --keep-going -b html docs docs/_build
       - name: Run tests
         run: uv run --locked pytest tergite_twin -n 4
         env:
@@ -102,6 +104,45 @@ jobs:
         run: >-
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag
           --prerelease="$IS_PRERELEASE" --notes-file "$RUNNER_TEMP/notes.md"
+
+  docs:
+    name: Publish the docs
+    runs-on: ubuntu-latest
+    # a mirror of this repository has no site of its own; a release candidate's docs are
+    # those of dev
+    if: |
+      !cancelled() && needs.tests.result == 'success' && needs.release.result != 'failure' &&
+      github.event_name == 'push' && github.repository == 'tergite/tergite-twin' &&
+      !contains(github.ref_name, '-rc')
+    needs: [ tests, release ]
+    permissions:
+      contents: write
+      pages: write
+    env:
+      TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'dev' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.26"
+          python-version: "3.13"
+      - name: Build
+        run: |
+          export DOCS_VERSION="${TAG#v}"
+          uv run --locked --group docs sphinx-build -W -b html docs docs/_build
+      - name: Add the version to the gh-pages branch
+        run: uv run --locked --group docs dev/docs/deploy.sh docs/_build "${TAG#v}"
+      # a push with the workflow's own token does not make GitHub Pages build the branch
+      - name: Ask GitHub Pages to serve it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api --silent "repos/$GITHUB_REPOSITORY/pages"; then
+            gh api --silent --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          else
+            echo "::warning::set the repository's Settings > Pages to deploy from the gh-pages branch"
+          fi
 
   upstream:
     name: Update upstream
