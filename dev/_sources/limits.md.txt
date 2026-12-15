@@ -1,0 +1,36 @@
+# Limits
+
+What the twin does not do. Where it can tell, it raises a `TwinError` that says what it could not play. Where it cannot,
+the readings differ from the hardware's without a word, so check the second table before you trust a result.
+
+## Refused
+
+| What | Detail |
+| --- | --- |
+| Other modules | it plays QCM, QCM-RF, QRM and QRM-RF |
+| Conditional playback | `set_cond` must be off; there is no active reset |
+| Some instructions | `acquire_ttl`, and any other it does not run |
+| Two tones at once on a line | such as drives of two transitions that overlap |
+| A flux pulse during another tone | on the coupler or a transmon simulated with it |
+| A pulse during a reading | on the transmon being read |
+| More than five coupled elements | transmons and couplers that a run plays together |
+
+## Silently different
+
+| What | On the twin |
+| --- | --- |
+| Program length | a QRM's sequencer holds 12,288 instructions, but the twin runs up to a QCM's 16,384 on it |
+| Output switches | a marker that would leave an RF output off is ignored |
+| Mixer corrections | ignored, as every mixer is ideal: no LO leakage, no image |
+| Thresholded acquisitions | always 0; threshold the integrated values yourself |
+| Scope acquisitions | not recorded |
+| Crosstalk | none, between drive lines or flux lines |
+| Drift and flux noise | none; T1, T2 and frequencies are constant |
+| Temperature | a run starts in \|0⟩ and transmons relax to it |
+
+The {source}`roadmap <ROADMAP.md>` says which of these are planned.
+
+## Versions
+
+The twin replaces parts of qblox-instruments' driver that are not public, so it is tied to its version 0.14. It needs
+Python 3.12 or 3.13.
