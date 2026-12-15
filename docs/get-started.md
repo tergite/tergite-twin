@@ -4,26 +4,18 @@ In this tutorial you install tergite-twin, play a Rabi oscillation on a chip of 
 
 ## Install
 
-tergite-twin needs Python 3.12 or 3.13:
+You need Python 3.12 or 3.13. Install the twin, and
+[quantify-scheduler](https://quantify-os.org/docs/quantify-scheduler/) to compile the schedule:
 
 ```shell
-pip install tergite-twin
+pip install tergite-twin "quantify-scheduler~=0.22.2"
 ```
 
-The twin takes whatever reaches a Qblox cluster, so it installs no compiler. This tutorial uses
-[quantify-scheduler](https://quantify-os.org/docs/quantify-scheduler/). Get both, with the code below, from a clone and
-[uv](https://docs.astral.sh/uv/):
+The twin does not install a compiler itself, as it takes whatever reaches a Qblox cluster.
 
-```shell
-git clone https://github.com/tergite/tergite-twin.git
-cd tergite-twin
-uv sync --group test
-```
-
-```{note}
-On Apple silicon, `pip install quantify-scheduler` fails, as it needs a PyQt5 that has no wheel there. The clone's
-`pyproject.toml` overrides that version for uv.
-```
+Download the program, {download}`main.py <../examples/rabi/main.py>`, and the compiler's
+{download}`hardware_config.json <../examples/rabi/hardware_config.json>` into one folder. The next sections go through
+the program.
 
 ## Describe the chip
 
@@ -56,10 +48,10 @@ Compiling and running the schedule is quantify-scheduler's usual code. Nothing i
 :pyobject: run_schedule
 ```
 
-Run the {source}`whole program <examples/rabi/main.py>`:
+Run the program from its folder:
 
 ```shell
-uv run python examples/rabi/main.py
+python main.py
 ```
 
 It draws the oscillation and ends with the pi pulse. A 20 ns pulse at 40 MHz should need an amplitude of 0.625:

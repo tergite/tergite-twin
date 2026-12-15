@@ -5,5 +5,6 @@ twins, so it can check what no test on hardware can: that the T1 it finds is the
 cabled to the wrong output is reported, not fitted.
 
 ```shell
-uv run pytest examples/pytest_suite
+pip install pytest
+pytest
 ```

@@ -3,7 +3,7 @@
 Compiles a schedule with quantify-scheduler, plays it on the twin and fits the amplitude of a pi pulse.
 
 ```shell
-uv run python examples/rabi/main.py
+python main.py
 ```
 
 The last line is the result. With a `rabi_frequency` of 40 MHz, a 20 ns square pulse turns the transmon half a turn at
