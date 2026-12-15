@@ -117,9 +117,16 @@ def get_coupled_cluster() -> TwinCluster:
     return TwinCluster(CLUSTER_NAME, lab, COUPLED_MODULES)
 
 
-def get_coupled_device() -> QuantumDevice:
+def get_coupled_device(drive_lo_offset: float = -100e6) -> QuantumDevice:
     """Gets a device of q0 and q1, and the port c:fl of their coupler's flux line, compiled for
-    the coupled twin cluster."""
+    the coupled twin cluster.
+
+    Args:
+        drive_lo_offset: How far each drive's LO is above its transmon's frequency, in Hz.
+
+    Returns:
+        The device.
+    """
     device = QuantumDevice("device")
     for name, frequency, resonator in (
         ("q0", CONTROL_FREQUENCY, CONTROL_RESONATOR),
@@ -151,8 +158,9 @@ def get_coupled_device() -> QuantumDevice:
             },
             "hardware_options": {
                 "modulation_frequencies": {
-                    "q0:mw-q0.01": {"lo_freq": CONTROL_FREQUENCY - 100e6},
-                    "q1:mw-q1.01": {"lo_freq": TARGET_FREQUENCY - 100e6},
+                    "q0:mw-q0.01": {"lo_freq": CONTROL_FREQUENCY + drive_lo_offset},
+                    "q1:mw-q1.01": {"lo_freq": TARGET_FREQUENCY + drive_lo_offset},
+                    "q0:res-q0.ro": {"lo_freq": READOUT_LO},
                     "q1:res-q1.ro": {"lo_freq": READOUT_LO},
                     "c:fl-c.cz": {"lo_freq": FLUX_LO},
                 }
@@ -161,6 +169,7 @@ def get_coupled_device() -> QuantumDevice:
                 "graph": [
                     [f"{CLUSTER_NAME}.module{DRIVE_SLOT}.complex_output_0", "q0:mw"],
                     [f"{CLUSTER_NAME}.module{DRIVE_SLOT}.complex_output_1", "q1:mw"],
+                    [f"{CLUSTER_NAME}.module{READOUT_SLOT}.complex_output_0", "q0:res"],
                     [f"{CLUSTER_NAME}.module{READOUT_SLOT}.complex_output_0", "q1:res"],
                     [f"{CLUSTER_NAME}.module{FLUX_SLOT}.complex_output_0", "c:fl"],
                 ]
@@ -183,15 +192,38 @@ def run_schedule(
     Returns:
         The acquisition channel's data, a complex value per bin.
     """
+    return acquire_channels(cluster, device, schedule)[0]
+
+
+def acquire_channels(
+    cluster: TwinCluster, device: QuantumDevice, schedule: Schedule
+) -> dict[int, np.ndarray]:
+    """Compiles a schedule for the device and runs it on the cluster, as the coordinator does.
+
+    Args:
+        cluster: The twin cluster.
+        device: The device the schedule is compiled for.
+        schedule: The schedule.
+
+    Returns:
+        Each acquisition channel's data: a complex value per bin, or per shot and bin of a
+        schedule that appends its shots.
+    """
     compiled = SerialCompiler("compiler").compile(
         schedule, config=device.generate_compilation_config()
     )
-    component = ClusterComponent(cluster)
-    try:
-        component.prepare(compiled.compiled_instructions[CLUSTER_NAME])
-        component.start()
-        component.wait_done()
-        acquisitions = component.retrieve_acquisition()
-    finally:
-        component.close()
-    return np.asarray(acquisitions[0].values)
+    component = get_component(cluster)
+    component.prepare(compiled.compiled_instructions[CLUSTER_NAME])
+    component.start()
+    component.wait_done()
+    acquisitions = component.retrieve_acquisition()
+    return {channel: data.values for channel, data in acquisitions.data_vars.items()}
+
+
+def get_component(cluster: TwinCluster) -> ClusterComponent:
+    """Gets the coordinator's component of the cluster, made at the first call and kept, as its
+    modules' components outlive its `close`; `Instrument.close_all` closes them all."""
+    name = f"ic_{cluster.name}"
+    if ClusterComponent.exist(name):
+        return ClusterComponent.find_instrument(name)
+    return ClusterComponent(cluster)

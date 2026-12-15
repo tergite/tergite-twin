@@ -72,6 +72,7 @@ uv run pytest tergite_twin -n 4
 | --- | --- |
 | a module's | `tergite_twin/tests/`, in a file named after the module |
 | end to end, through quantify-scheduler and the qcodes driver | `tergite_twin/tests/test_instruments.py` |
+| a calibration end to end, from rough guesses to a Bell state, each value against the chip's true one | `tergite_twin/tests/test_calibration.py` |
 | shared helpers | `tergite_twin/tests/utils/`, one file per kind |
 
 The end-to-end tests compile real schedules with quantify-scheduler, a test dependency only: the twin never imports
