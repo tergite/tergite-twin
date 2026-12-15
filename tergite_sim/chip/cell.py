@@ -53,6 +53,9 @@ MAX_MODES = 5
 DAMPING_CHUNK = 20
 # turns of a flux pulse's phase at its start within which its pulses are taken as alike
 PHASE_BINS = 64
+# the states a flux pulse is played on, chunk by chunk, before its chunks are folded into one
+# superoperator, which costs some hundreds of plays to build
+FOLDED_PLAYS = 512
 FIT_ITERATIONS = 20
 
 
@@ -194,18 +197,19 @@ class Cell:
         """
         phase = round(phase * PHASE_BINS) % PHASE_BINS / PHASE_BINS
         key = ("flux", name, self.get_envelope_key(envelope), round(frequency), phase)
-        unitaries = self._kept.get(key)
-        if unitaries is None:
-            unitaries = self._get_flux_unitaries(name, envelope, frequency, phase)
-            self.keep(key, unitaries)
-        dimension = len(self.basis)
-        columns = state.reshape(dimension**2, -1)
-        for duration, unitary in unitaries:
-            damping = self._get_damping(duration / 2)
-            matrices = (damping @ columns).T.reshape(-1, dimension, dimension)
-            turned = unitary @ matrices @ unitary.conj().T
-            columns = damping @ turned.reshape(-1, dimension**2).T
-        return columns.reshape(state.shape)
+        kept = self._kept.get(key)
+        if kept is None:
+            kept = [self._get_flux_unitaries(name, envelope, frequency, phase), 0]
+            self.keep(key, kept)
+        if isinstance(kept, np.ndarray):
+            return kept @ state
+        unitaries, plays = kept
+        kept[1] = plays + (state.shape[1] if state.ndim > 1 else 1)
+        if kept[1] >= FOLDED_PLAYS:
+            folded = self._get_folded(unitaries)
+            self.keep(key, folded)
+            return folded @ state
+        return self._play_chunks(state, unitaries)
 
     def get_populations(self, state: np.ndarray) -> np.ndarray:
         """Gets the cell's population of each dressed state.
@@ -326,6 +330,29 @@ class Cell:
             liouvillian = _get_liouvillian(static + drive, self._collapses)
             propagator = expm(liouvillian * length * SAMPLE) @ propagator
         return propagator
+
+    def _play_chunks(
+        self, state: np.ndarray, unitaries: list[tuple[float, np.ndarray]]
+    ) -> np.ndarray:
+        """Plays a flux pulse's chunks on a state, or states one a column, each between
+        halves of its loss."""
+        dimension = len(self.basis)
+        columns = state.reshape(dimension**2, -1)
+        for duration, unitary in unitaries:
+            damping = self._get_damping(duration / 2)
+            matrices = (damping @ columns).T.reshape(-1, dimension, dimension)
+            turned = unitary @ matrices @ unitary.conj().T
+            columns = damping @ turned.reshape(-1, dimension**2).T
+        return columns.reshape(state.shape)
+
+    def _get_folded(self, unitaries: list[tuple[float, np.ndarray]]) -> np.ndarray:
+        """Gets the superoperator of a flux pulse's chunks, each between halves of its loss."""
+        folded = np.eye(len(self.basis) ** 2, dtype=complex)
+        for duration, unitary in unitaries:
+            damping = self._get_damping(duration / 2)
+            # a density matrix flattened by rows turns by U rho U^dagger as by U (x) U*
+            folded = damping @ (np.kron(unitary, unitary.conj()) @ (damping @ folded))
+        return folded
 
     def _get_flux_unitaries(
         self, name: str, envelope: np.ndarray, frequency: float, phase: float

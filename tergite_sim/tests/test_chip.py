@@ -17,7 +17,7 @@ import pytest
 from pydantic import ValidationError
 
 from tergite_sim.chip import Transmon
-from tergite_sim.chip.cell import Cell
+from tergite_sim.chip.cell import FOLDED_PLAYS, Cell
 from tergite_sim.chip.flux import get_coupler_frequency
 from tergite_sim.chip.resonator import get_transmission
 from tergite_sim.exc import SimError
@@ -140,6 +140,17 @@ def test_a_flux_pulse_at_the_cz_resonance_returns_11_with_a_conditional_phase_of
     conditional = phases[(1, 1)] - phases[(1, 0)] - phases[(0, 1)]
     assert 4 * matrix[index[(1, 1, 0)], index[(1, 1, 0)]].real > 0.95
     assert abs(np.angle(np.exp(1j * (conditional - math.pi)))) < 0.25
+
+
+def test_a_flux_pulse_played_often_plays_as_it_did_at_first():
+    cell = get_coupled_cell()
+    state = get_pair_state(cell, (0, 0), (0, 1), (1, 0), (1, 1))
+    first = cell.play_flux(state, "c", get_cz_envelope(), CZ_FREQUENCY, 0.0)
+
+    for _ in range(FOLDED_PLAYS):
+        last = cell.play_flux(state, "c", get_cz_envelope(), CZ_FREQUENCY, 0.0)
+
+    np.testing.assert_allclose(last, first, atol=1e-10)
 
 
 def test_a_flux_pulse_off_the_cz_resonance_does_not_swap_11_into_20():
