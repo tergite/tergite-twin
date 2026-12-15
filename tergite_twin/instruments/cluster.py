@@ -78,6 +78,11 @@ class TwinCluster(Cluster):
             if has_connections:
                 self._create_mod_handles(slot)
 
+    @property
+    def lab(self) -> Lab:
+        """The chip and its wiring that the modules drive."""
+        return self._lab
+
     def _run_pending(self) -> None:
         """Runs every module's started sequencers together on the lab, and writes their bins."""
         twins = [
