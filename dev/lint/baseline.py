@@ -25,7 +25,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-PATHS = ["tergite_sim", "dev"]
+PATHS = ["tergite_twin", "dev"]
 BASELINE_DIR = Path(__file__).parent
 
 

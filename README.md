@@ -1,6 +1,6 @@
-# Tergite Sim
+# Tergite Twin
 
-![CI](https://github.com/tergite/tergite-sim/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/tergite/tergite-twin/actions/workflows/ci.yml/badge.svg)
 
 A digital twin of a superconducting quantum chip and the Qblox cluster that drives it.
 
@@ -24,7 +24,7 @@ If you are reading this on GitHub, then you are looking at a mirror.
 ## Installation
 
 ```shell
-pip install tergite-sim
+pip install tergite-twin
 ```
 
 It needs Python 3.12 or 3.13.
@@ -37,10 +37,10 @@ instrument coordinator, or to anything else that drives a `qblox_instruments.Clu
 ```python
 from qblox_instruments import ClusterType
 
-from tergite_sim.chip import ChipConfig, Resonator, Transmon
-from tergite_sim.instruments import TwinCluster
-from tergite_sim.lab import Lab
-from tergite_sim.wiring import Feedline, Port, Wiring
+from tergite_twin.chip import ChipConfig, Resonator, Transmon
+from tergite_twin.instruments import TwinCluster
+from tergite_twin.lab import Lab
+from tergite_twin.wiring import Feedline, Port, Wiring
 
 chip = ChipConfig(
     transmons={
@@ -88,7 +88,7 @@ If you would like to contribute, please have a look at our
 ## Authors
 
 This project is a work of
-[many contributors](https://github.com/tergite/tergite-sim/graphs/contributors).
+[many contributors](https://github.com/tergite/tergite-twin/graphs/contributors).
 
 Special credit goes to the authors of this project as seen in the [CREDITS](./CREDITS.md) file.
 

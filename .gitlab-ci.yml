@@ -33,12 +33,12 @@ test_lint_build:
     - uv sync --locked --all-groups
     # print the status of the code
     - echo "CODE_STATUS=${CODE_STATUS}"
-    - uv run --locked ruff format --check tergite_sim dev
+    - uv run --locked ruff format --check tergite_twin dev
     - uv run --locked python -m dev.lint.baseline ruff
     - uv run --locked python -m dev.lint.baseline pylint
     - uv run --locked python -m dev.lint.baseline vulture
     # includes test_styleguide.py
-    - uv run --locked pytest tergite_sim -n 4 --cov=tergite_sim --cov-report xml --cov-report term-missing --junitxml=report.xml
+    - uv run --locked pytest tergite_twin -n 4 --cov=tergite_twin --cov-report xml --cov-report term-missing --junitxml=report.xml
   coverage: '/TOTAL.*? (100(?:\.0+)?\%|[1-9]?\d(?:\.\d+)?\%)$/'
   artifacts:
     reports:

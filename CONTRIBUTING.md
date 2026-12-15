@@ -1,4 +1,4 @@
-# Contributing to tergite-sim
+# Contributing to tergite-twin
 
 **This project is currently not accepting pull requests from the general public yet.**
 
@@ -23,8 +23,8 @@ requests.
 1. Clone the repo and create your branch from `main`.
 2. If you've added code that should be tested, add tests.
 3. If you've changed APIs, update the documentation.
-4. Ensure the test suite passes. Run: `uv run pytest tergite_sim -n 4`
-5. Make sure your code lints. Run: `uv run ruff format --check tergite_sim dev`
+4. Ensure the test suite passes. Run: `uv run pytest tergite_twin -n 4`
+5. Make sure your code lints. Run: `uv run ruff format --check tergite_twin dev`
 6. Create the merge request!
 
 ### Issues and bug reports
@@ -54,8 +54,8 @@ Install [uv](https://docs.astral.sh/uv/), then clone the repo and install it wit
 dependencies, exactly as `uv.lock` pins them:
 
 ```bash
-git clone https://github.com/tergite/tergite-sim.git
-cd tergite-sim
+git clone https://github.com/tergite/tergite-twin.git
+cd tergite-twin
 uv sync --all-groups
 ```
 
@@ -65,14 +65,14 @@ After changing a dependency in `pyproject.toml`, run `uv lock` and commit `uv.lo
 ### Testing
 
 ```bash
-uv run pytest tergite_sim -n 4
+uv run pytest tergite_twin -n 4
 ```
 
 | Tests | Where |
 | --- | --- |
-| a module's | `tergite_sim/tests/`, in a file named after the module |
-| end to end, through quantify-scheduler and the qcodes driver | `tergite_sim/tests/test_instruments.py` |
-| shared helpers | `tergite_sim/tests/utils/`, one file per kind |
+| a module's | `tergite_twin/tests/`, in a file named after the module |
+| end to end, through quantify-scheduler and the qcodes driver | `tergite_twin/tests/test_instruments.py` |
+| shared helpers | `tergite_twin/tests/utils/`, one file per kind |
 
 The end-to-end tests compile real schedules with quantify-scheduler, a test dependency only: the twin never imports
 it, so that it cannot lean on the compiler it tests.
@@ -93,7 +93,7 @@ Replace `ruff` with `pylint` or `vulture` for the other two.
 The check fails on a finding the baseline lacks, and on an entry it no longer finds. A commit that fixes a finding
 runs `--update` and commits the shorter baseline; no commit adds to it.
 
-`tergite_sim/tests/test_styleguide.py` checks the rules below that a parser can see and the linters cannot: verbs,
+`tergite_twin/tests/test_styleguide.py` checks the rules below that a parser can see and the linters cannot: verbs,
 booleans, file order, banners, the licence header, `__all__`, type hints, the import layers
 (`chip`, `control`, `wiring` < `lab` < `instruments`) and qblox-instruments imported in `instruments` only. Its baseline is
 `tests/fixtures/styleguide_baseline.txt`, which only shrinks. A new verb is added to its `VERBS` in review, never
@@ -127,7 +127,7 @@ detail below it.
 6. **Dependencies arrive as arguments.** A function is given the chip, the wiring or the value it needs.
 7. **A library never takes over its host.** No `quit()`, no `matplotlib.use()`, no write to another package's
    globals that outlives the call, no write into the working directory or the installed package. Errors are
-   `SimError`s from `exc.py`.
+   `TwinError`s from `exc.py`.
 8. **One home per kind of thing.** qblox-instruments is imported in `instruments/` only; the chip's physics in
    `chip/`, knowing nothing of instruments; the sequencers' language in `control/`, knowing nothing of the chip;
    shared test helpers in `tests/utils/`.

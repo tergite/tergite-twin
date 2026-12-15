@@ -15,7 +15,7 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tergite-sim"
+name = "tergite-twin"
 version = "2026.12.0"
 description = "A digital twin of a superconducting quantum chip and the Qblox cluster that drives it"
 readme = "README.md"
@@ -67,14 +67,14 @@ override-dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/tergite/tergite-sim"
-Repository = "https://github.com/tergite/tergite-sim"
-Documentation = "https://github.com/tergite/tergite-sim"
-Issues = "https://github.com/tergite/tergite-sim/issues"
-Changelog = "https://github.com/tergite/tergite-sim/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/tergite/tergite-twin"
+Repository = "https://github.com/tergite/tergite-twin"
+Documentation = "https://github.com/tergite/tergite-twin"
+Issues = "https://github.com/tergite/tergite-twin/issues"
+Changelog = "https://github.com/tergite/tergite-twin/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
-include = ["tergite_sim*"]
+include = ["tergite_twin*"]
 exclude = ["*.tests", "*.tests.*"]
 
 [tool.ruff]
@@ -90,7 +90,7 @@ ignore = ["E501"]
 "dev/**" = ["T20"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["tergite_sim"]
+known-first-party = ["tergite_twin"]
 
 [tool.pylint.main]
 disable = ["all"]
@@ -115,5 +115,5 @@ exclude = ["*/tests/*"]
 ignore_names = ["_set_sequencer_program", "set_current"]
 
 [tool.pytest.ini_options]
-testpaths = ["tergite_sim"]
+testpaths = ["tergite_twin"]
 markers = ["slow: plays long schedules end to end; deselect with -m 'not slow'"]

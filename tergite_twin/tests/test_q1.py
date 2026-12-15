@@ -1,0 +1,180 @@
+# This code is part of Tergite
+#
+# (C) Copyright Chalmers Next Labs AB 2026
+#
+# This code is licensed under the Apache License, Version 2.0. You may
+# obtain a copy of this license in the LICENSE.txt file in the root directory
+# of this source tree or at http://www.apache.org/licenses/LICENSE-2.0.
+#
+# Any modifications or derivative works of this code must retain this
+# copyright notice, and modified files need to carry a notice indicating
+# that they have been altered from the originals.
+
+import math
+
+import pytest
+
+from tergite_twin.control import parse_program, run_program
+from tergite_twin.exc import TwinError
+
+
+def run(text: str, nco_frequency: float = 0.0):
+    return run_program(parse_program(text), nco_frequency)
+
+
+def test_a_loop_runs_its_body_its_count_of_times():
+    timeline = run(
+        """
+        move 3,R0
+        body: play 0,1,20
+         wait 80
+         loop R0,@body
+        stop
+        """
+    )
+
+    assert [play.time for play in timeline.plays] == [0, 100, 200]
+    assert timeline.duration == 300
+
+
+def test_parameters_take_effect_at_the_next_play_not_when_set():
+    timeline = run(
+        """
+        set_awg_gain 16384,-16384
+        wait 40
+        play 0,0,4
+        stop
+        """
+    )
+
+    (update,) = timeline.updates
+    assert update.time == 40
+    assert update.gains == (0.5, -0.5)
+
+
+def test_a_gain_from_a_register_is_its_low_16_bits_signed():
+    timeline = run(
+        """
+        move 4160749568,R1
+        asr R1,16,R2
+        set_awg_gain R2,R2
+        upd_param 4
+        stop
+        """
+    )
+
+    assert timeline.updates[0].gains == (-0.0625, -0.0625)
+
+
+def test_the_nco_phase_runs_at_its_frequency_between_updates():
+    timeline = run(
+        """
+        set_freq 100000000
+        upd_param 4
+        wait 6
+        set_ph_delta 0
+        upd_param 4
+        stop
+        """
+    )
+
+    first, second = timeline.updates
+    assert first.nco_frequency == 25e6
+    assert second.nco_phase - first.nco_phase == pytest.approx(
+        2 * math.pi * 25e6 * 10e-9
+    )
+
+
+def test_a_phase_delta_of_a_quarter_of_its_steps_turns_the_nco_back_a_quarter():
+    timeline = run(
+        """
+        set_ph_delta 250000000
+        upd_param 4
+        stop
+        """
+    )
+
+    assert timeline.updates[0].nco_phase == pytest.approx(-math.pi / 2)
+
+
+def test_a_phase_reset_clears_the_accumulated_and_the_set_phase():
+    timeline = run(
+        """
+        set_ph 100000000
+        upd_param 100
+        reset_ph
+        upd_param 4
+        stop
+        """,
+        nco_frequency=10e6,
+    )
+
+    assert timeline.updates[-1].nco_phase == 0.0
+
+
+def test_a_negative_nco_frequency_is_read_as_twos_complement():
+    timeline = run(
+        """
+        set_freq 4294967296
+        set_freq -400000000
+        upd_param 4
+        stop
+        """
+    )
+
+    assert timeline.updates[0].nco_frequency == -100e6
+
+
+def test_acquisitions_go_to_the_bins_their_register_names():
+    timeline = run(
+        """
+        move 0,R0
+        move 2,R1
+        next: acquire 0,R0,1000
+         add R0,1,R0
+         loop R1,@next
+        acquire_weighed 1,7,2,3,500
+        stop
+        """
+    )
+
+    assert [(a.acquisition, a.bin, a.weights) for a in timeline.acquisitions] == [
+        (0, 0, None),
+        (0, 1, None),
+        (1, 7, (2, 3)),
+    ]
+    assert [a.time for a in timeline.acquisitions] == [0, 1000, 2000]
+
+
+def test_conditional_jumps_compare_unsigned():
+    timeline = run(
+        """
+        move 4294967295,R0
+        jge R0,5,@big
+        play 0,0,4
+        big: jlt R0,5,@end
+        play 1,1,4
+        end: stop
+        """
+    )
+
+    assert [play.waveforms for play in timeline.plays] == [(1, 1)]
+
+
+@pytest.mark.parametrize(
+    "text, message",
+    [
+        ("play 0,0,4", "without a stop"),
+        ("wait 2\nstop", "at least 4 ns"),
+        ("acquire_ttl 0,0,1,4\nstop", "does not run acquire_ttl"),
+        ("jmp @nowhere\nstop", "no label nowhere"),
+        ("move 0,R64\nstop", "no register R64"),
+        ("set_cond 1,1,0,4\nstop", "conditionally"),
+        ("again: jmp @again", "without a stop"),
+    ],
+)
+def test_a_program_the_twin_cannot_run_is_refused_with_why(text, message, monkeypatch):
+    monkeypatch.setattr("tergite_twin.control.q1.MAX_EXECUTED_INSTRUCTIONS", 1000)
+
+    with pytest.raises(TwinError, match=message):
+        run(text)

@@ -1,4 +1,4 @@
-# Tergite Sim — Design
+# Tergite Twin — Design
 
 A map of the twin for contributors: its parts, how a schedule flows from the driver to the chip and back, and
 where each kind of code lives. How to test it and the code conventions are in [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -11,20 +11,20 @@ instrument runs as it would in the lab.
 
 | Part | Path | Role |
 | --- | --- | --- |
-| Sequencers | `tergite_sim/control/q1.py` | parses a Q1 program and runs it as a sequencer does: the parameters each `upd_param`, `play` or `acquire` latches, the waveforms played and the acquisitions made, each at its time |
-| Setups | `tergite_sim/control/setup.py` | what a module and its sequencers hold as a run starts: programs, waveforms, weights, NCO, gains, offsets, LO frequencies, attenuations and channel map |
-| Chip | `tergite_sim/chip/config.py` | the true parameters of the chip's transmons, resonators and couplers |
-| Cells | `tergite_sim/chip/cell.py` | transmons and the couplers between them, three levels each, in a frame turning at the cell's frequency: the Lindblad superoperators of idling and drive tones, flux pulses played on the state, and readings in the dressed basis; a transmon's configured frequency is kept as its dressed one by fitting its bare one |
-| Flux | `tergite_sim/chip/flux.py` | a coupler's frequency at a flux, as a transmon's of its SQUID's Josephson energy, and a flux pulse's unitaries, its steps short enough to follow its carrier |
-| Resonators | `tergite_sim/chip/resonator.py` | a hanger's transmission, its dip moved by its transmon's level and pulled to its bare frequency by a strong tone |
-| Wiring | `tergite_sim/wiring.py` | which output drives which transmon, which output and mixer drive which coupler's flux line, and each feedline's output, input, cable gains, noise and time of flight, written apart from the compiler's hardware configuration |
-| Outputs | `tergite_sim/lab/signals.py` | a sequencer's output sample by sample from its timeline: gains, offsets, waveforms and NCO |
-| Drive lines | `tergite_sim/lab/drive.py` | the tones on a cell's drive and flux lines, played on it from its ground state through a whole run, each reading dephasing it |
-| Readout | `tergite_sim/lab/readout.py` | the readout tones through the feedline's resonators, delayed, downconverted, demodulated and integrated as an acquisition does |
-| Lab | `tergite_sim/lab/lab.py` | runs the modules' sequencers together, groups the transmons into cells, draws each shot's levels and accumulates each acquisition into its bin with noise |
-| Modules | `tergite_sim/instruments/module.py` | a module's SCPI transport: keeps what the driver uploads, assembles programs with qblox-instruments' assembler in a temporary directory, and answers an acquisition's read with the lab's bins |
-| Cluster | `tergite_sim/instruments/cluster.py` | `TwinCluster`, qblox-instruments' `Cluster` with twin modules: at the first acquisition read after a start, it runs every started sequencer together on the lab |
-| Errors | `tergite_sim/exc.py` | `SimError` |
+| Sequencers | `tergite_twin/control/q1.py` | parses a Q1 program and runs it as a sequencer does: the parameters each `upd_param`, `play` or `acquire` latches, the waveforms played and the acquisitions made, each at its time |
+| Setups | `tergite_twin/control/setup.py` | what a module and its sequencers hold as a run starts: programs, waveforms, weights, NCO, gains, offsets, LO frequencies, attenuations and channel map |
+| Chip | `tergite_twin/chip/config.py` | the true parameters of the chip's transmons, resonators and couplers |
+| Cells | `tergite_twin/chip/cell.py` | transmons and the couplers between them, three levels each, in a frame turning at the cell's frequency: the Lindblad superoperators of idling and drive tones, flux pulses played on the state, and readings in the dressed basis; a transmon's configured frequency is kept as its dressed one by fitting its bare one |
+| Flux | `tergite_twin/chip/flux.py` | a coupler's frequency at a flux, as a transmon's of its SQUID's Josephson energy, and a flux pulse's unitaries, its steps short enough to follow its carrier |
+| Resonators | `tergite_twin/chip/resonator.py` | a hanger's transmission, its dip moved by its transmon's level and pulled to its bare frequency by a strong tone |
+| Wiring | `tergite_twin/wiring.py` | which output drives which transmon, which output and mixer drive which coupler's flux line, and each feedline's output, input, cable gains, noise and time of flight, written apart from the compiler's hardware configuration |
+| Outputs | `tergite_twin/lab/signals.py` | a sequencer's output sample by sample from its timeline: gains, offsets, waveforms and NCO |
+| Drive lines | `tergite_twin/lab/drive.py` | the tones on a cell's drive and flux lines, played on it from its ground state through a whole run, each reading dephasing it |
+| Readout | `tergite_twin/lab/readout.py` | the readout tones through the feedline's resonators, delayed, downconverted, demodulated and integrated as an acquisition does |
+| Lab | `tergite_twin/lab/lab.py` | runs the modules' sequencers together, groups the transmons into cells, draws each shot's levels and accumulates each acquisition into its bin with noise |
+| Modules | `tergite_twin/instruments/module.py` | a module's SCPI transport: keeps what the driver uploads, assembles programs with qblox-instruments' assembler in a temporary directory, and answers an acquisition's read with the lab's bins |
+| Cluster | `tergite_twin/instruments/cluster.py` | `TwinCluster`, qblox-instruments' `Cluster` with twin modules: at the first acquisition read after a start, it runs every started sequencer together on the lab |
+| Errors | `tergite_twin/exc.py` | `TwinError` |
 
 The import layers are `chip`, `control`, `wiring` < `lab` < `instruments`, and qblox-instruments is imported in
 `instruments/` only. `tests/test_styleguide.py` checks both.

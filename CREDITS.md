@@ -2,12 +2,12 @@
 
 ## Martin Ahindura
 
-Architect of tergite-sim: its first simulator, of a single transmon and the Q1 sequencers, and the integrated twin
+Architect of tergite-twin: its first simulator, of a single transmon and the Q1 sequencers, and the integrated twin
 
 ## Adilet Tuleuov
 
 Architect of [tergite-chipcal](https://github.com/tergite/tergite-chipcal), whose model of transmons, flux-tunable
-couplers and their CZ tergite-sim ports
+couplers and their CZ tergite-twin ports
 
 ## Eleftherios Moschandreou
 
