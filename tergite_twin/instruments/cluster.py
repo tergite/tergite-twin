@@ -57,8 +57,14 @@ class TwinCluster(Cluster):
         # the driver keeps no state of its own in a module's transport, so the twins take
         # the dummies' places once it has found the modules
         twins = self._transport._modules  # pylint: disable=protected-access
+        # from 1.x on, the driver talks to each module on a connection of its own
+        has_connections = hasattr(self, "_destroy_mod_handles")
         for slot, module_type in modules.items():
+            if has_connections:
+                self._destroy_mod_handles(slot)
             twins[str(slot)] = TwinModuleTransport(module_type, slot, self._run_pending)
+            if has_connections:
+                self._create_mod_handles(slot)
 
     def _run_pending(self) -> None:
         """Runs every module's started sequencers together on the lab, and writes their bins."""

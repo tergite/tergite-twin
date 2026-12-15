@@ -11,14 +11,15 @@
 # that they have been altered from the originals.
 """The coupled chip calibrated from rough guesses, coupler and qubits, up to a Bell state.
 
-Every value is measured as a lab measures it, on schedules quantify-scheduler compiles and the
+Every value is measured as a lab measures it, on schedules the compiler of `tests.utils.compiler` makes and the
 qcodes driver uploads, and checked against the chip's true one, which only the twin knows.
 """
+
+from functools import partial
 
 import numpy as np
 import pytest
 from qcodes import Instrument
-from quantify_scheduler.waveforms import drag
 
 from tergite_twin.chip import ChipConfig
 from tergite_twin.chip.cell import get_parked_energies
@@ -40,6 +41,7 @@ from tergite_twin.tests.utils.calibration import (
     refine_cz_pulse,
     refine_transmon,
 )
+from tergite_twin.tests.utils.compiler import drag, get_parameter, set_parameters
 from tergite_twin.tests.utils.cz import get_coupled_chip
 from tergite_twin.tests.utils.scheduler import (
     get_coupled_cluster,
@@ -82,9 +84,9 @@ def test_a_coupled_pair_is_calibrated_from_rough_guesses_to_a_bell_state(bench):
     set_rough_guesses(bench)
 
     for name in PAIR:
-        readout = bench.device.get_element(name).clock_freqs.readout
-        readout(find_resonator(bench, name))
-        assert readout() == pytest.approx(chip.resonators[name].frequency, abs=1e5)
+        readout = find_resonator(bench, name)
+        set_parameters(bench.device.get_element(name), {"clock_freqs.readout": readout})
+        assert readout == pytest.approx(chip.resonators[name].frequency, abs=1e5)
 
     flux_per_current, current = calibrate_coupler(bench)
     flux = STRAY_FLUX + FLUX_PER_CURRENT * current
@@ -94,8 +96,10 @@ def test_a_coupled_pair_is_calibrated_from_rough_guesses_to_a_bell_state(bench):
     for name, frequency in get_true_frequencies(chip, flux).items():
         t1 = calibrate_transmon(bench, name)
         transmon = bench.device.get_element(name)
-        assert transmon.clock_freqs.f01() == pytest.approx(frequency, abs=2e4)
-        assert transmon.rxy.amp180() == pytest.approx(
+        assert get_parameter(transmon, "clock_freqs.f01") == pytest.approx(
+            frequency, abs=2e4
+        )
+        assert get_parameter(transmon, "rxy.amp180") == pytest.approx(
             get_true_pi_amplitude(chip.transmons[name].rabi_frequency), rel=0.03
         )
         assert t1 == pytest.approx(chip.transmons[name].t1, rel=0.2)
@@ -122,10 +126,16 @@ def set_rough_guesses(bench: Bench) -> None:
     """Sets each transmon's frequencies off its true ones, and how long its pulses last."""
     for name in PAIR:
         transmon = bench.device.get_element(name)
-        readout, f01 = transmon.clock_freqs.readout, transmon.clock_freqs.f01
-        readout(readout() + READOUT_ERRORS[name])
-        f01(f01() + FREQUENCY_ERRORS[name])
-        transmon.rxy.duration(PULSE_LENGTH)
+        readout = get_parameter(transmon, "clock_freqs.readout")
+        f01 = get_parameter(transmon, "clock_freqs.f01")
+        set_parameters(
+            transmon,
+            {
+                "clock_freqs.readout": readout + READOUT_ERRORS[name],
+                "clock_freqs.f01": f01 + FREQUENCY_ERRORS[name],
+                "rxy.duration": PULSE_LENGTH,
+            },
+        )
 
 
 def calibrate_coupler(bench: Bench) -> tuple[float, float]:
@@ -137,8 +147,8 @@ def calibrate_coupler(bench: Bench) -> tuple[float, float]:
     Returns:
         The flux an ampere adds, in flux quanta, and the current it is parked with, in amperes.
     """
-    f01 = bench.device.get_element(CONTROL).clock_freqs.f01
-    f01(find_transmon(bench, CONTROL, width=15e6))
+    f01 = find_transmon(bench, CONTROL, width=15e6)
+    set_parameters(bench.device.get_element(CONTROL), {"clock_freqs.f01": f01})
     crossings = find_crossings(bench, CURRENTS)
     sweet_spot, half_quantum = (crossings[:-1] + crossings[1:]) / 2
     flux_per_current = 0.5 / (half_quantum - sweet_spot)
@@ -150,9 +160,12 @@ def calibrate_coupler(bench: Bench) -> tuple[float, float]:
 def calibrate_transmon(bench: Bench, name: str) -> float:
     """Finds a transmon's frequency and pi pulse, sets them on its device, and returns its T1."""
     transmon = bench.device.get_element(name)
-    transmon.clock_freqs.f01(find_transmon(bench, name, width=15e6))
-    transmon.rxy.amp180(find_pi_amplitude(bench, name))
-    transmon.clock_freqs.f01(refine_transmon(bench, name))
+    for path, find in (
+        ("clock_freqs.f01", partial(find_transmon, width=15e6)),
+        ("rxy.amp180", find_pi_amplitude),
+        ("clock_freqs.f01", refine_transmon),
+    ):
+        set_parameters(transmon, {path: find(bench, name)})
     return find_t1(bench, name)
 
 
@@ -166,9 +179,7 @@ def get_true_frequencies(chip: ChipConfig, flux: float) -> dict[str, float]:
 def get_true_pi_amplitude(rabi_frequency: float) -> float:
     """Gets the amplitude at which the area of quantify's DRAG pulse is half a turn."""
     times = np.arange(0, PULSE_LENGTH, 1e-9)
-    envelope = drag(
-        times, G_amp=1.0, D_amp=0.0, duration=PULSE_LENGTH, nr_sigma=DRAG_SIGMAS
-    ).real
+    envelope = drag(times, 1.0, 0.0, duration=PULSE_LENGTH, nr_sigma=DRAG_SIGMAS).real
     return 1 / (2 * rabi_frequency * envelope.sum() * 1e-9)
 
 

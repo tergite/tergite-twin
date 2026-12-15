@@ -14,20 +14,20 @@ import numpy as np
 import pytest
 from qblox_instruments import ClusterType
 from qcodes import Instrument
-from quantify_scheduler import Schedule
-from quantify_scheduler.operations import (
-    Measure,
-    NumericalPulse,
-    Reset,
-    SetClockFrequency,
-    ShiftClockPhase,
-    SquarePulse,
-)
-from quantify_scheduler.resources import ClockResource
 
 from tergite_twin.exc import TwinError
 from tergite_twin.instruments import TwinCluster
 from tergite_twin.lab import Lab
+from tergite_twin.tests.utils.compiler import (
+    ClockResource,
+    Measure,
+    NumericalPulse,
+    Reset,
+    Schedule,
+    SetClockFrequency,
+    ShiftClockPhase,
+    SquarePulse,
+)
 from tergite_twin.tests.utils.cz import CZ_FREQUENCY, MIXER_FREQUENCY, get_cz_envelope
 from tergite_twin.tests.utils.lab import (
     PI_LENGTH,
@@ -58,7 +58,7 @@ def get_rabi(amplitudes: int, shots: int) -> Schedule:
         schedule.add(Reset("q0"))
         schedule.add(
             SquarePulse(
-                amp=amplitude,
+                amplitude,
                 duration=PI_LENGTH * 1e-9,
                 port="q0:mw",
                 clock="q0.01",
@@ -99,7 +99,7 @@ def test_resonator_spectroscopy_finds_the_dip_of_the_ground_state():
     frequencies = RESONATOR_FREQUENCY + np.linspace(-1e6, 1e6, 21)
     schedule = Schedule("spectroscopy", repetitions=1)
     for index, frequency in enumerate(frequencies):
-        schedule.add(SetClockFrequency(clock="q0.ro", clock_freq_new=frequency))
+        schedule.add(SetClockFrequency("q0.ro", frequency))
         schedule.add(Measure("q0", acq_index=index))
 
     readings = run_schedule(get_cluster(), get_device(), schedule)
@@ -197,7 +197,7 @@ def get_conditional_ramsey(phases: np.ndarray, shots: int) -> Schedule:
 def get_half_turns(name: str, quarters: int) -> SquarePulse:
     """Gets a square pulse that turns a transmon by quarters of a turn."""
     return SquarePulse(
-        amp=quarters / 2,
+        quarters / 2,
         duration=PI_LENGTH * 1e-9,
         port=f"{name}:mw",
         clock=f"{name}.01",

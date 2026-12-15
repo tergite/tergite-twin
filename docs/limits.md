@@ -32,5 +32,12 @@ The {source}`roadmap <ROADMAP.md>` says which of these are planned.
 
 ## Versions
 
-The twin replaces parts of qblox-instruments' driver that are not public, so it is tied to its version 0.14. It needs
-Python 3.12 or 3.13.
+The twin replaces parts of qblox-instruments' driver that are not public, so it supports only the versions its tests
+run on:
+
+| qblox-instruments | Compiler |
+| --- | --- |
+| 0.14 | quantify-scheduler 0.22 |
+| 1.3 | qblox-scheduler 1.0.0b6, as bragi-quantum uses |
+
+It needs Python 3.12 or 3.13.

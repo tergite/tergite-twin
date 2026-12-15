@@ -7,6 +7,10 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+### Added
+
+- Added support for qblox-instruments 1.3 beside 0.14, so that schedules qblox-scheduler 1.0.0b6 compiles play on the twin; it could not be installed with either, nor with bragi-quantum
+
 ### Changed
 
 - Changed the tutorial and the examples to install from PyPI alone; they had users clone the repository for a compiler that `pip` installs, on Apple silicon too

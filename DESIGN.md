@@ -6,8 +6,8 @@ where each kind of code lives. How to test it and the code conventions are in [C
 ## What it is
 
 A Python library (3.12, 3.13) that stands in for a Qblox cluster and the chip behind it. The qcodes driver of
-qblox-instruments (0.14, as tergite-backend and tergite-tuner pin it) talks to it as to hardware, so everything above the
-instrument runs as it would in the lab.
+qblox-instruments (0.14 with quantify-scheduler, 1.3 with qblox-scheduler) talks to it as to hardware, so everything
+above the instrument runs as it would in the lab.
 
 | Part | Path | Role |
 | --- | --- | --- |

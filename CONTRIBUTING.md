@@ -57,7 +57,14 @@ dependencies, exactly as `uv.lock` pins them:
 ```bash
 git clone https://github.com/tergite/tergite-twin.git
 cd tergite-twin
-uv sync --all-groups
+uv sync
+```
+
+This installs quantify-scheduler, and the qblox-instruments 0.14 it is for. For qblox-scheduler and 1.3 instead:
+
+```bash
+uv sync --no-group quantify-scheduler --group qblox-scheduler
+export UV_NO_SYNC=1  # or the next `uv run` brings quantify-scheduler back
 ```
 
 After changing a dependency in `pyproject.toml`, run `uv lock` and commit `uv.lock` with it; CI installs with
@@ -72,14 +79,15 @@ uv run pytest tergite_twin -n 4
 | Tests | Where |
 | --- | --- |
 | a module's | `tergite_twin/tests/`, in a file named after the module |
-| end to end, through quantify-scheduler and the qcodes driver | `tergite_twin/tests/test_instruments.py` |
+| end to end, through a schedule compiler and the qcodes driver | `tergite_twin/tests/test_instruments.py` |
 | a coupled pair calibrated end to end, coupler, qubits and CZ, from rough guesses to a Bell state, each value against the chip's true one | `tergite_twin/tests/test_calibration.py` |
 | the [examples](./examples) and the README's code, run as a user runs them | `tergite_twin/tests/test_examples.py` |
 | the docs site's versions and their deployment | `tergite_twin/tests/test_docs.py` |
 | shared helpers | `tergite_twin/tests/utils/`, one file per kind |
 
-The end-to-end tests compile real schedules with quantify-scheduler, a test dependency only: the twin never imports
-it, so that it cannot lean on the compiler it tests.
+The end-to-end tests compile real schedules with quantify-scheduler or qblox-scheduler, whichever is installed, by the
+names of `tests/utils/compiler.py`; both are test dependencies only: the twin never imports
+them, so that it cannot lean on the compiler it tests.
 
 ### Documentation
 
@@ -134,7 +142,7 @@ to the baseline.
   named in the commit body.
 
 CI (GitLab, mirrored by GitHub Actions) runs on every merge request, on `main` and on tags, on Python 3.12 and
-3.13: `uv sync --locked`, `ruff format --check`, the three lint baselines, the docs, then pytest with
+3.13, with each compiler: `uv sync --locked`, `ruff format --check`, the three lint baselines, the docs, then pytest with
 coverage.
 
 ### Code structure

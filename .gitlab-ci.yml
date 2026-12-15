@@ -25,12 +25,16 @@ test_lint_build:
   parallel:
     matrix:
       - PYTHON_VERSION: ["3.12", "3.13"]
+        # each brings the qblox-instruments it is for
+        COMPILER: ["quantify-scheduler", "qblox-scheduler"]
   variables:
+    # `uv run` would otherwise bring the default compiler back
+    UV_NO_SYNC: "1"
     # measures the same lines as coverage's default core, at almost none of its cost
     COVERAGE_CORE: sysmon
   script:
     - pip install uv==0.11.26
-    - uv sync --locked --all-groups
+    - uv sync --locked --no-default-groups --group dev --group docs --group test --group $COMPILER
     # print the status of the code
     - echo "CODE_STATUS=${CODE_STATUS}"
     - uv run --locked ruff format --check tergite_twin dev examples docs
@@ -48,7 +52,7 @@ test_lint_build:
         coverage_format: cobertura
         path: coverage.xml
   cache:
-    key: "uv-cache-$CI_COMMIT_REF_SLUG-$PYTHON_VERSION"
+    key: "uv-cache-$CI_COMMIT_REF_SLUG-$PYTHON_VERSION-$COMPILER"
     paths:
       - .cache/uv
       - .venv

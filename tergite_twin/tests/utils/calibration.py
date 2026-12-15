@@ -20,26 +20,28 @@ from itertools import product
 from typing import NamedTuple
 
 import numpy as np
-from quantify_scheduler import QuantumDevice, Schedule
-from quantify_scheduler.enums import BinMode
-from quantify_scheduler.operations import (
-    X90,
-    IdlePulse,
-    Measure,
-    NumericalPulse,
-    Reset,
-    Rxy,
-    SetClockFrequency,
-    ShiftClockPhase,
-    SquarePulse,
-    X,
-)
-from quantify_scheduler.operations.pulse_factories import rxy_drag_pulse
-from quantify_scheduler.resources import ClockResource
 from scipy.optimize import curve_fit
 
 from tergite_twin.instruments import TwinCluster
 from tergite_twin.lab import Lab
+from tergite_twin.tests.utils.compiler import (
+    X90,
+    ClockResource,
+    IdlePulse,
+    Measure,
+    NumericalPulse,
+    QuantumDevice,
+    Reset,
+    Rxy,
+    Schedule,
+    SetClockFrequency,
+    ShiftClockPhase,
+    SquarePulse,
+    X,
+    get_parameter,
+    measure_each_shot,
+    rxy_drag_pulse,
+)
 from tergite_twin.tests.utils.cz import CZ_AMPLITUDE, MIXER_FREQUENCY, get_cz_envelope
 from tergite_twin.tests.utils.scheduler import acquire_channels, run_schedule
 
@@ -95,12 +97,12 @@ class Bench:
 
 def find_resonator(bench: Bench, name: str) -> float:
     """Finds the dip of a transmon's resonator around its device's readout frequency."""
-    guess = bench.device.get_element(name).clock_freqs.readout()
+    guess = get_parameter(bench.device.get_element(name), "clock_freqs.readout")
     frequencies = guess + np.linspace(-3e6, 3e6, 121)
     schedule = Schedule("resonator_spectroscopy", repetitions=4)
     for index, frequency in enumerate(frequencies):
         schedule.add(Reset(name))
-        schedule.add(SetClockFrequency(clock=f"{name}.ro", clock_freq_new=frequency))
+        schedule.add(SetClockFrequency(f"{name}.ro", frequency))
         schedule.add(Measure(name, acq_index=index))
     readings = run_schedule(bench.cluster, bench.device, schedule)
     return frequencies[np.argmin(abs(readings))]
@@ -113,7 +115,7 @@ def find_crossings(bench: Bench, currents: np.ndarray) -> np.ndarray:
     coupling over their detuning when far, so the inverse of the push passes through zero at a
     crossing.
     """
-    guess = bench.device.get_element(CONTROL).clock_freqs.f01()
+    guess = get_parameter(bench.device.get_element(CONTROL), "clock_freqs.f01")
     pushes = []
     for current in currents:
         bench.lab.set_current("c", current)
@@ -143,15 +145,15 @@ def find_transmon(
     Returns:
         The frequency, in Hz.
     """
-    frequencies = bench.device.get_element(name).clock_freqs.f01()
+    frequencies = get_parameter(bench.device.get_element(name), "clock_freqs.f01")
     frequencies += np.linspace(-width, width, 61)
     schedule = Schedule("qubit_spectroscopy", repetitions=100)
     for index, frequency in enumerate(frequencies):
         schedule.add(Reset(name))
-        schedule.add(SetClockFrequency(clock=f"{name}.01", clock_freq_new=frequency))
+        schedule.add(SetClockFrequency(f"{name}.01", frequency))
         schedule.add(
             SquarePulse(
-                amp=amplitude,
+                amplitude,
                 duration=round(20 / amplitude) * 1e-9,
                 port=f"{name}:mw",
                 clock=f"{name}.01",
@@ -172,12 +174,12 @@ def find_pi_amplitude(bench: Bench, name: str) -> float:
         schedule.add(Reset(name))
         schedule.add(
             rxy_drag_pulse(
-                amp180=amplitude,
-                motzoi=0.0,
+                amplitude,
+                0.0,
                 theta=180,
                 phi=0,
                 port=f"{name}:mw",
-                duration=bench.device.get_element(name).rxy.duration(),
+                duration=get_parameter(bench.device.get_element(name), "rxy.duration"),
                 clock=f"{name}.01",
             )
         )
@@ -202,7 +204,9 @@ def refine_transmon(bench: Bench, name: str) -> float:
     schedule = Schedule("ramsey", repetitions=200)
     for index, delay in enumerate(delays):
         # the precession lasts from the middle of one pulse to that of the other
-        phase = 360 * RAMSEY_DETUNING * (delay + transmon.rxy.duration())
+        phase = (
+            360 * RAMSEY_DETUNING * (delay + get_parameter(transmon, "rxy.duration"))
+        )
         schedule.add(Reset(name))
         schedule.add(X90(name))
         schedule.add(IdlePulse(delay))
@@ -219,7 +223,7 @@ def refine_transmon(bench: Bench, name: str) -> float:
         signal,
         p0=(guess, np.ptp(signal) / 2, 0.0, signal.mean()),
     )
-    return transmon.clock_freqs.f01() + RAMSEY_DETUNING - fringe
+    return get_parameter(transmon, "clock_freqs.f01") + RAMSEY_DETUNING - fringe
 
 
 def find_t1(bench: Bench, name: str) -> float:
@@ -398,7 +402,7 @@ def measure_bell_parities(bench: Bench, bases: tuple[float | None, ...]) -> list
             schedule.add(Rxy(90, basis, TARGET))
         # the next shot starts with the clocks as this one did
         add_phase_shifts(schedule, {n: -p for n, p in bench.local_phases.items()})
-        add_pair_measurement(schedule, index, BinMode.APPEND)
+        add_pair_measurement(schedule, index, is_each_shot_kept=True)
     populations = get_populations(bench, schedule)
     signs = [np.where(populations[name] > 0.5, -1, 1) for name in PAIR]
     return list(np.mean(signs[0] * signs[1], axis=0))
@@ -414,11 +418,7 @@ def get_pair_schedule(name: str, shots: int) -> Schedule:
 def add_cz_pulse(schedule: Schedule, pulse: CzPulse) -> None:
     """Adds the CZ's flux pulse, at twice its amplitude at the chip, as only its real part drives."""
     samples = np.append(2 * get_cz_envelope(CZ_AMPLITUDE, pulse.duration).real, 0.0)
-    schedule.add(
-        SetClockFrequency(
-            clock="c.cz", clock_freq_new=MIXER_FREQUENCY - pulse.frequency
-        )
-    )
+    schedule.add(SetClockFrequency("c.cz", MIXER_FREQUENCY - pulse.frequency))
     schedule.add(
         NumericalPulse(
             samples=samples,
@@ -436,15 +436,16 @@ def add_phase_shifts(schedule: Schedule, phases: dict[str, float]) -> None:
 
 
 def add_pair_measurement(
-    schedule: Schedule, index: int, bin_mode: BinMode = BinMode.AVERAGE
+    schedule: Schedule, index: int, is_each_shot_kept: bool = False
 ) -> None:
     """Reads both of the pair at once, each into its own acquisition channel."""
     previous = schedule.add(IdlePulse(4e-9))
     for channel, name in enumerate(PAIR):
-        schedule.add(
-            Measure(name, acq_channel=channel, acq_index=index, bin_mode=bin_mode),
-            ref_op=previous,
-        )
+        if is_each_shot_kept:
+            measurement = measure_each_shot(name, channel, index)
+        else:
+            measurement = Measure(name, acq_channel=channel, acq_index=index)
+        schedule.add(measurement, ref_op=previous)
 
 
 def get_populations(bench: Bench, schedule: Schedule) -> dict[str, np.ndarray]:

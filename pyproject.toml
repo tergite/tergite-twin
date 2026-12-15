@@ -38,8 +38,10 @@ dependencies = [
     "numpy>=2.0",
     "scipy>=1.14.1",
     "pydantic>=2.11.3,<3",
-    # tergite-backend's and tergite-tuner's; the twin hooks into its dummy transports
-    "qblox-instruments~=0.14.2",
+    # 0.14 and 1.3 only, which the tests cover, as the twin hooks into its dummy transports:
+    # tergite-backend's and tergite-tuner's for quantify-scheduler, and for qblox-scheduler
+    # and bragi-quantum
+    "qblox-instruments>=0.14.2,<1.4,!=0.15.*,!=0.16.*,!=0.17.*,!=1.0.*,!=1.1.*,!=1.2.*",
     # tergite-backend's 0.49 up; 0.57 drops the qcodes.instrument.base that 0.14.2 imports
     "qcodes>=0.49,<0.57",
 ]
@@ -63,11 +65,19 @@ test = [
     "pytest>=8.3.3",
     "pytest-cov>=7.0.0",
     "pytest-xdist>=3.6",
-    # compiles the schedules the end-to-end tests play; the twin itself never imports it
-    "quantify-scheduler~=0.22.2",
+]
+# One of the two compiles the schedules the end-to-end tests play, and brings the
+# qblox-instruments it is for; the twin itself never imports either
+quantify-scheduler = ["quantify-scheduler~=0.22.2"]
+qblox-scheduler = [
+    # exact: 1.0.0 moved the transmon elements to qblox-applications, which is not on PyPI
+    "qblox-scheduler==1.0.0b6",
+    "qblox-instruments~=1.3.1",
 ]
 
 [tool.uv]
+default-groups = ["dev", "docs", "test", "quantify-scheduler"]
+conflicts = [[{ group = "quantify-scheduler" }, { group = "qblox-scheduler" }]]
 # quantify-core pins a PyQt5 that has no wheel for Apple silicon
 override-dependencies = [
     "pyqt5==5.15.11; sys_platform == 'darwin'",
