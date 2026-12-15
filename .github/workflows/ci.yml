@@ -68,7 +68,7 @@ jobs:
             is_found { print }
             END { if (!is_found) exit 1 }' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
       - name: Set up Python 3.13
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: "3.13"
       - name: Build
@@ -159,7 +159,7 @@ jobs:
     needs: tests
     steps:
       - name: Checkout the commit
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Push upstream
         run: |
