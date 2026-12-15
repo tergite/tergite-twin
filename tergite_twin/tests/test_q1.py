@@ -161,6 +161,94 @@ def test_conditional_jumps_compare_unsigned():
     assert [play.waveforms for play in timeline.plays] == [(1, 1)]
 
 
+def test_a_loop_may_count_down_and_jump_while_its_count_is_not_zero():
+    timeline = run(
+        """
+        move 3,R0
+        body: play 0,1,20
+         sub R0,1,R0
+         jnz @body
+        stop
+        """
+    )
+
+    assert [play.time for play in timeline.plays] == [0, 20, 40]
+
+
+@pytest.mark.parametrize(
+    "a, b, taken",
+    [
+        (5, 5, {"jz", "jno", "jns", "jge", "jle", "jae", "jbe"}),
+        (6, 5, {"jnz", "jno", "jns", "jg", "jge", "ja", "jae"}),
+        (-1, 5, {"jnz", "jno", "js", "jl", "jle", "ja", "jae"}),
+        (-(2**31), 1, {"jnz", "jo", "jns", "jl", "jle", "ja", "jae"}),
+        (2**31 - 1, -1, {"jnz", "jo", "js", "jg", "jge", "jb", "jbe"}),
+    ],
+)
+def test_jumps_after_a_comparison_are_taken_as_its_flags_say(a, b, taken):
+    jumps = [
+        "jz",
+        "jnz",
+        "jo",
+        "jno",
+        "js",
+        "jns",
+        "jg",
+        "jge",
+        "jl",
+        "jle",
+        "ja",
+        "jae",
+        "jb",
+        "jbe",
+    ]
+
+    played = {
+        jump: not run(
+            f"""
+            move {a},R0
+            cmp R0,{b}
+            {jump} @end
+            play 0,0,4
+            end: stop
+            """
+        ).plays
+        for jump in jumps
+    }
+
+    assert {jump for jump, is_taken in played.items() if is_taken} == taken
+
+
+@pytest.mark.parametrize(
+    "instruction, expected",
+    [
+        ("sub 5,R0,R1", -12),
+        ("asr R0,1,R1", -4),
+        ("lsr R0,31,R1", 1),
+        ("lsl R0,2,R1", -28),
+        ("muls16 R0,3,R1", -21),
+        ("mulu16 R0,1,R1", 65529),
+        ("muls32l R0,3,R1", -21),
+        ("muls32h R0,3,R1", -1),
+        ("mulu32h R0,3,R1", 2),
+    ],
+)
+def test_a_calculation_on_minus_seven_gives(instruction, expected):
+    timeline = run(
+        f"""
+        move -7,R0
+        {instruction}
+        cmp R1,{expected}
+        jz @right
+        stop
+        right: play 0,0,4
+        stop
+        """
+    )
+
+    assert len(timeline.plays) == 1
+
+
 @pytest.mark.parametrize(
     "text, message",
     [

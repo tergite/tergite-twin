@@ -10,6 +10,7 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 ### Added
 
 - Added support for qblox-instruments 1.3 beside 0.14, so that schedules qblox-scheduler 1.0.0b6 compiles play on the twin; it could not be installed with either, nor with bragi-quantum
+- Added the arithmetic and jumps of Qblox's newer Q1 instruction set, which qblox-scheduler's hardware agent compiles loops to; the twin refused every program with one
 
 ### Changed
 

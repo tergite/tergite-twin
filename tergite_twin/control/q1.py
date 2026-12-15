@@ -38,6 +38,28 @@ REGISTER = "register"
 IMMEDIATE = "immediate"
 LABEL = "label"
 
+# what each jump on the flags of the last calculation tells of the numbers it compared
+_FLAG_JUMPS: Mapping[str, Callable[["Flags"], bool]] = MappingProxyType(
+    {
+        "jz": lambda flags: flags.is_zero,
+        "jnz": lambda flags: not flags.is_zero,
+        "jo": lambda flags: flags.is_overflow,
+        "jno": lambda flags: not flags.is_overflow,
+        "js": lambda flags: flags.is_negative,
+        "jns": lambda flags: not flags.is_negative,
+        "jg": lambda flags: (
+            not flags.is_zero and flags.is_negative == flags.is_overflow
+        ),
+        "jge": lambda flags: flags.is_negative == flags.is_overflow,
+        "jl": lambda flags: flags.is_negative != flags.is_overflow,
+        "jle": lambda flags: flags.is_zero or flags.is_negative != flags.is_overflow,
+        "ja": lambda flags: not flags.is_zero and not flags.is_carry,
+        "jae": lambda flags: not flags.is_carry,
+        "jb": lambda flags: flags.is_carry,
+        "jbe": lambda flags: flags.is_zero or flags.is_carry,
+    }
+)
+
 _LINE = re.compile(r"^\s*(?:(?P<label>[A-Za-z_]\w*):)?\s*(?P<body>[^#]*)")
 _REGISTER = re.compile(r"^R(\d+)$")
 _LABEL_REFERENCE = re.compile(r"^@([A-Za-z_]\w*)$")
@@ -66,6 +88,15 @@ class Program:
 
     instructions: tuple[Instruction, ...]
     labels: Mapping[str, int] = field(default_factory=lambda: MappingProxyType({}))
+
+
+class Flags(NamedTuple):
+    """What a calculation tells the jumps that follow it."""
+
+    is_zero: bool = False
+    is_negative: bool = False
+    is_carry: bool = False
+    is_overflow: bool = False
 
 
 class Update(NamedTuple):
@@ -189,12 +220,41 @@ def _parse_operand(text: str, labels: Mapping[str, int], line: int) -> Operand:
         ) from None
 
 
+def _get_low_product(a: int, b: int) -> int:
+    return (a * b) & REGISTER_MASK
+
+
+# each takes its registers' values unsigned; only their low 32 bits are kept
+_CALCULATIONS: Mapping[str, Callable[[int, int], int]] = MappingProxyType(
+    {
+        "add": lambda a, b: a + b,
+        "sub": lambda a, b: a - b,
+        "and": lambda a, b: a & b,
+        "or": lambda a, b: a | b,
+        "xor": lambda a, b: a ^ b,
+        "asl": lambda a, b: a << b,
+        "lsl": lambda a, b: a << b,
+        "asr": lambda a, b: to_signed(a) >> b,
+        "lsr": lambda a, b: a >> b,
+        "mulu16": lambda a, b: (a & 0xFFFF) * (b & 0xFFFF),
+        "muls16": lambda a, b: _to_signed_16(a) * _to_signed_16(b),
+        "mulu32l": _get_low_product,
+        "muls32l": _get_low_product,
+        "mulu32h": lambda a, b: (a * b) >> 32,
+        "muls32h": lambda a, b: (to_signed(a) * to_signed(b)) >> 32,
+    }
+)
+
+
 class _Core:
     """The sequencer's processor and the real-time pipeline it feeds."""
 
     def __init__(self, program: Program, nco_frequency: float) -> None:
         self._program = program
         self._registers = [0] * REGISTER_COUNT
+        # the last calculation, whose flags few instructions read: its opcode, what it took
+        # and what it gave before the register cut it to 32 bits
+        self._calculation = ("", 0, 0, 1)
         self._time = 0
         self._pending: list[tuple[str, tuple[float, ...]]] = []
         self._gains = (1.0, 1.0)
@@ -215,14 +275,11 @@ class _Core:
             "illegal": self._reject,
             "move": self._move,
             "not": self._invert,
-            "add": self._compute,
-            "sub": self._compute,
-            "and": self._compute,
-            "or": self._compute,
-            "xor": self._compute,
-            "asl": self._compute,
-            "asr": self._compute,
+            **dict.fromkeys(_CALCULATIONS, self._compute),
+            "cmp": self._compare,
+            "test": self._compare,
             "jmp": self._jump,
+            **dict.fromkeys(_FLAG_JUMPS, self._jump_on_flags),
             "jge": self._jump_if,
             "jlt": self._jump_if,
             "loop": self._loop,
@@ -301,32 +358,40 @@ class _Core:
 
     def _invert(self, instruction: Instruction) -> None:
         source, destination = instruction.operands
-        self._write(destination, ~self._read(source))
+        value = self._read(source)
+        self._calculation = ("not", value, 0, ~value)
+        self._write(destination, ~value)
 
     def _compute(self, instruction: Instruction) -> None:
-        first, second, destination = instruction.operands
-        a, b = self._read(first), self._read(second)
-        if instruction.opcode == "add":
-            result = a + b
-        elif instruction.opcode == "sub":
-            result = a - b
-        elif instruction.opcode == "and":
-            result = a & b
-        elif instruction.opcode == "or":
-            result = a | b
-        elif instruction.opcode == "xor":
-            result = a ^ b
-        elif instruction.opcode == "asl":
-            result = a << b
-        else:
-            result = to_signed(a) >> b
-        self._write(destination, result)
+        a, b = self._read_pair(instruction)
+        result = _CALCULATIONS[instruction.opcode](a, b)
+        self._calculation = (instruction.opcode, a, b, result)
+        self._write(instruction.operands[2], result)
+
+    def _compare(self, instruction: Instruction) -> None:
+        a, b = self._read_pair(instruction)
+        opcode = "sub" if instruction.opcode == "cmp" else "and"
+        self._calculation = (opcode, a, b, _CALCULATIONS[opcode](a, b))
+
+    def _read_pair(self, instruction: Instruction) -> tuple[int, int]:
+        """Reads the two numbers of a calculation; an immediate is the second wherever it stands."""
+        first, second = instruction.operands[:2]
+        if first.kind != REGISTER and second.kind == REGISTER:
+            first, second = second, first
+        return self._read(first), self._read(second)
 
     def _jump(self, instruction: Instruction) -> int:
         return self._read(instruction.operands[0])
 
+    def _jump_on_flags(self, instruction: Instruction) -> int | None:
+        is_taken = _FLAG_JUMPS[instruction.opcode](_get_flags(*self._calculation))
+        return self._read(instruction.operands[0]) if is_taken else None
+
     def _jump_if(self, instruction: Instruction) -> int | None:
+        if len(instruction.operands) == 1:
+            return self._jump_on_flags(instruction)
         value, threshold, target = (self._read(o) for o in instruction.operands)
+        self._calculation = ("sub", value, threshold, value - threshold)
         is_taken = (
             value >= threshold if instruction.opcode == "jge" else value < threshold
         )
@@ -334,7 +399,9 @@ class _Core:
 
     def _loop(self, instruction: Instruction) -> int | None:
         counter, target = instruction.operands
-        remaining = (self._read(counter) - 1) & REGISTER_MASK
+        count = self._read(counter)
+        remaining = (count - 1) & REGISTER_MASK
+        self._calculation = ("sub", count, 1, count - 1)
         self._write(counter, remaining)
         return self._read(target) if remaining else None
 
@@ -429,11 +496,34 @@ class _Core:
             self._offsets = (_to_full_scale(values[0]), _to_full_scale(values[1]))
 
 
+def _get_flags(opcode: str, a: int, b: int, result: int) -> Flags:
+    """Gets the flags a calculation leaves, from what it took and gave."""
+    is_negative = bool(result & 2**31)
+    is_carry = is_overflow = False
+    if opcode == "add":
+        is_carry = a + b > REGISTER_MASK
+        is_overflow = to_signed(a) + to_signed(b) != to_signed(result & REGISTER_MASK)
+    elif opcode == "sub":
+        is_carry = a < b
+        is_overflow = to_signed(a) - to_signed(b) != to_signed(result & REGISTER_MASK)
+    elif opcode in ("asl", "lsl"):
+        is_carry = bool(result & 2**32)
+        is_overflow = b > 0 and is_carry != is_negative
+    elif opcode in ("asr", "lsr") and b > 0:
+        shifted = to_signed(a) if opcode == "asr" else a
+        is_carry = bool((shifted >> (b - 1)) & 1)
+    return Flags(not result & REGISTER_MASK, is_negative, is_carry, is_overflow)
+
+
 def _to_radians(steps: float) -> float:
     return 2 * math.pi * steps / NCO_PHASE_STEPS_PER_TURN
 
 
 def _to_full_scale(value: float) -> float:
     """A gain or offset, as the low 16 bits of its register read as two's complement."""
-    low = int(value) & 0xFFFF
-    return (low - 0x10000 if low >= 0x8000 else low) / FULL_SCALE_STEPS
+    return _to_signed_16(int(value)) / FULL_SCALE_STEPS
+
+
+def _to_signed_16(value: int) -> int:
+    low = value & 0xFFFF
+    return low - 0x10000 if low >= 0x8000 else low
