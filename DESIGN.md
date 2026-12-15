@@ -46,8 +46,7 @@ A phase offset set on an NCO, by `set_ph`, `set_ph_delta` or its sequencer's `nc
 lags by. quantify compiles a virtual Z, `Rz(theta)`, to an offset of theta and gives a pulse's phase phi as
 `exp(i phi)` on its envelope; were the two to add, a transmon would turn the later pulse about `-(phi + theta)`, and
 the virtual Z the wrong way. With this sign, the local phases of a CZ are undone as tergite-autocalibration undoes
-them on hardware. It negates those of some qubits, which appear to be the ones whose drive LO is below the qubit; the
-twin does not model that, and treats both sides of the LO alike, until it is measured.
+them on hardware.
 
 A coupler whose flux line plays in a run joins its transmons into one cell, and the cell's levels are drawn
 together. A parked coupler, whose line does not play, is left out of the cells as a mode: it shifts its
