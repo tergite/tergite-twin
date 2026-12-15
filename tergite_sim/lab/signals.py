@@ -17,6 +17,7 @@ i path 1 by its NCO's phasor; the RF output takes that up by its LO, as its uppe
 """
 
 import math
+from bisect import bisect_right
 from dataclasses import dataclass
 
 import numpy as np
@@ -70,6 +71,16 @@ class SequencerOutput:
             axis=0,
         )
         self._basebands: dict[tuple, np.ndarray] = {}
+        # the same, as lists and ids, which a stretch's lookups read faster than arrays
+        self._update_list = self._update_times.tolist()
+        self._play_list = self._play_times.tolist()
+        self._play_length_list = self._play_lengths.tolist()
+        self._gain_ids = _get_row_ids(self._gains)
+        self._offset_ids = _get_row_ids(self._offsets)
+        self._waveform_ids = _get_row_ids(self._play_waveforms)
+        self._ncos = [(sequencer.nco_frequency, 0.0, 0)] + [
+            (u.nco_frequency, u.nco_phase, u.time) for u in timeline.updates
+        ]
 
     def get_active_intervals(self) -> list[tuple[int, int]]:
         """Gets the stretches, in ns, in which the output may not be zero, merged and in order.
@@ -77,12 +88,11 @@ class SequencerOutput:
         Returns:
             The intervals, each its start and stop.
         """
-        intervals = [
-            (play.time, play.time + self._get_play_length(index))
-            for index, play in enumerate(self.timeline.plays)
-        ]
-        intervals += self._get_offset_intervals()
-        return _merge(sorted(i for i in intervals if i[1] > i[0]))
+        offsets = np.array(self._get_offset_intervals(), dtype=np.int64).reshape(-1, 2)
+        starts = np.concatenate((self._play_times, offsets[:, 0]))
+        stops = np.concatenate((self._play_times + self._play_lengths, offsets[:, 1]))
+        is_kept = stops > starts
+        return _merge(starts[is_kept], stops[is_kept])
 
     def get_segments(self, start: int, stop: int) -> list[Segment]:
         """Splits a stretch at the NCO's updates.
@@ -94,9 +104,9 @@ class SequencerOutput:
         Returns:
             Its segments, each at one frequency and phase offset.
         """
-        first = np.searchsorted(self._update_times, start, side="right")
-        last = np.searchsorted(self._update_times, stop, side="left")
-        bounds = [start, *self._update_times[first:last].tolist(), stop]
+        first = bisect_right(self._update_list, start)
+        last = bisect_right(self._update_list, stop - 1)
+        bounds = [start, *self._update_list[first:last], stop]
         segments = []
         for first, last in zip(bounds[:-1], bounds[1:], strict=True):
             frequency, phase = self.get_nco(first)
@@ -135,16 +145,7 @@ class SequencerOutput:
         Returns:
             The frequency and the phase.
         """
-        index = int(np.searchsorted(self._update_times, time, side="right")) - 1
-        if index < 0:
-            frequency, phase, since = self.sequencer.nco_frequency, 0.0, 0
-        else:
-            update = self.timeline.updates[index]
-            frequency, phase, since = (
-                update.nco_frequency,
-                update.nco_phase,
-                update.time,
-            )
+        frequency, phase, since = self._ncos[bisect_right(self._update_list, time)]
         elapsed = 2 * math.pi * frequency * (time - since) * 1e-9
         return frequency, self.sequencer.nco_phase + phase + elapsed
 
@@ -179,27 +180,23 @@ class SequencerOutput:
             Its length, and relative to its start the gains and offsets in force and set in
             it, the play still sounding into it and the plays in it.
         """
-        first, last = np.searchsorted(
-            self._update_times, (start, stop - 1), side="right"
-        )
+        first = bisect_right(self._update_list, start)
+        last = bisect_right(self._update_list, stop - 1)
         updates = (
-            (self._update_times[first:last] - start).tobytes(),
-            self._gains[first : last + 1].tobytes(),
-            self._offsets[first : last + 1].tobytes(),
+            tuple(time - start for time in self._update_list[first:last]),
+            tuple(self._gain_ids[first : last + 1]),
+            tuple(self._offset_ids[first : last + 1]),
         )
-        first, last = np.searchsorted(self._play_times, (start, stop - 1), side="right")
+        first = bisect_right(self._play_list, start)
+        last = bisect_right(self._play_list, stop - 1)
         sounding = None
-        if (
-            first
-            and start - self._play_times[first - 1] < self._play_lengths[first - 1]
-        ):
-            sounding = (
-                int(start - self._play_times[first - 1]),
-                self._play_waveforms[first - 1].tobytes(),
-            )
+        if first:
+            elapsed = start - self._play_list[first - 1]
+            if elapsed < self._play_length_list[first - 1]:
+                sounding = (elapsed, self._waveform_ids[first - 1])
         plays = (
-            (self._play_times[first:last] - start).tobytes(),
-            self._play_waveforms[first:last].tobytes(),
+            tuple(time - start for time in self._play_list[first:last]),
+            tuple(self._waveform_ids[first:last]),
         )
         return stop - start, updates, sounding, plays
 
@@ -272,15 +269,6 @@ class SequencerOutput:
             )
         return phases
 
-    def _get_play_length(self, index: int) -> int:
-        first, second = self._play_waveforms[index]
-        return int(
-            max(
-                _read_table(self._bank_lengths, first),
-                _read_table(self._bank_lengths, second),
-            )
-        )
-
     def _get_offset_intervals(self) -> list[tuple[int, int]]:
         """Gets the stretches in which an offset, dynamic or static, is not zero."""
         if any(self.sequencer.offsets):
@@ -346,11 +334,20 @@ def _read_table(table: np.ndarray, indices: np.ndarray | int) -> np.ndarray:
     )
 
 
-def _merge(intervals: list[tuple[int, int]]) -> list[tuple[int, int]]:
-    merged: list[tuple[int, int]] = []
-    for start, stop in intervals:
-        if merged and start <= merged[-1][1]:
-            merged[-1] = (merged[-1][0], max(merged[-1][1], stop))
-        else:
-            merged.append((start, stop))
-    return merged
+def _merge(starts: np.ndarray, stops: np.ndarray) -> list[tuple[int, int]]:
+    """Merges intervals that overlap or touch, in order of their starts."""
+    if not len(starts):
+        return []
+    order = np.argsort(starts, kind="stable")
+    starts, stops = starts[order], np.maximum.accumulate(stops[order])
+    is_new = np.concatenate(([True], starts[1:] > stops[:-1]))
+    firsts = np.flatnonzero(is_new)
+    lasts = np.concatenate((firsts[1:], [len(starts)])) - 1
+    return list(zip(starts[firsts].tolist(), stops[lasts].tolist(), strict=True))
+
+
+def _get_row_ids(rows: np.ndarray) -> list[int]:
+    """Gets an id for each row, equal for equal rows."""
+    if not len(rows):
+        return []
+    return np.unique(rows, axis=0, return_inverse=True)[1].ravel().tolist()
