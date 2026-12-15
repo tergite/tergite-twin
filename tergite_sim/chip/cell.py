@@ -34,6 +34,7 @@ from scipy.optimize import linear_sum_assignment
 
 from tergite_sim.chip.config import Coupler, Transmon
 from tergite_sim.chip.flux import (
+    Tables,
     get_coupler_frequency,
     get_pulse_unitaries,
     get_steps_per_sample,
@@ -112,6 +113,10 @@ class Cell:
         self._collapses = self._get_collapses()
         self._coherences = (self._totals[:, np.newaxis] - self._totals).ravel()
         self._kept: dict[Hashable, object] = {}
+        # each coupler's tables' eigendecompositions, which its flux pulses share
+        self._flux_tables: dict[str, dict[int, Tables]] = {
+            name: {} for name in self.couplers
+        }
         # each envelope's bytes, by its identity, with the envelope to tell a reused id apart
         self._envelope_keys: dict[int, tuple[np.ndarray, bytes]] = {}
 
@@ -365,7 +370,7 @@ class Cell:
         number = self.basis[:, self.modes[name]].astype(float)
         chunk = DAMPING_CHUNK * steps
         unitaries = get_pulse_unitaries(
-            frame, number, self._blocks, shifts, step, chunk
+            frame, number, self._blocks, shifts, step, chunk, self._flux_tables[name]
         )
         lengths = [
             min(chunk, len(shifts) - start) * step

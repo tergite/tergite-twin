@@ -34,10 +34,16 @@ from tergite_sim.chip.config import Coupler
 # a step is at most this long, in seconds, and at most this part of a carrier's period
 MAX_STEP = 0.125e-9
 CARRIER_SAMPLES = 128
-# the spacing of the table's coupler frequencies, in Hz, and the table's size
+# the spacing of a table's coupler frequencies, in Hz, before the power of two that puts
+# between MIN_TABLE and MAX_TABLE of them in its pulse's span
 TABLE_RESOLUTION = 0.25e6
 MIN_TABLE = 64
 MAX_TABLE = 8192
+# the lattice points of a table's frequencies decomposed together, and kept for later pulses
+TABLE_CHUNK = 64
+
+# a block's eigendecompositions at chunks of lattice points, by the lattice's exponent and chunk
+Tables = dict[tuple[int, int], tuple[np.ndarray, np.ndarray]]
 
 
 def get_coupler_frequency(coupler: Coupler, flux: np.ndarray | float) -> np.ndarray:
@@ -82,6 +88,7 @@ def get_pulse_unitaries(
     shifts: np.ndarray,
     step: float,
     chunk: int,
+    kept: dict[int, Tables],
 ) -> list[np.ndarray]:
     """Gets the unitaries of a pulse that moves a coupler's frequency, chunk by chunk.
 
@@ -92,6 +99,8 @@ def get_pulse_unitaries(
         shifts: The coupler's frequency less its static one at the middle of each step, in Hz.
         step: A step's length, in seconds.
         chunk: The steps of each unitary; the last may have fewer.
+        kept: The eigendecompositions of the tables of the coupler's earlier pulses, by
+            block, which this one adds to; empty for a coupler of another Hamiltonian.
 
     Returns:
         The unitary of each chunk, in order.
@@ -99,9 +108,12 @@ def get_pulse_unitaries(
     dimension = len(number)
     starts = range(0, len(shifts), chunk)
     unitaries = [np.zeros((dimension, dimension), complex) for _ in starts]
-    for block in blocks:
+    for index, block in enumerate(blocks):
         steps = _get_block_steps(
-            hamiltonian[np.ix_(block, block)], number[block], shifts, step
+            (hamiltonian[np.ix_(block, block)], number[block]),
+            shifts,
+            step,
+            kept.setdefault(index, {}),
         )
         for unitary, start in zip(unitaries, starts, strict=True):
             unitary[np.ix_(block, block)] = _get_ordered_product(
@@ -111,29 +123,85 @@ def get_pulse_unitaries(
 
 
 def _get_block_steps(
-    hamiltonian: np.ndarray, number: np.ndarray, shifts: np.ndarray, step: float
+    operators: tuple[np.ndarray, np.ndarray],
+    shifts: np.ndarray,
+    step: float,
+    tables: Tables,
 ) -> np.ndarray:
     """Gets each step's unitary on a block, from the table's nearest entry.
 
-    The Hamiltonian is linear in the shift, so the rest of it is a diagonal phase split
-    around the table's unitary, which keeps each step unitary and right to third order.
+    The table's frequencies are on a lattice, its spacing the table's resolution by a power
+    of two that puts between MIN_TABLE and MAX_TABLE of them in the shifts' span, so that
+    pulses share them. The Hamiltonian is linear in the shift, so the rest of it is a
+    diagonal phase split around the table's unitary, which keeps each step unitary and right
+    to third order.
     """
-    low, high = float(shifts.min()), float(shifts.max())
-    if high - low < 1.0:
-        low, high = low - 0.5, high + 0.5
-    size = int(np.clip(np.ceil((high - low) / TABLE_RESOLUTION), MIN_TABLE, MAX_TABLE))
-    grid = np.linspace(low, high, size + 1)
-    energies, vectors = np.linalg.eigh(
-        hamiltonian[np.newaxis] + grid[:, np.newaxis, np.newaxis] * np.diag(number)
-    )
-    table = (
+    number = operators[1]
+    exponent = _get_table_exponent(float(shifts.max() - shifts.min()))
+    spacing = TABLE_RESOLUTION * 2.0**exponent
+    nearest = np.rint(shifts / spacing).astype(np.int64)
+    points, inverse = np.unique(nearest, return_inverse=True)
+    table = _get_table(operators, exponent, points, step, tables)
+    rest = shifts - nearest * spacing
+    half = np.exp(-1j * math.pi * rest[:, np.newaxis] * step * number[np.newaxis])
+    return half[:, :, np.newaxis] * table[inverse] * half[:, np.newaxis, :]
+
+
+def _get_table_exponent(span: float) -> int:
+    """Gets the power of two by which a table's spacing is its resolution, for a span of
+    shifts in Hz."""
+    ratio = max(span, 1.0) / TABLE_RESOLUTION
+    if ratio > MAX_TABLE:
+        return math.ceil(math.log2(ratio / MAX_TABLE))
+    if ratio < MIN_TABLE:
+        return math.floor(math.log2(ratio / MIN_TABLE))
+    return 0
+
+
+def _get_table(
+    operators: tuple[np.ndarray, np.ndarray],
+    exponent: int,
+    points: np.ndarray,
+    step: float,
+    tables: Tables,
+) -> np.ndarray:
+    """Gets a step's unitary on the block at each lattice point, from the eigendecompositions
+    of the chunks of points they fall in."""
+    size = len(operators[1])
+    energies = np.empty((len(points), size))
+    vectors = np.empty((len(points), size, size), dtype=complex)
+    chunks = points // TABLE_CHUNK
+    for chunk in np.unique(chunks):
+        chosen = chunks == chunk
+        chunk_energies, chunk_vectors = _get_chunk(
+            operators, exponent, int(chunk), tables
+        )
+        offsets = points[chosen] - chunk * TABLE_CHUNK
+        energies[chosen] = chunk_energies[offsets]
+        vectors[chosen] = chunk_vectors[offsets]
+    return (
         vectors * np.exp(-2j * math.pi * energies * step)[:, np.newaxis, :]
     ) @ vectors.conj().swapaxes(-1, -2)
-    spacing = grid[1] - grid[0]
-    nearest = np.clip(np.rint((shifts - low) / spacing).astype(int), 0, size)
-    rest = shifts - grid[nearest]
-    half = np.exp(-1j * math.pi * rest[:, np.newaxis] * step * number[np.newaxis])
-    return half[:, :, np.newaxis] * table[nearest] * half[:, np.newaxis, :]
+
+
+def _get_chunk(
+    operators: tuple[np.ndarray, np.ndarray],
+    exponent: int,
+    chunk: int,
+    tables: Tables,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Gets the eigendecomposition of the block's Hamiltonian at a chunk's lattice points,
+    kept for later pulses."""
+    kept = tables.get((exponent, chunk))
+    if kept is None:
+        hamiltonian, number = operators
+        spacing = TABLE_RESOLUTION * 2.0**exponent
+        grid = (np.arange(TABLE_CHUNK) + chunk * TABLE_CHUNK) * spacing
+        kept = np.linalg.eigh(
+            hamiltonian[np.newaxis] + grid[:, np.newaxis, np.newaxis] * np.diag(number)
+        )
+        tables[(exponent, chunk)] = kept
+    return kept
 
 
 def _get_ordered_product(steps: np.ndarray) -> np.ndarray:
