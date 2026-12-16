@@ -11,6 +11,8 @@
 # that they have been altered from the originals.
 
 import dataclasses
+from collections.abc import Callable
+from functools import partial
 
 import numpy as np
 import pytest
@@ -18,9 +20,9 @@ import pytest
 from tergite_twin.chip import ChipConfig
 from tergite_twin.chip.cell import Cell, get_parked_energies
 from tergite_twin.control import parse_program, run_program
-from tergite_twin.control.setup import SequencerSetup
+from tergite_twin.control.setup import ModuleSetup, SequencerSetup
 from tergite_twin.exc import TwinError
-from tergite_twin.lab import Lab, readout
+from tergite_twin.lab import AcquiredBins, Lab, readout
 from tergite_twin.lab import lab as lab_module
 from tergite_twin.lab.drive import Pulse, Tone, get_read_populations
 from tergite_twin.lab.signals import SequencerOutput
@@ -29,14 +31,19 @@ from tergite_twin.tests.utils.cz import (
     get_coupled_chip,
     get_coupled_wiring,
     get_cz_envelope,
+    get_cz_modules,
 )
 from tergite_twin.tests.utils.lab import (
     DRIVE_SLOT,
+    PI_LENGTH,
+    READOUT_LO,
     READOUT_SLOT,
     RESONATOR_FREQUENCY,
+    SHOT_PERIOD,
     TRANSMON_FREQUENCY,
     get_chip,
     get_modules,
+    get_modules_of_two_loops,
     get_wiring,
 )
 
@@ -113,6 +120,93 @@ def test_repeated_readouts_integrate_as_each_does_alone(monkeypatch):
 
     key = (READOUT_SLOT, 0)
     np.testing.assert_allclose(repeated[key][0].values, alone[key][0].values, rtol=1e-9)
+
+
+@pytest.mark.parametrize("input_offset", [0.0, 1e3])
+def test_repeated_shots_acquire_what_they_do_when_each_is_run(
+    monkeypatch, input_offset
+):
+    """Also where the readout's phase moves on from shot to shot, its two LOs apart"""
+    modules = get_modules(0.5, shots=40, bins=64)
+    modules[1] = dataclasses.replace(
+        modules[1], input_frequencies={0: READOUT_LO + input_offset}
+    )
+    get_lab = partial(Lab, get_chip(), get_wiring(noise=1e-3, delay=40), seed=0)
+
+    repeated, alone = run_with_and_without_folding(monkeypatch, get_lab, modules)
+
+    np.testing.assert_array_equal(repeated.counts, alone.counts)
+    np.testing.assert_allclose(repeated.values, alone.values, rtol=1e-9)
+
+
+def test_repeated_shots_of_a_cz_acquire_what_they_do_when_each_is_run(monkeypatch):
+    """Each shot's flux pulse starts at another phase of its carrier"""
+    get_lab = partial(Lab, get_coupled_chip(), get_coupled_wiring(), seed=0)
+
+    repeated, alone = run_with_and_without_folding(
+        monkeypatch, get_lab, get_cz_modules(shots=40)
+    )
+
+    np.testing.assert_allclose(repeated.values, alone.values, rtol=1e-9)
+
+
+def test_loops_of_shots_after_one_another_acquire_what_they_do_when_each_is_run(
+    monkeypatch,
+):
+    """As bragi-quantum's, each of its own pulse, which one sequencer plays and another waits
+    through, and which a time of flight and a relaxation that outlast a shot tie to the last"""
+    modules = get_modules_of_two_loops(shots=40)
+    get_lab = partial(Lab, get_chip(), get_wiring(noise=1e-3, delay=40), seed=0)
+
+    repeated, alone = run_with_and_without_folding(monkeypatch, get_lab, modules)
+
+    assert repeated.counts.tolist() == [1] * 80
+    np.testing.assert_allclose(repeated.values, alone.values, rtol=1e-9)
+
+
+def test_a_repeat_one_sequencer_lacks_is_run_shot_by_shot(monkeypatch):
+    """The drive sweeps its amplitude from shot to shot while the readout repeats"""
+    modules = get_modules(0.5, shots=40, bins=64)
+    (drive,) = modules[0].sequencers
+    swept = parse_program(
+        f"""
+        move 40,R0
+        move 0,R1
+        shot: wait_sync 4
+         set_awg_gain R1,R1
+         play 0,1,{PI_LENGTH}
+         add R1,800,R1
+         wait {SHOT_PERIOD - PI_LENGTH}
+         loop R0,@shot
+        stop
+        """
+    )
+    modules[0] = dataclasses.replace(
+        modules[0], sequencers=(dataclasses.replace(drive, program=swept),)
+    )
+    key = (READOUT_SLOT, 0)
+
+    got = Lab(get_chip(), get_wiring(), seed=0).run(modules)[key][0]
+    monkeypatch.setattr(
+        lab_module, "run_program", lambda *args, **_: run_program(*args)
+    )
+    expected = Lab(get_chip(), get_wiring(), seed=0).run(modules)[key][0]
+
+    np.testing.assert_array_equal(got.values, expected.values)
+
+
+def run_with_and_without_folding(
+    monkeypatch, get_lab: Callable[[], Lab], modules: list[ModuleSetup]
+) -> tuple[AcquiredBins, AcquiredBins]:
+    """Runs the modules on a lab, then on another like it that runs every shot."""
+    programs = [s.program for module in modules for s in module.sequencers]
+    assert all(run_program(program, should_fold=True).repeats for program in programs)
+    key = (READOUT_SLOT, 0)
+    repeated = get_lab().run(modules)[key][0]
+    monkeypatch.setattr(
+        lab_module, "run_program", lambda *args, **_: run_program(*args)
+    )
+    return repeated, get_lab().run(modules)[key][0]
 
 
 def test_an_acquisition_into_a_bin_it_was_not_given_is_refused():

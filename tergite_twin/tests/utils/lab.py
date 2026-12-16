@@ -11,6 +11,8 @@
 # that they have been altered from the originals.
 """A one-transmon chip wired to a drive module and a readout module, and Q1 programs for it."""
 
+import dataclasses
+
 import numpy as np
 
 from tergite_twin.chip import ChipConfig, Resonator, Transmon
@@ -104,6 +106,8 @@ def get_modules(
         stop
         """
     )
+    # shots with a bin each have no bin to start again from
+    wrap = "" if bins >= shots else f"jlt R1,{bins},@next\n move 0,R1\n next: nop"
     readout = parse_program(
         f"""
         move {shots},R0
@@ -117,9 +121,8 @@ def get_modules(
          upd_param 4
          wait {SHOT_PERIOD - PI_LENGTH - INTEGRATION - 8}
          add R1,1,R1
-         jlt R1,{bins},@next
-         move 0,R1
-        next: loop R0,@shot
+         {wrap}
+         loop R0,@shot
         stop
         """
     )
@@ -153,5 +156,69 @@ def get_modules(
             (readout_sequencer,),
             output_frequencies={0: READOUT_LO},
             input_frequencies={0: READOUT_LO},
+        ),
+    ]
+
+
+def get_modules_of_two_loops(shots: int) -> list[ModuleSetup]:
+    """Gets the modules for shots of a half pi pulse, then shots of a pi pulse from another
+    sequencer, each read into a bin of its own.
+
+    Args:
+        shots: How many of each.
+
+    Returns:
+        The drive module, of two sequencers, then the readout module.
+    """
+    # shorter than the transmon's relaxation, so that shots start from what the last left
+    period = SHOT_PERIOD // 10
+    modules = get_modules(1.0)
+    (pulse,), (reading,) = (module.sequencers for module in modules)
+    play = f"set_awg_gain {{gain}},0\n play 0,1,{PI_LENGTH}\n wait {period - PI_LENGTH}"
+    idle = f"wait {period}"
+    readout = f"""
+        wait {PI_LENGTH}
+         set_awg_offs 8192,0
+         upd_param 4
+         acquire 0,R1,{INTEGRATION}
+         add R1,1,R1
+         set_awg_offs 0,0
+         upd_param 4
+         wait {period - PI_LENGTH - INTEGRATION - 8}"""
+    first, second, read = (
+        parse_program(
+            f"""
+            move 1,R3
+            all: reset_ph
+            upd_param 4
+            move {shots},R0
+            first: {bodies[0]}
+             loop R0,@first
+            move {shots},R0
+            second: {bodies[1]}
+             loop R0,@second
+            loop R3,@all
+            stop
+            """
+        )
+        for bodies in (
+            (play.format(gain=16384), idle),
+            (idle, play.format(gain=32767)),
+            (readout, readout),
+        )
+    )
+    return [
+        dataclasses.replace(
+            modules[0],
+            sequencers=(
+                dataclasses.replace(pulse, program=first),
+                dataclasses.replace(pulse, index=1, program=second),
+            ),
+        ),
+        dataclasses.replace(
+            modules[1],
+            sequencers=(
+                dataclasses.replace(reading, program=read, bin_counts={0: 2 * shots}),
+            ),
         ),
     ]

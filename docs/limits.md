@@ -30,8 +30,10 @@ the readings differ from the hardware's without a word, so check the second tabl
 
 ## Slow
 
-The twin runs every shot of a program, so long sequences with many shots take minutes: the randomized benchmarking of
-one transmon takes longer than the rest of its calibration. Use fewer shots or sequences in a test.
+The twin plays a loop's first shots and repeats what they did for the rest, so more shots cost little. It plays every
+shot only of a loop whose shots differ by more than when they play and which bins they acquire into, such as one that
+sweeps an amplitude from shot to shot. What takes long is the first play of each pulse, a coupler's flux pulses above
+all: a sweep of many of them takes longer than their shots.
 
 The {source}`roadmap <ROADMAP.md>` says which of these are planned.
 

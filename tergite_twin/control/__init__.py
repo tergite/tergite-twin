@@ -11,22 +11,24 @@
 # that they have been altered from the originals.
 """The sequencers' side of the instruments: their programs and what running them does, knowing nothing of a chip."""
 
-from tergite_twin.control.q1 import (
+from tergite_twin.control.q1 import Program, parse_program, run_program
+from tergite_twin.control.timeline import (
     Acquisition,
     Play,
-    Program,
+    Repeat,
     Timeline,
     Update,
-    parse_program,
-    run_program,
+    get_common_repeats,
 )
 
 __all__ = [
     "Acquisition",
     "Play",
     "Program",
+    "Repeat",
     "Timeline",
     "Update",
+    "get_common_repeats",
     "parse_program",
     "run_program",
 ]

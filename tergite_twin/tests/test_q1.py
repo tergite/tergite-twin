@@ -37,6 +37,62 @@ def test_a_loop_runs_its_body_its_count_of_times():
     assert timeline.duration == 300
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        "reset_ph\n set_ph_delta 7\n set_freq 400\n play 0,1,20\n acquire 0,R1,40\n add R1,1,R1",
+        # an averaged run takes its bins from the same one each shot
+        "acquire 0,R1,20\n add R1,1,R1\n acquire 0,R1,20\n add R1,1,R1\n sub R1,2,R1",
+        # phases that no reset stops
+        "set_ph_delta 123456789\n set_awg_gain 9,9\n upd_param 8\n wait 93",
+        # a sweep within each shot
+        "move 5,R2\n move 0,R3\n in: add R3,9,R3\n set_awg_gain R3,R3\n play 0,0,8\n loop R2,@in",
+    ],
+)
+def test_a_folded_run_expands_to_the_whole_one(body):
+    program = parse_program(
+        f"move 9,R0\n move 2,R1\n wait 12\n shot: {body}\n loop R0,@shot\n add R1,2,R1\n stop"
+    )
+    whole = run_program(program, 1.3e6)
+
+    folded = run_program(program, 1.3e6, should_fold=True)
+
+    assert folded.repeats[-1].count == 5
+    expanded = folded.expand()
+    assert expanded.duration == whole.duration
+    assert expanded.plays == whole.plays
+    assert expanded.acquisitions == whole.acquisitions
+    for got, expected in zip(expanded.updates, whole.updates, strict=True):
+        assert got._replace(nco_phase=0, nco_offset=0) == expected._replace(
+            nco_phase=0, nco_offset=0
+        )
+        for phase in ("nco_phase", "nco_offset"):
+            turn = getattr(got, phase) - getattr(expected, phase)
+            assert math.remainder(turn, 2 * math.pi) == pytest.approx(0, abs=1e-9)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        # a register that each shot sweeps
+        "add R1,9,R1\n set_awg_gain R1,R1\n play 0,0,8",
+        # the shot's own number
+        "move R0,R2\n acquire 0,R2,8",
+        # a branch on how far the bins are
+        "acquire 0,R1,8\n add R1,1,R1\n jlt R1,5,@next\n move 0,R1\n next: nop",
+        "acquire 0,R1,8\n add R1,1,R1\n cmp R1,5\n jb @next\n move 0,R1\n next: nop",
+        # what the last shot set
+        "upd_param 8\n set_awg_gain R0,R0",
+    ],
+)
+def test_a_run_whose_shots_differ_is_not_folded(body):
+    program = parse_program(
+        f"move 9,R0\n move 2,R1\n shot: {body}\n loop R0,@shot\n stop"
+    )
+
+    assert run_program(program, should_fold=True) == run_program(program)
+
+
 def test_parameters_take_effect_at_the_next_play_not_when_set():
     timeline = run(
         """

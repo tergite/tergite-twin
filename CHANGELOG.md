@@ -16,6 +16,7 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ### Changed
 
+- Changed a loop over shots to play its first three and repeat them for the rest, with the same results; each shot was played on its own, and a thousand shots of randomized benchmarking took 75 times as long
 - Changed the tutorial and the examples to install from PyPI alone; they had users clone the repository for a compiler that `pip` installs, on Apple silicon too
 
 ## [2026.12.0] - 2026-12-15

@@ -12,14 +12,20 @@
 """The lab: a chip wired to a cluster, on which a run of the cluster's sequencers plays."""
 
 import math
-from collections.abc import Hashable, Mapping, Sequence
+from collections.abc import Callable, Collection, Hashable, Mapping, Sequence
 from dataclasses import dataclass
 
 import numpy as np
 
 from tergite_twin.chip.cell import Cell, get_parked_energies, get_static_energies
 from tergite_twin.chip.config import ChipConfig, Coupler, Transmon
-from tergite_twin.control import Acquisition, run_program
+from tergite_twin.control import (
+    Acquisition,
+    Repeat,
+    Timeline,
+    get_common_repeats,
+    run_program,
+)
 from tergite_twin.control.setup import ModuleSetup, SequencerSetup
 from tergite_twin.exc import TwinError
 from tergite_twin.lab.drive import (
@@ -36,6 +42,11 @@ from tergite_twin.wiring import Feedline, Port, Wiring
 SequencerKey = tuple[int, int]
 # readings of each transmon, by the time they read it
 Levels = dict[int, dict[str, int]]
+# gets what a sequencer's acquisition integrates with its transmons at the levels
+Integrator = Callable[[SequencerKey, Acquisition, Mapping[str, int]], complex]
+
+# how near the readings of two shots are, relative to them, for a run's to be taken as alike
+STEADY_READING = 1e-9
 
 
 @dataclass(frozen=True)
@@ -106,21 +117,72 @@ class Lab:
         Raises:
             TwinError: The twin cannot run a program, or play what it outputs.
         """
-        outputs = {
+        timelines = {
+            (module.slot, sequencer.index): run_program(
+                sequencer.program, sequencer.nco_frequency, should_fold=True
+            )
+            for module in modules
+            for sequencer in module.sequencers
+        }
+        repeats = get_common_repeats(timelines.values())
+        outputs = self._get_outputs(modules, timelines, repeats)
+        steady = frozenset(
+            r for r in repeats if self._is_readout_steady(modules, outputs, r)
+        )
+        if steady != repeats:
+            outputs = self._get_outputs(modules, timelines, steady)
+        bins = _get_empty_bins(modules)
+        levels = self._draw_levels(modules, outputs, steady)
+        for feedline in self.wiring.feedlines:
+            self._read_feedline(feedline, modules, outputs, levels, bins)
+        _count_unwired_acquisitions(outputs, bins)
+        return bins
+
+    def _get_outputs(
+        self,
+        modules: Sequence[ModuleSetup],
+        timelines: Mapping[SequencerKey, Timeline],
+        repeats: Collection[Repeat],
+    ) -> dict[SequencerKey, SequencerOutput]:
+        """Gets what each sequencer outputs over its timeline, which keeps the repeats alone."""
+        return {
             (module.slot, sequencer.index): SequencerOutput(
                 sequencer,
-                run_program(sequencer.program, sequencer.nco_frequency),
+                timelines[(module.slot, sequencer.index)].expand(repeats),
                 self._is_phase_ahead(module.slot, sequencer),
             )
             for module in modules
             for sequencer in module.sequencers
         }
-        bins = _get_empty_bins(modules)
-        levels = self._draw_levels(modules, outputs)
+
+    def _is_readout_steady(
+        self,
+        modules: Sequence[ModuleSetup],
+        outputs: dict[SequencerKey, SequencerOutput],
+        repeat: Repeat,
+    ) -> bool:
+        """Whether the repeated shot integrates on each feedline what the shot before it does,
+        which it does not if its tone's phase moves on against its demodulation's, or if it
+        leaves one unread that the run reads."""
         for feedline in self.wiring.feedlines:
-            self._read_feedline(feedline, modules, outputs, levels, bins)
-        _count_unwired_acquisitions(outputs, bins)
-        return bins
+            acquisitions = _get_played_acquisitions(feedline.sink, outputs)
+            if not acquisitions:
+                continue
+            integrate = self._get_integrator(feedline, modules, outputs)
+            ground = dict.fromkeys(feedline.transmons, 0)
+            before, last = (
+                np.array(
+                    [
+                        integrate(key, a, ground)
+                        for key, a in acquisitions
+                        if start <= a.time < start + repeat.period
+                    ]
+                )
+                for start in (repeat.start - repeat.period, repeat.start)
+            )
+            if not len(last) or np.any(abs(last - before) > STEADY_READING * abs(last)):
+                return False
+        return any(output.timeline.acquisitions for output in outputs.values())
 
     def _is_phase_ahead(self, slot: int, sequencer: SequencerSetup) -> bool:
         """Whether the sequencer drives a transmon whose carrier runs ahead by a set phase."""
@@ -142,24 +204,37 @@ class Lab:
         acquisitions = _get_acquisitions(feedline.sink, outputs)
         if not acquisitions:
             return
+        integrate = self._get_integrator(feedline, modules, outputs)
+        sink = _get_sink(feedline, modules)
+        for key, acquisition, played in acquisitions:
+            value = integrate(key, played, levels[acquisition.time])
+            deviation = get_noise_deviation(outputs[key], played, sink)
+            _add_to_bin(bins, key, acquisition, value + self._draw_noise(deviation))
+
+    def _get_integrator(
+        self,
+        feedline: Feedline,
+        modules: Sequence[ModuleSetup],
+        outputs: dict[SequencerKey, SequencerOutput],
+    ) -> Integrator:
+        """Gets what integrates a feedline's acquisitions, keeping what they share."""
         sources = _get_sources(feedline.source, modules, outputs)
         sink = _get_sink(feedline, modules)
         resonators = {name: self.chip.resonators[name] for name in feedline.transmons}
         kept: dict[Hashable, tuple[float, ...]] = {}
-        for key, acquisition in acquisitions:
-            value = get_integration(
-                outputs[key],
-                acquisition,
-                sources,
-                resonators,
-                levels[acquisition.time],
-                sink,
-                kept,
-            )
-            value += self._draw_noise(
-                get_noise_deviation(outputs[key], acquisition, sink)
-            )
-            _add_to_bin(bins, key, acquisition, value)
+        values: dict[Hashable, complex] = {}
+
+        def integrate(
+            key: SequencerKey, acquisition: Acquisition, levels: Mapping[str, int]
+        ) -> complex:
+            state = (key, acquisition, *(levels[name] for name in resonators))
+            if state not in values:
+                values[state] = get_integration(
+                    outputs[key], acquisition, sources, resonators, levels, sink, kept
+                )
+            return values[state]
+
+        return integrate
 
     def _draw_noise(self, deviation: float) -> complex:
         """Draws the noise on an integration's I and Q."""
@@ -169,6 +244,7 @@ class Lab:
         self,
         modules: Sequence[ModuleSetup],
         outputs: dict[SequencerKey, SequencerOutput],
+        repeats: Collection[Repeat],
     ) -> Levels:
         """Draws each read transmon's level at each of its readings, a cell's levels jointly.
 
@@ -195,7 +271,7 @@ class Lab:
             read = {name: times[name] for name in transmons if name in times}
             if read:
                 cell = self._get_cell(transmons, couplers, active)
-                self._draw_cell_levels(cell, cell_pulses, read, levels)
+                self._draw_cell_levels(cell, cell_pulses, read, levels, repeats)
         return levels
 
     def _get_static_links(
@@ -218,11 +294,17 @@ class Lab:
         pulses: list[Pulse],
         times: dict[str, list[int]],
         levels: Levels,
+        repeats: Collection[Repeat],
     ) -> None:
         """Draws a cell's state at each reading of its transmons, and records the read ones' levels."""
         read = sorted({time for names in times.values() for time in names})
         readings = {name: set(names) for name, names in times.items()}
-        populations = get_read_populations(cell, pulses, read)
+        played = [
+            time
+            for time in read
+            if not any(r.start + r.period <= time < r.stop for r in repeats)
+        ]
+        populations = get_read_populations(cell, pulses, played, repeats)
         for time, draw in zip(read, self._rng.random(len(read)), strict=True):
             cumulative = np.cumsum(populations[time])
             drawn = cell.get_levels(
@@ -345,8 +427,22 @@ def _get_empty_bins(
 
 def _get_acquisitions(
     sink: Port, outputs: dict[SequencerKey, SequencerOutput]
+) -> list[tuple[SequencerKey, Acquisition, Acquisition]]:
+    """Gets the acquisitions of the sequencers on the input, in time order, each with the one
+    played that it repeats, or itself."""
+    acquisitions = [
+        (key, acquisition, played)
+        for key, output in outputs.items()
+        if key[0] == sink.slot and sink.index in output.sequencer.inputs
+        for acquisition, played in output.timeline.get_all_acquisitions()
+    ]
+    return sorted(acquisitions, key=lambda item: (item[1].time, item[0]))
+
+
+def _get_played_acquisitions(
+    sink: Port, outputs: dict[SequencerKey, SequencerOutput]
 ) -> list[tuple[SequencerKey, Acquisition]]:
-    """Gets the acquisitions of the sequencers on the input, in time order."""
+    """Gets the acquisitions on the input but for those that only repeat another, in time order."""
     acquisitions = [
         (key, acquisition)
         for key, output in outputs.items()
@@ -363,7 +459,7 @@ def _get_reading_times(
     times: dict[str, list[int]] = {}
     for feedline in feedlines:
         acquired = sorted(
-            {a.time for _, a in _get_acquisitions(feedline.sink, outputs)}
+            {a.time for _, a, _ in _get_acquisitions(feedline.sink, outputs)}
         )
         for name in feedline.transmons:
             if acquired:
@@ -481,5 +577,5 @@ def _count_unwired_acquisitions(
     for key, acquisitions in bins.items():
         if any(acquired.counts.any() for acquired in acquisitions.values()):
             continue
-        for acquisition in outputs[key].timeline.acquisitions:
+        for acquisition, _ in outputs[key].timeline.get_all_acquisitions():
             _add_to_bin(bins, key, acquisition, 0j)
