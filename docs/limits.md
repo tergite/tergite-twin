@@ -28,6 +28,11 @@ the readings differ from the hardware's without a word, so check the second tabl
 | Drift and flux noise | none; T1, T2 and frequencies are constant |
 | Temperature | a run starts in \|0⟩ and transmons relax to it |
 
+## Slow
+
+The twin runs every shot of a program, so long sequences with many shots take minutes: the randomized benchmarking of
+one transmon takes longer than the rest of its calibration. Use fewer shots or sequences in a test.
+
 The {source}`roadmap <ROADMAP.md>` says which of these are planned.
 
 ## Versions

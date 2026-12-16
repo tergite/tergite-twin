@@ -22,6 +22,8 @@ Cases where the hardware would fail or differ and the twin says nothing.
       twin; a test calls `Lab.set_current` now.
 - [ ] Play two tones that overlap on one line, such as drives of both transitions of a transmon.
 - [ ] Play a flux pulse while a transmon of its cell is driven.
+- [ ] Play a schedule's repeated shots without running its program again for each: a bragi-quantum recalibration of one
+      transmon takes minutes, most of them in randomized benchmarking.
 - [ ] Support qblox-instruments 1.4, whose driver connects its modules in yet another way.
 - [ ] Move the examples and the tutorial to qblox-scheduler, once tergite-backend has left quantify-scheduler.
 
