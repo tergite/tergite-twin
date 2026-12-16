@@ -10,6 +10,8 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 
+import asyncio
+
 import numpy as np
 import pytest
 from qblox_instruments import ClusterType
@@ -36,6 +38,7 @@ from tergite_twin.tests.utils.lab import (
     get_wiring,
 )
 from tergite_twin.tests.utils.scheduler import (
+    MODULES,
     get_cluster,
     get_coupled_cluster,
     get_coupled_device,
@@ -166,6 +169,19 @@ def test_a_module_the_twin_cannot_play_is_refused():
 
     with pytest.raises(TwinError, match=r"\[3\]"):
         TwinCluster("cluster", lab, {3: ClusterType.CLUSTER_QTM})
+
+
+def test_a_twin_keeps_one_event_loop_open_for_each_connection_in_use(monkeypatch):
+    loops = []
+    make_loop = asyncio.new_event_loop
+    monkeypatch.setattr(
+        asyncio, "new_event_loop", lambda: loops.append(make_loop()) or loops[-1]
+    )
+
+    get_cluster()
+
+    # the cluster's and its modules'; the driver before 1.x makes none
+    assert sum(not loop.is_closed() for loop in loops) <= 1 + len(MODULES)
 
 
 def get_conditional_ramsey(phases: np.ndarray, shots: int) -> Schedule:

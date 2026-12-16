@@ -12,6 +12,7 @@
 """A twin of a Qblox cluster: qblox-instruments' own driver, its modules wired to a lab."""
 
 from collections.abc import Mapping
+from typing import Any
 
 from qblox_instruments import Cluster, ClusterType
 
@@ -72,11 +73,13 @@ class TwinCluster(Cluster):
         for slot, module_type in modules.items():
             if has_connections:
                 self._destroy_mod_handles(slot)
+            replaced = twins[str(slot)]
             twins[str(slot)] = TwinModuleTransport(
                 module_type, slot, self._run_pending, should_phases_advance
             )
             if has_connections:
                 self._create_mod_handles(slot)
+                _close_event_loop(replaced)
 
     @property
     def lab(self) -> Lab:
@@ -98,3 +101,11 @@ class TwinCluster(Cluster):
             for (slot, sequencer), acquisitions in bins.items():
                 if slot == twin.slot:
                     twin.write_bins(sequencer, acquisitions)
+
+
+def _close_event_loop(transport: Any) -> None:
+    """Closes the event loop a transport made for itself, which the driver leaves open."""
+    loop = transport._loop  # pylint: disable=protected-access
+    is_shared = transport._loop_threaded  # pylint: disable=protected-access
+    if not is_shared and not loop.is_running():
+        loop.close()
