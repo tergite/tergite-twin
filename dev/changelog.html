@@ -461,17 +461,30 @@
 and this project follows versions of format <code class="docutils literal notranslate"><span class="pre">{year}.{month}.{patch_number}</span></code>.</p>
 <section id="unreleased">
 <h2>[Unreleased]<a class="headerlink" href="#unreleased" title="Link to this heading">#</a></h2>
+</section>
+<section id="id1">
+<span id="2026121---2026-12-16"></span><h2>[2026.12.1] - 2026-12-16<a class="headerlink" href="#id1" title="Link to this heading">#</a></h2>
+<section id="added">
+<h3>Added<a class="headerlink" href="#added" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>Added support for qblox-instruments 1.3 beside 0.14, so that schedules qblox-scheduler 1.0.0b6 compiles play on the twin; it could not be installed with either, nor with bragi-quantum</p></li>
+<li><p>Added the arithmetic and jumps of Qblox’s newer Q1 instruction set, which qblox-scheduler’s hardware agent compiles loops to; the twin refused every program with one</p></li>
+<li><p>Added <code class="docutils literal notranslate"><span class="pre">Transmon.phase_direction</span></code>, with which a transmon’s carrier runs <code class="docutils literal notranslate"><span class="pre">&quot;ahead&quot;</span></code> by a phase shift, as Qblox documents, instead of <code class="docutils literal notranslate"><span class="pre">&quot;behind&quot;</span></code>; bragi-quantum’s Ramsey fringes corrected a frequency the wrong way</p></li>
+<li><p>Added <code class="docutils literal notranslate"><span class="pre">TwinCluster.lab</span></code>, by which a caller tells a twin from a cluster</p></li>
+</ul>
+</section>
 <section id="changed">
 <h3>Changed<a class="headerlink" href="#changed" title="Link to this heading">#</a></h3>
 <ul class="simple">
+<li><p>Changed a loop over shots to play its first three and repeat them for the rest, with the same results; each shot was played on its own, and a thousand shots of randomized benchmarking took 75 times as long</p></li>
 <li><p>Changed the tutorial and the examples to install from PyPI alone; they had users clone the repository for a compiler that <code class="docutils literal notranslate"><span class="pre">pip</span></code> installs, on Apple silicon too</p></li>
 </ul>
 </section>
 </section>
-<section id="id1">
-<span id="2026120---2026-12-15"></span><h2>[2026.12.0] - 2026-12-15<a class="headerlink" href="#id1" title="Link to this heading">#</a></h2>
-<section id="added">
-<h3>Added<a class="headerlink" href="#added" title="Link to this heading">#</a></h3>
+<section id="id2">
+<span id="2026120---2026-12-15"></span><h2>[2026.12.0] - 2026-12-15<a class="headerlink" href="#id2" title="Link to this heading">#</a></h2>
+<section id="id3">
+<span id="added-1"></span><h3>Added<a class="headerlink" href="#id3" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Added <code class="docutils literal notranslate"><span class="pre">TwinCluster</span></code>, qblox-instruments 0.14’s <code class="docutils literal notranslate"><span class="pre">Cluster</span></code> whose modules run the Q1 programs, waveforms and settings the driver uploads and play them on a simulated chip of transmons and resonators, wired as the lab is; a test had no way to run a compiled schedule without hardware</p></li>
 <li><p>Added flux-tunable couplers to the chip and flux lines to the wiring, so that a compiled CZ’s flux pulse plays on the transmons it couples, with the coupler and CZ physics of tergite-chipcal; a CZ had no coupler to play on</p></li>
@@ -521,12 +534,14 @@ and this project follows versions of format <code class="docutils literal notran
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#unreleased">[Unreleased]</a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#unreleased">[Unreleased]</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">[2026.12.1] - 2026-12-16</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#added">Added</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#changed">Changed</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">[2026.12.0] - 2026-12-15</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#added">Added</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">[2026.12.0] - 2026-12-15</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">Added</a></li>
 </ul>
 </li>
 </ul>

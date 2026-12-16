@@ -492,10 +492,31 @@ its coherence is lost. The readout tone passes the feedline’s resonators, whos
 the input after the time of flight. The acquiring sequencer demodulates and integrates it, noise is added, and the result
 goes into its bin.</p>
 </section>
-<section id="the-sign-of-a-phase">
-<h2>The sign of a phase<a class="headerlink" href="#the-sign-of-a-phase" title="Link to this heading">#</a></h2>
-<p>A phase offset of the NCO, from <code class="docutils literal notranslate"><span class="pre">set_ph</span></code>, <code class="docutils literal notranslate"><span class="pre">set_ph_delta</span></code> or <code class="docutils literal notranslate"><span class="pre">nco_phase_offs</span></code>, is one its carrier <em>lags</em> by. Only then does
-quantify-scheduler’s <code class="docutils literal notranslate"><span class="pre">Rz</span></code>, which compiles to such an offset, turn later pulses the right way.</p>
+<section id="the-direction-of-a-phase">
+<h2>The direction of a phase<a class="headerlink" href="#the-direction-of-a-phase" title="Link to this heading">#</a></h2>
+<p>A phase shift, from <code class="docutils literal notranslate"><span class="pre">set_ph</span></code>, <code class="docutils literal notranslate"><span class="pre">set_ph_delta</span></code> or <code class="docutils literal notranslate"><span class="pre">nco_phase_offs</span></code>, moves a transmon’s carrier one way or the other. The
+transmon’s <code class="docutils literal notranslate"><span class="pre">phase_direction</span></code> says which:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">phase_direction</span></code></p></th>
+<th class="head"><p>The carrier</p></th>
+<th class="head"><p>Who relies on it</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;behind&quot;</span></code>, the default</p></td>
+<td><p>lags by the shift</p></td>
+<td><p>quantify-scheduler’s <code class="docutils literal notranslate"><span class="pre">Rz</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;ahead&quot;</span></code></p></td>
+<td><p>runs ahead by the shift</p></td>
+<td><p>Qblox’s documentation, and qblox-scheduler when you sweep a pulse’s phase</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>It is set for each transmon because a lab’s transmons can differ, for instance by which side of their frequency the LO
+sits on.</p>
 <p>The <a class="extlink-source reference external" href="https://github.com/tergite/tergite-twin/blob/main/DESIGN.md">design notes</a> map this to the code.</p>
 </section>
 </section>
@@ -550,7 +571,7 @@ quantify-scheduler’s <code class="docutils literal notranslate"><span class="p
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-a-program-to-a-signal">From a program to a signal</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-a-signal-to-the-chip">From a signal to the chip</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-the-chip-to-a-reading">From the chip to a reading</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-sign-of-a-phase">The sign of a phase</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-direction-of-a-phase">The direction of a phase</a></li>
 </ul>
   </nav></div>
 

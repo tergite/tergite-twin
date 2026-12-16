@@ -11,6 +11,9 @@ You need Python 3.12 or 3.13. Install the twin, and
 pip install tergite-twin "quantify-scheduler~=0.22.2"
 ```
 
+The twin also runs what qblox-scheduler 1.0.0b6 compiles, with qblox-instruments 1.3; see
+[the versions](limits.md#versions). Its devices and some of its operations' arguments differ from those below.
+
 The twin does not install a compiler itself, as it takes whatever reaches a Qblox cluster.
 
 Download the program, {download}`main.py <../examples/rabi/main.py>`, and the compiler's

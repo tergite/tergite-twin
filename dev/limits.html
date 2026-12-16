@@ -529,12 +529,36 @@ the readings differ from the hardware’s without a word, so check the second ta
 </tbody>
 </table>
 </div>
+</section>
+<section id="slow">
+<h2>Slow<a class="headerlink" href="#slow" title="Link to this heading">#</a></h2>
+<p>The twin plays a loop’s first shots and repeats what they did for the rest, so more shots cost little. It plays every
+shot only of a loop whose shots differ by more than when they play and which bins they acquire into, such as one that
+sweeps an amplitude from shot to shot. What takes long is the first play of each pulse, a coupler’s flux pulses above
+all: a sweep of many of them takes longer than their shots.</p>
 <p>The <a class="extlink-source reference external" href="https://github.com/tergite/tergite-twin/blob/main/ROADMAP.md">roadmap</a> says which of these are planned.</p>
 </section>
 <section id="versions">
 <h2>Versions<a class="headerlink" href="#versions" title="Link to this heading">#</a></h2>
-<p>The twin replaces parts of qblox-instruments’ driver that are not public, so it is tied to its version 0.14. It needs
-Python 3.12 or 3.13.</p>
+<p>The twin replaces parts of qblox-instruments’ driver that are not public, so it supports only the versions its tests
+run on:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>qblox-instruments</p></th>
+<th class="head"><p>Compiler</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>0.14</p></td>
+<td><p>quantify-scheduler 0.22</p></td>
+</tr>
+<tr class="row-odd"><td><p>1.3</p></td>
+<td><p>qblox-scheduler 1.0.0b6, as bragi-quantum uses</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>It needs Python 3.12 or 3.13.</p>
 </section>
 </section>
 
@@ -587,6 +611,7 @@ Python 3.12 or 3.13.</p>
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#refused">Refused</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#silently-different">Silently different</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#slow">Slow</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#versions">Versions</a></li>
 </ul>
   </nav></div>
