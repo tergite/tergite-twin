@@ -19,7 +19,7 @@
 #   libs/device_parameters/dtos.py
 """The true parameters of a chip, which its calibration does not see."""
 
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -44,6 +44,11 @@ class Transmon(BaseModel):
     )
     t1: float = Field(gt=0, description="The relaxation time, in seconds.")
     t2: float = Field(gt=0, description="The dephasing time, in seconds.")
+    phase_direction: Literal["ahead", "behind"] = Field(
+        default="behind",
+        description="Where its drive's carrier goes by a positive phase shift: ahead, as "
+        "Qblox documents, or behind, as quantify-scheduler's `Rz` needs.",
+    )
 
     @model_validator(mode="after")
     def check_t2(self) -> Self:

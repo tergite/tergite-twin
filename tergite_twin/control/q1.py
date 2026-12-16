@@ -106,7 +106,10 @@ class Update(NamedTuple):
     gains: tuple[float, float]
     offsets: tuple[float, float]
     nco_frequency: float
+    # what the NCO accumulated, and apart from it what the program set on it, in radians: the
+    # line it drives decides whether its carrier runs ahead or behind by the second
     nco_phase: float
+    nco_offset: float
     markers: int
 
 
@@ -169,17 +172,13 @@ def parse_program(text: str) -> Program:
     return Program(instructions, MappingProxyType(labels))
 
 
-def run_program(
-    program: Program, nco_frequency: float = 0.0, should_phases_advance: bool = False
-) -> Timeline:
+def run_program(program: Program, nco_frequency: float = 0.0) -> Timeline:
     """Runs a program as the sequencer does, from its first instruction to ``stop``.
 
     Args:
         program: The program.
         nco_frequency: The NCO's frequency when the program starts, in Hz, as the
             sequencer's settings set it.
-        should_phases_advance: Whether the NCO runs ahead by a phase the program sets,
-            instead of lagging by it.
 
     Returns:
         What it did in real time.
@@ -187,7 +186,7 @@ def run_program(
     Raises:
         TwinError: The program uses an instruction the twin does not run, or never stops.
     """
-    return _Core(program, nco_frequency, should_phases_advance).run()
+    return _Core(program, nco_frequency).run()
 
 
 def to_signed(value: int) -> int:
@@ -253,9 +252,7 @@ _CALCULATIONS: Mapping[str, Callable[[int, int], int]] = MappingProxyType(
 class _Core:
     """The sequencer's processor and the real-time pipeline it feeds."""
 
-    def __init__(
-        self, program: Program, nco_frequency: float, should_phases_advance: bool
-    ) -> None:
+    def __init__(self, program: Program, nco_frequency: float) -> None:
         self._program = program
         self._registers = [0] * REGISTER_COUNT
         # the last calculation, whose flags few instructions read: its opcode, what it took
@@ -270,7 +267,6 @@ class _Core:
         # the NCO's phase in radians at _phase_time: its accumulator, and the offsets set on it
         self._accumulated_phase = 0.0
         self._relative_phase = 0.0
-        self._phase_sign = 1 if should_phases_advance else -1
         self._phase_time = 0
         self._updates: list[Update] = []
         self._plays: list[Play] = []
@@ -474,8 +470,8 @@ class _Core:
                 gains=self._gains,
                 offsets=self._offsets,
                 nco_frequency=self._nco_frequency,
-                nco_phase=self._accumulated_phase
-                + self._phase_sign * self._relative_phase,
+                nco_phase=self._accumulated_phase,
+                nco_offset=self._relative_phase,
                 markers=self._markers,
             )
         )

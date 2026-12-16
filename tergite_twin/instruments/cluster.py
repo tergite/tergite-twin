@@ -42,8 +42,6 @@ class TwinCluster(Cluster):
         name: str,
         lab: Lab,
         modules: Mapping[int, ClusterType],
-        *,
-        should_phases_advance: bool = False,
     ) -> None:
         """Makes the cluster.
 
@@ -51,9 +49,6 @@ class TwinCluster(Cluster):
             name: The instrument's name, unique among qcodes instruments.
             lab: The chip and its wiring that the modules drive.
             modules: Each module's type, by slot.
-            should_phases_advance: Whether a sequencer's NCO runs ahead by a phase set on
-                it, as Qblox documents and qblox-scheduler's swept pulse phases need. By
-                default it lags by the phase, as quantify-scheduler's `Rz` needs.
 
         Raises:
             TwinError: A module is not one the twin can play.
@@ -74,9 +69,7 @@ class TwinCluster(Cluster):
             if has_connections:
                 self._destroy_mod_handles(slot)
             replaced = twins[str(slot)]
-            twins[str(slot)] = TwinModuleTransport(
-                module_type, slot, self._run_pending, should_phases_advance
-            )
+            twins[str(slot)] = TwinModuleTransport(module_type, slot, self._run_pending)
             if has_connections:
                 self._create_mod_handles(slot)
                 _close_event_loop(replaced)

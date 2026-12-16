@@ -29,6 +29,7 @@ chip = ChipConfig(**tomllib.loads(Path("chip.toml").read_text()))
 | `dispersive_shift` | how far the dip moves from \|0⟩ to \|1⟩, often written 2χ |
 | `bare_frequency`, `critical_amplitude` | where the dip goes at a strong readout, and the amplitude that takes it half way |
 | `t2` | at most twice `t1` |
+| `phase_direction` | `"ahead"` or `"behind"`: where the carrier goes by a positive phase shift ([why](../how-it-works.md#the-direction-of-a-phase)) |
 
 To vary one value, such as in a parametrised test, copy the model:
 

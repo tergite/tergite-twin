@@ -113,11 +113,11 @@ def test_resonator_spectroscopy_finds_the_dip_of_the_ground_state():
 
 
 @pytest.mark.parametrize(
-    "should_phases_advance, expected",
-    [(False, [0.5, 1.0, 0.0]), (True, [0.5, 0.0, 1.0])],
+    "phase_direction, expected",
+    [("behind", [0.5, 1.0, 0.0]), ("ahead", [0.5, 0.0, 1.0])],
 )
 def test_a_clock_phase_shift_turns_later_pulses_against_their_own_phase_or_with_it(
-    should_phases_advance, expected
+    phase_direction, expected
 ):
     """X90, Rz(90), then a quarter turn of phase 90: as gates, they turn |0> to |1>"""
     schedule = Schedule("virtual_z", repetitions=300)
@@ -139,9 +139,7 @@ def test_a_clock_phase_shift_turns_later_pulses_against_their_own_phase_or_with_
         schedule.add(ShiftClockPhase(phase_shift=-90.0, clock="q0.01"))
         schedule.add(Measure("q0", acq_index=index))
 
-    readings = run_schedule(
-        get_cluster(should_phases_advance=should_phases_advance), get_device(), schedule
-    )
+    readings = run_schedule(get_cluster(phase_direction), get_device(), schedule)
 
     excitations = get_excitations(readings)
     assert excitations[1:] == pytest.approx(expected, abs=0.15)

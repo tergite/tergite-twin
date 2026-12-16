@@ -50,7 +50,6 @@ class TwinModuleTransport(ModuleDummyTransport):
         module_type: ClusterType,
         slot: int,
         run_pending: Callable[[], None],
-        should_phases_advance: bool = False,
     ) -> None:
         """Makes the module.
 
@@ -58,13 +57,10 @@ class TwinModuleTransport(ModuleDummyTransport):
             module_type: The module's type.
             slot: Its slot in the cluster.
             run_pending: Runs every module's started sequencers on the lab, if any are.
-            should_phases_advance: Whether its NCOs run ahead by a phase set on them,
-                instead of lagging by it.
         """
         super().__init__(module_type)
         self.slot = slot
         self._run_pending = run_pending
-        self._should_phases_advance = should_phases_advance
         self._programs: dict[int, str] = {}
         self._armed: set[int] = set()
         self._started: set[int] = set()
@@ -163,7 +159,6 @@ class TwinModuleTransport(ModuleDummyTransport):
         awg = config.get("awg", [{}])[0]
         acq = config.get("acq", [{}])[0]
         nco = awg.get("nco", {})
-        nco_phase = math.radians(float(nco.get("po", 0.0)))
         return SequencerSetup(
             index=index,
             program=parse_program(self._programs[index]),
@@ -174,8 +169,7 @@ class TwinModuleTransport(ModuleDummyTransport):
                 for metadata in self._acq_metadata.get(key, {}).values()
             },
             nco_frequency=float(nco.get("freq_hz", 0.0)),
-            nco_phase=nco_phase if self._should_phases_advance else -nco_phase,
-            should_phases_advance=self._should_phases_advance,
+            nco_offset=math.radians(float(nco.get("po", 0.0))),
             is_modulated=bool(awg.get("mixer", {}).get("en", False)),
             is_demodulated=bool(acq.get("demod", {}).get("en", False)),
             gains=tuple(awg.get("gain_path", (1.0, 1.0))),

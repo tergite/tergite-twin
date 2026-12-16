@@ -43,13 +43,22 @@ class Segment(NamedTuple):
 class SequencerOutput:
     """A sequencer's output over its run."""
 
-    def __init__(self, sequencer: SequencerSetup, timeline: Timeline) -> None:
+    def __init__(
+        self,
+        sequencer: SequencerSetup,
+        timeline: Timeline,
+        is_phase_ahead: bool = False,
+    ) -> None:
         """Reads the sequencer's timeline.
 
         Args:
             sequencer: The sequencer, its waveforms and settings.
             timeline: What its program did in real time.
+            is_phase_ahead: Whether its carrier runs ahead by a phase set on its NCO, instead
+                of behind.
         """
+        sign = 1 if is_phase_ahead else -1
+        self._initial_phase = sign * sequencer.nco_offset
         self.sequencer = sequencer
         self.timeline = timeline
         self._update_times = np.array(
@@ -78,7 +87,8 @@ class SequencerOutput:
         self._offset_ids = _get_row_ids(self._offsets)
         self._waveform_ids = _get_row_ids(self._play_waveforms)
         self._ncos = [(sequencer.nco_frequency, 0.0, 0)] + [
-            (u.nco_frequency, u.nco_phase, u.time) for u in timeline.updates
+            (u.nco_frequency, u.nco_phase + sign * u.nco_offset, u.time)
+            for u in timeline.updates
         ]
 
     def get_active_intervals(self) -> list[tuple[int, int]]:
@@ -146,7 +156,7 @@ class SequencerOutput:
         """
         frequency, phase, since = self._ncos[bisect_right(self._update_list, time)]
         elapsed = 2 * math.pi * frequency * (time - since) * 1e-9
-        return frequency, self.sequencer.nco_phase + phase + elapsed
+        return frequency, self._initial_phase + phase + elapsed
 
     def get_baseband(self, start: int, stop: int) -> np.ndarray:
         """Gets path 0 plus i path 1, before the NCO, over a stretch.

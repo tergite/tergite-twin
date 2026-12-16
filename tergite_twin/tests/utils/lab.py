@@ -31,8 +31,8 @@ SHOT_PERIOD = 300_000
 INTEGRATION = 1000
 
 
-def get_chip() -> ChipConfig:
-    """Gets a chip of one transmon, q0, and its resonator."""
+def get_chip(phase_direction: str = "behind") -> ChipConfig:
+    """Gets a chip of one transmon, q0, of the phase direction, and its resonator."""
     return ChipConfig(
         transmons={
             "q0": Transmon(
@@ -41,6 +41,7 @@ def get_chip() -> ChipConfig:
                 rabi_frequency=RABI_FREQUENCY,
                 t1=50e-6,
                 t2=40e-6,
+                phase_direction=phase_direction,
             )
         },
         resonators={

@@ -43,12 +43,14 @@ at that level, reaches the input after the feedline's time of flight, and is dem
 sequencer's NCO and summed into its bin.
 
 A phase offset set on an NCO, by `set_ph`, `set_ph_delta` or its sequencer's `nco_phase_offs`, is one its carrier
-lags by. quantify compiles a virtual Z, `Rz(theta)`, to an offset of theta and gives a pulse's phase phi as
+lags by, unless the transmon it drives has `phase_direction = "ahead"`. quantify compiles a virtual Z, `Rz(theta)`, to an offset of theta and gives a pulse's phase phi as
 `exp(i phi)` on its envelope; were the two to add, a transmon would turn the later pulse about `-(phi + theta)`, and
 the virtual Z the wrong way. With this sign, the local phases of a CZ are undone as tergite-autocalibration undoes
 them on hardware. Qblox documents the opposite, `exp(i (omega t + phi))`, and qblox-scheduler plays a swept pulse
-phase as an offset of the same sign; `TwinCluster(should_phases_advance=True)` adds the offset instead, until it is
-measured on a cluster which of the two it does.
+phase as an offset of the same sign. The direction is the transmon's, not the cluster's, because the lab's transmons
+differ in it: tergite-backend found on hardware that those whose LO sits below their frequency turn the other way. The
+interpreter therefore keeps the offset apart from the phase the NCO accumulates, and the lab adds or subtracts it by
+the line the sequencer drives.
 
 A coupler whose flux line plays in a run joins its transmons into one cell, and the cell's levels are drawn
 together. A parked coupler, whose line does not play, is left out of the cells as a mode: it shifts its

@@ -20,7 +20,7 @@ import numpy as np
 from tergite_twin.chip.cell import Cell, get_parked_energies, get_static_energies
 from tergite_twin.chip.config import ChipConfig, Coupler, Transmon
 from tergite_twin.control import Acquisition, run_program
-from tergite_twin.control.setup import ModuleSetup
+from tergite_twin.control.setup import ModuleSetup, SequencerSetup
 from tergite_twin.exc import TwinError
 from tergite_twin.lab.drive import (
     Pulse,
@@ -109,11 +109,8 @@ class Lab:
         outputs = {
             (module.slot, sequencer.index): SequencerOutput(
                 sequencer,
-                run_program(
-                    sequencer.program,
-                    sequencer.nco_frequency,
-                    sequencer.should_phases_advance,
-                ),
+                run_program(sequencer.program, sequencer.nco_frequency),
+                self._is_phase_ahead(module.slot, sequencer),
             )
             for module in modules
             for sequencer in module.sequencers
@@ -124,6 +121,15 @@ class Lab:
             self._read_feedline(feedline, modules, outputs, levels, bins)
         _count_unwired_acquisitions(outputs, bins)
         return bins
+
+    def _is_phase_ahead(self, slot: int, sequencer: SequencerSetup) -> bool:
+        """Whether the sequencer drives a transmon whose carrier runs ahead by a set phase."""
+        return any(
+            port.slot == slot
+            and port.index in sequencer.outputs
+            and self.chip.transmons[name].phase_direction == "ahead"
+            for name, port in self.wiring.drives.items()
+        )
 
     def _read_feedline(
         self,
