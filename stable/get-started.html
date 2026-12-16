@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=221dbd49"></script>
+    <script src="_static/documentation_options.js?v=86653950"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -47,7 +47,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://tergite.github.io/tergite-twin/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -60,7 +60,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.0" />
+  <meta name="docsearch:version" content="2026.12.1" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -460,23 +460,17 @@
 <p>In this tutorial you install tergite-twin, play a Rabi oscillation on a chip of one transmon, and find its pi pulse.</p>
 <section id="install">
 <h2>Install<a class="headerlink" href="#install" title="Link to this heading">#</a></h2>
-<p>tergite-twin needs Python 3.12 or 3.13:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>tergite-twin
+<p>You need Python 3.12 or 3.13. Install the twin, and
+<a class="reference external" href="https://quantify-os.org/docs/quantify-scheduler/">quantify-scheduler</a> to compile the schedule:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>tergite-twin<span class="w"> </span><span class="s2">"quantify-scheduler~=0.22.2"</span>
 </pre></div>
 </div>
-<p>The twin takes whatever reaches a Qblox cluster, so it installs no compiler. This tutorial uses
-<a class="reference external" href="https://quantify-os.org/docs/quantify-scheduler/">quantify-scheduler</a>. Get both, with the code below, from a clone and
-<a class="reference external" href="https://docs.astral.sh/uv/">uv</a>:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/tergite/tergite-twin.git
-<span class="nb">cd</span><span class="w"> </span>tergite-twin
-uv<span class="w"> </span>sync<span class="w"> </span>--group<span class="w"> </span><span class="nb">test</span>
-</pre></div>
-</div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>On Apple silicon, <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">quantify-scheduler</span></code> fails, as it needs a PyQt5 that has no wheel there. The clone’s
-<code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> overrides that version for uv.</p>
-</div>
+<p>The twin also runs what qblox-scheduler 1.0.0b6 compiles, with qblox-instruments 1.3; see
+<a class="reference internal" href="limits.html#versions"><span class="std std-ref">the versions</span></a>. Its devices and some of its operations’ arguments differ from those below.</p>
+<p>The twin does not install a compiler itself, as it takes whatever reaches a Qblox cluster.</p>
+<p>Download the program, <a class="reference download internal" download="" href="_downloads/8abf228cc85a80e693e1ad89c0ef053f/main.py"><code class="xref download docutils literal notranslate"><span class="pre">main.py</span></code></a>, and the compiler’s
+<a class="reference download internal" download="" href="_downloads/9136ebf57ba0aba4da14b2082e63e3f2/hardware_config.json"><code class="xref download docutils literal notranslate"><span class="pre">hardware_config.json</span></code></a> into one folder. The next sections go through
+the program.</p>
 </section>
 <section id="describe-the-chip">
 <h2>Describe the chip<a class="headerlink" href="#describe-the-chip" title="Link to this heading">#</a></h2>
@@ -569,8 +563,8 @@ of amplitude 1:</p>
     <span class="k">return</span> <span class="n">component</span><span class="o">.</span><span class="n">retrieve_acquisition</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>
 </pre></div>
 </div>
-<p>Run the <a class="extlink-source reference external" href="https://github.com/tergite/tergite-twin/blob/v2026.12.0/examples/rabi/main.py">whole program</a>:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>examples/rabi/main.py
+<p>Run the program from its folder:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>main.py
 </pre></div>
 </div>
 <p>It draws the oscillation and ends with the pi pulse. A 20 ns pulse at 40 MHz should need an amplitude of 0.625:</p>

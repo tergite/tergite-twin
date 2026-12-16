@@ -1,0 +1,51 @@
+# Use couplers
+
+A `Coupler` is a flux-tunable transmon between two others. A current through its bias parks it, and a pulse on its flux
+line plays a two-qubit gate. The code here is from the
+{source}`coupled_pair example <examples/coupled_pair>`.
+
+## Bias a coupler
+
+The bias current comes from outside the cluster, such as an SPI rack, so set it on the lab:
+
+```python
+lab.set_current("c", 0.5e-3)  # in amperes
+```
+
+The coupler's flux is `flux_offset + flux_per_current × current`. Moving it shifts the frequencies of its transmons,
+most of all near a crossing:
+
+```text
+ 0.50 mA: q0 moves by   -2.3 MHz
+ 0.75 mA: q0 moves by   -7.5 MHz
+ 1.00 mA: q0 moves by   23.5 MHz
+ 1.25 mA: q0 moves by    7.4 MHz
+```
+
+## Play a CZ
+
+Give the coupler a flux line in the wiring. An RF module cannot play the few hundred MHz a CZ needs, so the line has a
+mixer that brings the output down by `mixer_frequency`:
+
+```toml
+[fluxes.c]
+port = { slot = 3, index = 0 }
+mixer_frequency = 4.4e9
+```
+
+The clock of the pulse is then the mixer's frequency less the CZ's:
+
+```python
+schedule.add_resource(ClockResource("c.cz", MIXER_FREQUENCY - CZ_FREQUENCY))
+```
+
+Half the output's amplitude reaches the chip, as the mixer splits it between two sidebands.
+
+## Leave the static ZZ out
+
+A parked coupler still gives two driven transmons a static ZZ. Without it they are simulated apart, which is faster and
+makes single-qubit tests simpler:
+
+```python
+lab = Lab(chip, wiring, should_simulate_static_zz=False)
+```
