@@ -35,9 +35,17 @@ its coherence is lost. The readout tone passes the feedline's resonators, whose 
 the input after the time of flight. The acquiring sequencer demodulates and integrates it, noise is added, and the result
 goes into its bin.
 
-## The sign of a phase
+## The direction of a phase
 
-A phase offset of the NCO, from `set_ph`, `set_ph_delta` or `nco_phase_offs`, is one its carrier *lags* by. Only then does
-quantify-scheduler's `Rz`, which compiles to such an offset, turn later pulses the right way.
+A phase shift, from `set_ph`, `set_ph_delta` or `nco_phase_offs`, moves a transmon's carrier one way or the other. The
+transmon's `phase_direction` says which:
+
+| `phase_direction` | The carrier | Who relies on it |
+| --- | --- | --- |
+| `"behind"`, the default | lags by the shift | quantify-scheduler's `Rz` |
+| `"ahead"` | runs ahead by the shift | Qblox's documentation, and qblox-scheduler when you sweep a pulse's phase |
+
+It is set for each transmon because a lab's transmons can differ, for instance by which side of their frequency the LO
+sits on.
 
 The {source}`design notes <DESIGN.md>` map this to the code.

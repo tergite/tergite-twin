@@ -12,17 +12,19 @@
 """Q1, the language of a Qblox sequencer: parsing a program, and running it as the sequencer does.
 
 A run yields what the sequencer's real-time pipeline does and when: the parameters each
-upd_param, play or acquire latches, the waveforms it plays and the acquisitions it makes. The
-numbers follow the Q1 instruction set of the Qblox documentation (ISA v2).
+upd_param, play or acquire latches, the waveforms it plays and the acquisitions it makes. A run
+of a loop over shots that only move on in time, phase and bin can skip to the last after the
+first few, as those between follow from them. The numbers follow the Q1 instruction set of the Qblox documentation (ISA v2).
 """
 
 import math
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import NamedTuple
 
+from tergite_twin.control.timeline import Acquisition, Play, Repeat, Timeline, Update
 from tergite_twin.exc import TwinError
 
 REGISTER_COUNT = 64
@@ -33,10 +35,35 @@ NCO_PHASE_STEPS_PER_TURN = 1e9
 NCO_FREQUENCY_STEPS_PER_HZ = 4.0
 # a run longer than this is taken for a program that never stops
 MAX_EXECUTED_INSTRUCTIONS = 50_000_000
+# the passes of a loop that tell whether the others repeat them: the first may start from another
+# state than the others, and two more tell how far each moves on the phases and bins of the last
+TELLING_PASSES = 3
 
 REGISTER = "register"
 IMMEDIATE = "immediate"
 LABEL = "label"
+
+# what each jump on the flags of the last calculation tells of the numbers it compared
+_FLAG_JUMPS: Mapping[str, Callable[["Flags"], bool]] = MappingProxyType(
+    {
+        "jz": lambda flags: flags.is_zero,
+        "jnz": lambda flags: not flags.is_zero,
+        "jo": lambda flags: flags.is_overflow,
+        "jno": lambda flags: not flags.is_overflow,
+        "js": lambda flags: flags.is_negative,
+        "jns": lambda flags: not flags.is_negative,
+        "jg": lambda flags: (
+            not flags.is_zero and flags.is_negative == flags.is_overflow
+        ),
+        "jge": lambda flags: flags.is_negative == flags.is_overflow,
+        "jl": lambda flags: flags.is_negative != flags.is_overflow,
+        "jle": lambda flags: flags.is_zero or flags.is_negative != flags.is_overflow,
+        "ja": lambda flags: not flags.is_zero and not flags.is_carry,
+        "jae": lambda flags: not flags.is_carry,
+        "jb": lambda flags: flags.is_carry,
+        "jbe": lambda flags: flags.is_zero or flags.is_carry,
+    }
+)
 
 _LINE = re.compile(r"^\s*(?:(?P<label>[A-Za-z_]\w*):)?\s*(?P<body>[^#]*)")
 _REGISTER = re.compile(r"^R(\d+)$")
@@ -68,41 +95,13 @@ class Program:
     labels: Mapping[str, int] = field(default_factory=lambda: MappingProxyType({}))
 
 
-class Update(NamedTuple):
-    """The parameters the real-time pipeline plays with from ``time`` on, in ns."""
+class Flags(NamedTuple):
+    """What a calculation tells the jumps that follow it."""
 
-    time: int
-    gains: tuple[float, float]
-    offsets: tuple[float, float]
-    nco_frequency: float
-    nco_phase: float
-    markers: int
-
-
-class Play(NamedTuple):
-    """A waveform pair the sequencer starts playing at ``time``, in ns: their indices, path 0 then 1."""
-
-    time: int
-    waveforms: tuple[int, int]
-
-
-class Acquisition(NamedTuple):
-    """An acquisition the sequencer starts at ``time``, in ns, into a bin; ``weights`` if weighed."""
-
-    time: int
-    acquisition: int
-    bin: int
-    weights: tuple[int, int] | None
-
-
-@dataclass(frozen=True)
-class Timeline:
-    """What a run of a program did in real time, each list in time order, and when it stopped."""
-
-    updates: tuple[Update, ...]
-    plays: tuple[Play, ...]
-    acquisitions: tuple[Acquisition, ...]
-    duration: int
+    is_zero: bool = False
+    is_negative: bool = False
+    is_carry: bool = False
+    is_overflow: bool = False
 
 
 def parse_program(text: str) -> Program:
@@ -138,13 +137,17 @@ def parse_program(text: str) -> Program:
     return Program(instructions, MappingProxyType(labels))
 
 
-def run_program(program: Program, nco_frequency: float = 0.0) -> Timeline:
+def run_program(
+    program: Program, nco_frequency: float = 0.0, should_fold: bool = False
+) -> Timeline:
     """Runs a program as the sequencer does, from its first instruction to ``stop``.
 
     Args:
         program: The program.
         nco_frequency: The NCO's frequency when the program starts, in Hz, as the
             sequencer's settings set it.
+        should_fold: Whether to leave the shots that repeat the one before them out of the
+            timeline, as its repeats.
 
     Returns:
         What it did in real time.
@@ -152,7 +155,8 @@ def run_program(program: Program, nco_frequency: float = 0.0) -> Timeline:
     Raises:
         TwinError: The program uses an instruction the twin does not run, or never stops.
     """
-    return _Core(program, nco_frequency).run()
+    loops = _find_loops(program) if should_fold else {}
+    return _Core(program, nco_frequency, loops).run()
 
 
 def to_signed(value: int) -> int:
@@ -189,21 +193,80 @@ def _parse_operand(text: str, labels: Mapping[str, int], line: int) -> Operand:
         ) from None
 
 
+def _get_low_product(a: int, b: int) -> int:
+    return (a * b) & REGISTER_MASK
+
+
+# each takes its registers' values unsigned; only their low 32 bits are kept
+_CALCULATIONS: Mapping[str, Callable[[int, int], int]] = MappingProxyType(
+    {
+        "add": lambda a, b: a + b,
+        "sub": lambda a, b: a - b,
+        "and": lambda a, b: a & b,
+        "or": lambda a, b: a | b,
+        "xor": lambda a, b: a ^ b,
+        "asl": lambda a, b: a << b,
+        "lsl": lambda a, b: a << b,
+        "asr": lambda a, b: to_signed(a) >> b,
+        "lsr": lambda a, b: a >> b,
+        "mulu16": lambda a, b: (a & 0xFFFF) * (b & 0xFFFF),
+        "muls16": lambda a, b: _to_signed_16(a) * _to_signed_16(b),
+        "mulu32l": _get_low_product,
+        "muls32l": _get_low_product,
+        "mulu32h": lambda a, b: (a * b) >> 32,
+        "muls32h": lambda a, b: (to_signed(a) * to_signed(b)) >> 32,
+    }
+)
+
+
+class _Loop(NamedTuple):
+    """A loop whose passes may be told to repeat."""
+
+    # the register it counts its passes down in
+    counter: int
+    # the registers that no pass does anything with but count on and acquire into their bin
+    counted: frozenset[int]
+    # the loops it is in, by the index of their loop instruction, each with its counter
+    outer: Mapping[int, int]
+
+
+class _Pass(NamedTuple):
+    """How the sequencer is at the end of a pass of a loop."""
+
+    time: int
+    event_count: int
+    # the registers it only counts on, and the NCO's phases: what may move on by a step a pass
+    counts: tuple[int, ...]
+    phases: tuple[float, float]
+    # all else that decides what the next pass does
+    state: tuple
+
+
 class _Core:
     """The sequencer's processor and the real-time pipeline it feeds."""
 
-    def __init__(self, program: Program, nco_frequency: float) -> None:
+    def __init__(
+        self,
+        program: Program,
+        nco_frequency: float,
+        loops: Mapping[int, _Loop] = MappingProxyType({}),
+    ) -> None:
         self._program = program
+        self._loops = loops
+        # the first passes of each loop it is in, by the index of its loop instruction
+        self._passes: dict[int, list[_Pass]] = {}
+        self._repeats: list[Repeat] = []
         self._registers = [0] * REGISTER_COUNT
+        # the last calculation, whose flags few instructions read: its opcode, what it took
+        # and what it gave before the register cut it to 32 bits
+        self._calculation = ("", 0, 0, 1)
         self._time = 0
         self._pending: list[tuple[str, tuple[float, ...]]] = []
         self._gains = (1.0, 1.0)
         self._offsets = (0.0, 0.0)
         self._markers = 0
         self._nco_frequency = nco_frequency
-        # the NCO's phase in radians at _phase_time: its accumulator, and the offsets set on it,
-        # which it lags by, so that quantify's clock phase shift turns later pulses as its
-        # virtual Z needs them turned
+        # the NCO's phase in radians at _phase_time: its accumulator, and the offsets set on it
         self._accumulated_phase = 0.0
         self._relative_phase = 0.0
         self._phase_time = 0
@@ -215,14 +278,11 @@ class _Core:
             "illegal": self._reject,
             "move": self._move,
             "not": self._invert,
-            "add": self._compute,
-            "sub": self._compute,
-            "and": self._compute,
-            "or": self._compute,
-            "xor": self._compute,
-            "asl": self._compute,
-            "asr": self._compute,
+            **dict.fromkeys(_CALCULATIONS, self._compute),
+            "cmp": self._compare,
+            "test": self._compare,
             "jmp": self._jump,
+            **dict.fromkeys(_FLAG_JUMPS, self._jump_on_flags),
             "jge": self._jump_if,
             "jlt": self._jump_if,
             "loop": self._loop,
@@ -267,6 +327,7 @@ class _Core:
                     tuple(self._plays),
                     tuple(self._acquisitions),
                     self._time,
+                    tuple(self._repeats),
                 )
             handler = self._handlers.get(instruction.opcode)
             if handler is None:
@@ -274,9 +335,77 @@ class _Core:
                     f"line {instruction.line}: the twin does not run {instruction.opcode}"
                 )
             jump = handler(instruction)
+            if counter in self._loops:
+                if jump is None:
+                    self._passes.pop(counter, None)
+                else:
+                    self._skip_repeats(counter)
             counter = counter + 1 if jump is None else jump
         raise TwinError(
             f"the Q1 program ran {MAX_EXECUTED_INSTRUCTIONS} instructions without a stop"
+        )
+
+    def _skip_repeats(self, index: int) -> None:
+        """Skips to a loop's last pass, at the end of one, once its passes are told to repeat."""
+        passes = self._passes.setdefault(index, [])
+        if len(passes) >= TELLING_PASSES:
+            return
+        loop = self._loops[index]
+        passes.append(self._get_pass(loop))
+        if len(passes) < TELLING_PASSES:
+            return
+        first, before, last = passes
+        count = self._registers[loop.counter] - 1
+        if count < 1 or not first.state == before.state == last.state:
+            return
+        period = last.time - before.time
+        if last.event_count > before.event_count:
+            # an offset held from pass to pass would sound through those left out
+            if any(self._offsets) or not self._is_last_pass(loop.outer):
+                return
+            self._repeats.append(Repeat(before.time, period, count))
+        self._registers[loop.counter] = 1
+        for register, earlier, value in zip(
+            sorted(loop.counted), before.counts, last.counts, strict=True
+        ):
+            self._registers[register] = (
+                value + count * (value - earlier)
+            ) & REGISTER_MASK
+        self._time += count * period
+        self._phase_time = self._time
+        self._accumulated_phase, self._relative_phase = (
+            phase + count * math.remainder(phase - earlier, 2 * math.pi)
+            for earlier, phase in zip(before.phases, last.phases, strict=True)
+        )
+
+    def _get_pass(self, loop: _Loop) -> _Pass:
+        registers = tuple(
+            value
+            for register, value in enumerate(self._registers)
+            if register != loop.counter and register not in loop.counted
+        )
+        return _Pass(
+            self._time,
+            len(self._updates) + len(self._plays) + len(self._acquisitions),
+            tuple(self._registers[register] for register in sorted(loop.counted)),
+            (self._get_accumulated_phase(), self._relative_phase),
+            (
+                registers,
+                self._gains,
+                self._offsets,
+                self._markers,
+                self._nco_frequency,
+                tuple(self._pending),
+            ),
+        )
+
+    def _is_last_pass(self, outer: Mapping[int, int]) -> bool:
+        """Whether no loop around one may yet repeat it, each in its last pass or told not to."""
+        return all(
+            self._registers[counter] == 1
+            or index not in self._loops
+            or len(self._passes.get(index, ())) >= TELLING_PASSES
+            for index, counter in outer.items()
         )
 
     def _read(self, operand: Operand) -> int:
@@ -301,32 +430,40 @@ class _Core:
 
     def _invert(self, instruction: Instruction) -> None:
         source, destination = instruction.operands
-        self._write(destination, ~self._read(source))
+        value = self._read(source)
+        self._calculation = ("not", value, 0, ~value)
+        self._write(destination, ~value)
 
     def _compute(self, instruction: Instruction) -> None:
-        first, second, destination = instruction.operands
-        a, b = self._read(first), self._read(second)
-        if instruction.opcode == "add":
-            result = a + b
-        elif instruction.opcode == "sub":
-            result = a - b
-        elif instruction.opcode == "and":
-            result = a & b
-        elif instruction.opcode == "or":
-            result = a | b
-        elif instruction.opcode == "xor":
-            result = a ^ b
-        elif instruction.opcode == "asl":
-            result = a << b
-        else:
-            result = to_signed(a) >> b
-        self._write(destination, result)
+        a, b = self._read_pair(instruction)
+        result = _CALCULATIONS[instruction.opcode](a, b)
+        self._calculation = (instruction.opcode, a, b, result)
+        self._write(instruction.operands[2], result)
+
+    def _compare(self, instruction: Instruction) -> None:
+        a, b = self._read_pair(instruction)
+        opcode = "sub" if instruction.opcode == "cmp" else "and"
+        self._calculation = (opcode, a, b, _CALCULATIONS[opcode](a, b))
+
+    def _read_pair(self, instruction: Instruction) -> tuple[int, int]:
+        """Reads the two numbers of a calculation; an immediate is the second wherever it stands."""
+        first, second = instruction.operands[:2]
+        if first.kind != REGISTER and second.kind == REGISTER:
+            first, second = second, first
+        return self._read(first), self._read(second)
 
     def _jump(self, instruction: Instruction) -> int:
         return self._read(instruction.operands[0])
 
+    def _jump_on_flags(self, instruction: Instruction) -> int | None:
+        is_taken = _FLAG_JUMPS[instruction.opcode](_get_flags(*self._calculation))
+        return self._read(instruction.operands[0]) if is_taken else None
+
     def _jump_if(self, instruction: Instruction) -> int | None:
+        if len(instruction.operands) == 1:
+            return self._jump_on_flags(instruction)
         value, threshold, target = (self._read(o) for o in instruction.operands)
+        self._calculation = ("sub", value, threshold, value - threshold)
         is_taken = (
             value >= threshold if instruction.opcode == "jge" else value < threshold
         )
@@ -334,7 +471,9 @@ class _Core:
 
     def _loop(self, instruction: Instruction) -> int | None:
         counter, target = instruction.operands
-        remaining = (self._read(counter) - 1) & REGISTER_MASK
+        count = self._read(counter)
+        remaining = (count - 1) & REGISTER_MASK
+        self._calculation = ("sub", count, 1, count - 1)
         self._write(counter, remaining)
         return self._read(target) if remaining else None
 
@@ -402,7 +541,8 @@ class _Core:
                 gains=self._gains,
                 offsets=self._offsets,
                 nco_frequency=self._nco_frequency,
-                nco_phase=self._accumulated_phase - self._relative_phase,
+                nco_phase=self._accumulated_phase,
+                nco_offset=self._relative_phase,
                 markers=self._markers,
             )
         )
@@ -429,11 +569,96 @@ class _Core:
             self._offsets = (_to_full_scale(values[0]), _to_full_scale(values[1]))
 
 
+def _find_loops(program: Program) -> dict[int, _Loop]:
+    """Finds the loops whose passes may be told to repeat, by the index of their loop instruction."""
+    instructions = program.instructions
+    spans = {
+        index: instruction.operands[1].value
+        for index, instruction in enumerate(instructions)
+        if instruction.opcode == "loop" and instruction.operands[1].kind == LABEL
+    }
+    loops = {}
+    for index, start in spans.items():
+        counter = instructions[index].operands[0].value
+        counted = _get_counted(instructions, start, index)
+        if counted is not None:
+            outer = {
+                other: instructions[other].operands[0].value
+                for other, other_start in spans.items()
+                if other_start <= start and index < other
+            }
+            loops[index] = _Loop(counter, counted, outer)
+    return loops
+
+
+def _get_counted(
+    instructions: Sequence[Instruction], start: int, index: int
+) -> frozenset[int] | None:
+    """Gets the registers a loop's body only counts on, or None if its passes cannot be told to
+    repeat from what they leave."""
+    body = instructions[start:index]
+    is_plain = all(
+        # a jump on flags may read what the pass before calculated
+        not (i.opcode in _FLAG_JUMPS and len(i.operands) == 1)
+        and not (
+            i.opcode in ("jmp", "loop", "jge", "jlt") and i.operands[-1].kind != LABEL
+        )
+        and all(start <= o.value <= index for o in i.operands if o.kind == LABEL)
+        for i in body
+    )
+    uses = [_get_uses(instruction) for instruction in body]
+    used = {register for others, _ in uses for register in others}
+    counted = {register for _, counters in uses for register in counters}
+    if not is_plain or instructions[index].operands[0].value in used | counted:
+        return None
+    return frozenset(counted - used)
+
+
+def _get_uses(instruction: Instruction) -> tuple[set[int], set[int]]:
+    """Gets the registers an instruction uses, apart those it only counts on or acquires into."""
+    operands = instruction.operands
+    counters: set[int] = set()
+    is_count = instruction.opcode in ("add", "sub")
+    if is_count and operands[0] == operands[2] != operands[1]:
+        if operands[1].kind == IMMEDIATE:
+            counters = {operands[0].value}
+    elif instruction.opcode.startswith("acquire") and operands[1].kind == REGISTER:
+        counters = {operands[1].value}
+        operands = (operands[0], *operands[2:])
+    registers = {o.value for o in operands if o.kind == REGISTER}
+    if is_count:
+        registers -= counters
+    return registers, counters
+
+
+def _get_flags(opcode: str, a: int, b: int, result: int) -> Flags:
+    """Gets the flags a calculation leaves, from what it took and gave."""
+    is_negative = bool(result & 2**31)
+    is_carry = is_overflow = False
+    if opcode == "add":
+        is_carry = a + b > REGISTER_MASK
+        is_overflow = to_signed(a) + to_signed(b) != to_signed(result & REGISTER_MASK)
+    elif opcode == "sub":
+        is_carry = a < b
+        is_overflow = to_signed(a) - to_signed(b) != to_signed(result & REGISTER_MASK)
+    elif opcode in ("asl", "lsl"):
+        is_carry = bool(result & 2**32)
+        is_overflow = b > 0 and is_carry != is_negative
+    elif opcode in ("asr", "lsr") and b > 0:
+        shifted = to_signed(a) if opcode == "asr" else a
+        is_carry = bool((shifted >> (b - 1)) & 1)
+    return Flags(not result & REGISTER_MASK, is_negative, is_carry, is_overflow)
+
+
 def _to_radians(steps: float) -> float:
     return 2 * math.pi * steps / NCO_PHASE_STEPS_PER_TURN
 
 
 def _to_full_scale(value: float) -> float:
     """A gain or offset, as the low 16 bits of its register read as two's complement."""
-    low = int(value) & 0xFFFF
-    return (low - 0x10000 if low >= 0x8000 else low) / FULL_SCALE_STEPS
+    return _to_signed_16(int(value)) / FULL_SCALE_STEPS
+
+
+def _to_signed_16(value: int) -> int:
+    low = value & 0xFFFF
+    return low - 0x10000 if low >= 0x8000 else low

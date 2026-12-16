@@ -6,12 +6,13 @@ where each kind of code lives. How to test it and the code conventions are in [C
 ## What it is
 
 A Python library (3.12, 3.13) that stands in for a Qblox cluster and the chip behind it. The qcodes driver of
-qblox-instruments (0.14, as tergite-backend and tergite-tuner pin it) talks to it as to hardware, so everything above the
-instrument runs as it would in the lab.
+qblox-instruments (0.14 with quantify-scheduler, 1.3 with qblox-scheduler) talks to it as to hardware, so everything
+above the instrument runs as it would in the lab.
 
 | Part | Path | Role |
 | --- | --- | --- |
 | Sequencers | `tergite_twin/control/q1.py` | parses a Q1 program and runs it as a sequencer does: the parameters each `upd_param`, `play` or `acquire` latches, the waveforms played and the acquisitions made, each at its time |
+| Timelines | `tergite_twin/control/timeline.py` | what a sequencer's run did in real time, and the shot it went on to repeat |
 | Setups | `tergite_twin/control/setup.py` | what a module and its sequencers hold as a run starts: programs, waveforms, weights, NCO, gains, offsets, LO frequencies, attenuations and channel map |
 | Chip | `tergite_twin/chip/config.py` | the true parameters of the chip's transmons, resonators and couplers |
 | Cells | `tergite_twin/chip/cell.py` | transmons and the couplers between them, three levels each, in a frame turning at the cell's frequency: the Lindblad superoperators of idling and drive tones, flux pulses played on the state, and readings in the dressed basis; a transmon's configured frequency is kept as its dressed one by fitting its bare one |
@@ -35,18 +36,30 @@ The driver arms and starts sequencers as on hardware; a sequencer that was not a
 until the first acquisition is read after a start: then every started sequencer, on every module, runs together on
 the lab, and each acquisition's bins are replaced with the run's, as raw sums the driver scales and averages.
 
-Each sequencer's program runs on its own to a timeline. A transmon's state then evolves through the whole run,
-shot after shot, without a reset: the tones on its drive line drive it and the time between them relaxes it, so
-too short a repetition time leaves it excited, as in the lab. At each acquisition on its feedline it is read: its
-level is drawn from its populations and its coherences cleared. The readout tone passes the feedline's resonators
-at that level, reaches the input after the feedline's time of flight, and is demodulated by the acquiring
-sequencer's NCO and summed into its bin.
+Each sequencer's program runs on its own to a timeline. A loop over shots runs three of them. If the registers, gains
+and frequency are the same after each, all but the registers that only count acquisitions into their bins, the others
+can only repeat the third, a period later each, their phases and bins moved on as from the second to the third. The run
+then skips to the last shot and records the repeats it left out. Those that the other sequencers share, or wait
+through, the lab does not play either: it repeats what the third shot did to each cell's populations, and draws each
+reading's level and noise in the order it would have, so a run's results do not depend on whether it was folded. The
+others are put back into the timelines. A CZ is played anew while its carrier's phase moves on from shot to shot, and
+so is a loop whose readout's phase does.
+
+A transmon's state evolves through the whole run, shot after shot, without a reset: the tones on its drive line drive
+it and the time between them relaxes it, so too short a repetition time leaves it excited, as in the lab. At each
+acquisition on its feedline it is read: its level is drawn from its populations and its coherences cleared. The
+readout tone passes the feedline's resonators at that level, reaches the input after the feedline's time of flight,
+and is demodulated by the acquiring sequencer's NCO and summed into its bin.
 
 A phase offset set on an NCO, by `set_ph`, `set_ph_delta` or its sequencer's `nco_phase_offs`, is one its carrier
-lags by. quantify compiles a virtual Z, `Rz(theta)`, to an offset of theta and gives a pulse's phase phi as
+lags by, unless the transmon it drives has `phase_direction = "ahead"`. quantify compiles a virtual Z, `Rz(theta)`, to an offset of theta and gives a pulse's phase phi as
 `exp(i phi)` on its envelope; were the two to add, a transmon would turn the later pulse about `-(phi + theta)`, and
 the virtual Z the wrong way. With this sign, the local phases of a CZ are undone as tergite-autocalibration undoes
-them on hardware.
+them on hardware. Qblox documents the opposite, `exp(i (omega t + phi))`, and qblox-scheduler plays a swept pulse
+phase as an offset of the same sign. The direction is the transmon's, not the cluster's, because the lab's transmons
+differ in it: tergite-backend found on hardware that those whose LO sits below their frequency turn the other way. The
+interpreter therefore keeps the offset apart from the phase the NCO accumulates, and the lab adds or subtracts it by
+the line the sequencer drives.
 
 A coupler whose flux line plays in a run joins its transmons into one cell, and the cell's levels are drawn
 together. A parked coupler, whose line does not play, is left out of the cells as a mode: it shifts its

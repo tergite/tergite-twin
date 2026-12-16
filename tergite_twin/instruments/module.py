@@ -26,18 +26,23 @@ from pathlib import Path
 import numpy as np
 import qblox_instruments
 from qblox_instruments import ClusterType
-from qblox_instruments.ieee488_2 import QcmQrmDummyTransport
 
 from tergite_twin.control import parse_program
 from tergite_twin.control.setup import ModuleSetup, SequencerSetup
 from tergite_twin.lab import AcquiredBins
+
+try:
+    from qblox_instruments.ieee488_2 import ModuleDummyTransport
+except ImportError:
+    # its name in 0.14
+    from qblox_instruments.ieee488_2 import QcmQrmDummyTransport as ModuleDummyTransport
 
 # the driver divides a bin's integration by the square of the largest 12-bit sample
 BIN_SCALE = 2047**2
 _ASSEMBLERS = Path(qblox_instruments.__file__).parent / "assemblers"
 
 
-class TwinModuleTransport(QcmQrmDummyTransport):
+class TwinModuleTransport(ModuleDummyTransport):
     """A module's transport that keeps its programs and returns the lab's acquisitions."""
 
     def __init__(
@@ -136,6 +141,18 @@ class TwinModuleTransport(QcmQrmDummyTransport):
         self._run_pending()
         super()._get_acq_acquisition_data(cmd_params, cmd_args, bin_in)
 
+    def _get_acq_acquisitions_partial(
+        self, cmd_params: list, cmd_args: list, bin_in: bytes
+    ) -> None:
+        self._run_pending()
+        super()._get_acq_acquisitions_partial(cmd_params, cmd_args, bin_in)
+
+    def _get_acq_acquisition_data_partial(
+        self, cmd_params: list, cmd_args: list, bin_in: bytes
+    ) -> None:
+        self._run_pending()
+        super()._get_acq_acquisition_data_partial(cmd_params, cmd_args, bin_in)
+
     def _get_sequencer_setup(self, index: int) -> SequencerSetup:
         key = str(index)
         config = json.loads(self._sequencer_cfg.get(key, b"{}"))
@@ -152,8 +169,7 @@ class TwinModuleTransport(QcmQrmDummyTransport):
                 for metadata in self._acq_metadata.get(key, {}).values()
             },
             nco_frequency=float(nco.get("freq_hz", 0.0)),
-            # lagged by, as an offset set by the program is
-            nco_phase=-math.radians(float(nco.get("po", 0.0))),
+            nco_offset=math.radians(float(nco.get("po", 0.0))),
             is_modulated=bool(awg.get("mixer", {}).get("en", False)),
             is_demodulated=bool(acq.get("demod", {}).get("en", False)),
             gains=tuple(awg.get("gain_path", (1.0, 1.0))),

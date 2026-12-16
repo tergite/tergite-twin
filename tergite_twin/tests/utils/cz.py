@@ -11,10 +11,20 @@
 # that they have been altered from the originals.
 """A chip of two transmons and a coupler between them, its wiring, and the flux pulse of their CZ."""
 
+import dataclasses
+
 import numpy as np
 
 from tergite_twin.chip import ChipConfig, Coupler, Resonator, Transmon
-from tergite_twin.tests.utils.lab import DRIVE_SLOT, READOUT_SLOT
+from tergite_twin.control import parse_program
+from tergite_twin.control.setup import ModuleSetup
+from tergite_twin.tests.utils.lab import (
+    DRIVE_LO,
+    DRIVE_SLOT,
+    READOUT_SLOT,
+    SHOT_PERIOD,
+    get_modules,
+)
 from tergite_twin.wiring import Feedline, FluxLine, Port, Wiring
 
 CONTROL_FREQUENCY = 4.8e9
@@ -29,6 +39,7 @@ CZ_DURATION = 416
 CZ_RAMP = 20
 FLUX_SLOT = 3
 MIXER_FREQUENCY = 4.4e9
+FLUX_LO = 4.65e9
 
 
 def get_coupled_chip() -> ChipConfig:
@@ -99,6 +110,57 @@ def get_coupled_wiring(delay: int = 0) -> Wiring:
             )
         },
     )
+
+
+def get_cz_modules(shots: int) -> list[ModuleSetup]:
+    """Gets the modules for shots of a pi pulse on each transmon, the CZ's flux pulse and the
+    readout of q0, each shot into a bin of its own, and no phase reset between them.
+
+    Args:
+        shots: How many times they repeat.
+
+    Returns:
+        The drive, readout and flux modules.
+    """
+    modules = get_modules(
+        1.0, shots, readout_frequency=CONTROL_RESONATOR, bins=shots + 1
+    )
+    drive, readout = modules
+    (pi_pulse,), (reading,) = drive.sequencers, readout.sequencers
+    flux = parse_program(
+        f"""
+        move {shots},R0
+        shot: wait_sync 4
+         wait {SHOT_PERIOD - CZ_DURATION - 100}
+         set_awg_gain 32767,32767
+         play 0,1,{CZ_DURATION}
+         wait 100
+         loop R0,@shot
+        stop
+        """
+    )
+    envelope = get_cz_envelope(2 * CZ_AMPLITUDE)
+    sequencers = [
+        dataclasses.replace(
+            pi_pulse, index=index, nco_frequency=frequency - DRIVE_LO, outputs=(index,)
+        )
+        for index, frequency in enumerate((CONTROL_FREQUENCY, TARGET_FREQUENCY))
+    ]
+    flux_sequencer = dataclasses.replace(
+        pi_pulse,
+        program=flux,
+        waveforms={0: envelope.real, 1: envelope.imag},
+        nco_frequency=MIXER_FREQUENCY + CZ_FREQUENCY - FLUX_LO,
+    )
+    return [
+        ModuleSetup(
+            DRIVE_SLOT,
+            tuple(sequencers),
+            output_frequencies=dict.fromkeys((0, 1), DRIVE_LO),
+        ),
+        dataclasses.replace(readout, sequencers=(reading,)),
+        ModuleSetup(FLUX_SLOT, (flux_sequencer,), output_frequencies={0: FLUX_LO}),
+    ]
 
 
 def get_cz_envelope(

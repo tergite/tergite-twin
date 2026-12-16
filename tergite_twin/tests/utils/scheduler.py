@@ -9,18 +9,24 @@
 # Any modifications or derivative works of this code must retain this
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
-"""Schedules compiled by quantify-scheduler and run on a twin cluster through its instrument coordinator."""
+"""Schedules compiled by the scheduler of `tests.utils.compiler` and run on a twin cluster through its instrument coordinator."""
 
 import numpy as np
 from qblox_instruments import ClusterType
-from quantify_scheduler import QuantumDevice, Schedule
-from quantify_scheduler.backends import SerialCompiler
-from quantify_scheduler.device_under_test.transmon_element import BasicTransmonElement
-from quantify_scheduler.instrument_coordinator.components.qblox import ClusterComponent
 
 from tergite_twin.chip import ChipConfig
 from tergite_twin.instruments import TwinCluster
 from tergite_twin.lab import Lab
+from tergite_twin.tests.utils.compiler import (
+    HARDWARE_CONFIG_TYPE,
+    BasicTransmonElement,
+    ClusterComponent,
+    QuantumDevice,
+    Schedule,
+    SerialCompiler,
+    get_readings,
+    set_parameters,
+)
 from tergite_twin.tests.utils.cz import (
     CONTROL_FREQUENCY,
     CONTROL_RESONATOR,
@@ -48,15 +54,25 @@ MODULES = {
 }
 COUPLED_MODULES = MODULES | {FLUX_SLOT: ClusterType.CLUSTER_QCM_RF}
 TIME_OF_FLIGHT = 100
-HARDWARE_CONFIG_TYPE = (
-    "quantify_scheduler.backends.qblox_backend.QbloxHardwareCompilationConfig"
-)
 FLUX_LO = 3.9e9
+READOUT_PARAMETERS = {
+    "measure.acq_delay": TIME_OF_FLIGHT * 1e-9,
+    "measure.pulse_amp": 0.05,
+    "measure.pulse_duration": 1.2e-6,
+    "measure.integration_time": 1e-6,
+}
 
 
-def get_cluster() -> TwinCluster:
-    """Gets a twin cluster driving the one-transmon chip of `tests.utils.lab`."""
-    lab = Lab(get_chip(), get_wiring(delay=TIME_OF_FLIGHT), seed=0)
+def get_cluster(phase_direction: str = "behind") -> TwinCluster:
+    """Gets a twin cluster driving the one-transmon chip of `tests.utils.lab`.
+
+    Args:
+        phase_direction: The transmon's, as `Transmon` takes it.
+
+    Returns:
+        The cluster.
+    """
+    lab = Lab(get_chip(phase_direction), get_wiring(delay=TIME_OF_FLIGHT), seed=0)
     return TwinCluster(CLUSTER_NAME, lab, MODULES)
 
 
@@ -72,43 +88,44 @@ def get_device(drive_output: int = 0) -> QuantumDevice:
     device = QuantumDevice("device")
     transmon = BasicTransmonElement("q0")
     device.add_element(transmon)
-    transmon.clock_freqs.f01(TRANSMON_FREQUENCY)
-    transmon.clock_freqs.readout(RESONATOR_FREQUENCY)
-    transmon.measure.acq_delay(TIME_OF_FLIGHT * 1e-9)
-    transmon.measure.pulse_amp(0.05)
-    transmon.measure.pulse_duration(1.2e-6)
-    transmon.measure.integration_time(1e-6)
-    transmon.reset.duration(200e-6)
-    device.hardware_config(
-        {
-            "config_type": HARDWARE_CONFIG_TYPE,
-            "hardware_description": {
-                CLUSTER_NAME: {
-                    "instrument_type": "Cluster",
-                    "ref": "internal",
-                    "modules": {
-                        str(DRIVE_SLOT): {"instrument_type": "QCM_RF"},
-                        str(READOUT_SLOT): {"instrument_type": "QRM_RF"},
-                    },
-                }
-            },
-            "hardware_options": {
-                "modulation_frequencies": {
-                    "q0:mw-q0.01": {"lo_freq": DRIVE_LO},
-                    "q0:res-q0.ro": {"lo_freq": READOUT_LO},
-                }
-            },
-            "connectivity": {
-                "graph": [
-                    [
-                        f"{CLUSTER_NAME}.module{DRIVE_SLOT}.complex_output_{drive_output}",
-                        "q0:mw",
-                    ],
-                    [f"{CLUSTER_NAME}.module{READOUT_SLOT}.complex_output_0", "q0:res"],
-                ]
-            },
-        }
+    set_parameters(
+        transmon,
+        READOUT_PARAMETERS
+        | {
+            "clock_freqs.f01": TRANSMON_FREQUENCY,
+            "clock_freqs.readout": RESONATOR_FREQUENCY,
+            "reset.duration": 200e-6,
+        },
     )
+    hardware_config = {
+        "config_type": HARDWARE_CONFIG_TYPE,
+        "hardware_description": {
+            CLUSTER_NAME: {
+                "instrument_type": "Cluster",
+                "ref": "internal",
+                "modules": {
+                    str(DRIVE_SLOT): {"instrument_type": "QCM_RF"},
+                    str(READOUT_SLOT): {"instrument_type": "QRM_RF"},
+                },
+            }
+        },
+        "hardware_options": {
+            "modulation_frequencies": {
+                "q0:mw-q0.01": {"lo_freq": DRIVE_LO},
+                "q0:res-q0.ro": {"lo_freq": READOUT_LO},
+            }
+        },
+        "connectivity": {
+            "graph": [
+                [
+                    f"{CLUSTER_NAME}.module{DRIVE_SLOT}.complex_output_{drive_output}",
+                    "q0:mw",
+                ],
+                [f"{CLUSTER_NAME}.module{READOUT_SLOT}.complex_output_0", "q0:res"],
+            ]
+        },
+    }
+    set_parameters(device, {"hardware_config": hardware_config})
     return device
 
 
@@ -140,48 +157,49 @@ def get_coupled_device(drive_lo_offset: float = -100e6) -> QuantumDevice:
     ):
         transmon = BasicTransmonElement(name)
         device.add_element(transmon)
-        transmon.clock_freqs.f01(frequency)
-        transmon.clock_freqs.readout(resonator)
-        transmon.measure.acq_delay(TIME_OF_FLIGHT * 1e-9)
-        transmon.measure.pulse_amp(0.05)
-        transmon.measure.pulse_duration(1.2e-6)
-        transmon.measure.integration_time(1e-6)
-        # long enough for the coupler and both transmons to relax between shots
-        transmon.reset.duration(500e-6)
-    device.hardware_config(
-        {
-            "config_type": HARDWARE_CONFIG_TYPE,
-            "hardware_description": {
-                CLUSTER_NAME: {
-                    "instrument_type": "Cluster",
-                    "ref": "internal",
-                    "modules": {
-                        str(DRIVE_SLOT): {"instrument_type": "QCM_RF"},
-                        str(READOUT_SLOT): {"instrument_type": "QRM_RF"},
-                        str(FLUX_SLOT): {"instrument_type": "QCM_RF"},
-                    },
-                }
+        set_parameters(
+            transmon,
+            READOUT_PARAMETERS
+            | {
+                "clock_freqs.f01": frequency,
+                "clock_freqs.readout": resonator,
+                # long enough for the coupler and both transmons to relax between shots
+                "reset.duration": 500e-6,
             },
-            "hardware_options": {
-                "modulation_frequencies": {
-                    "q0:mw-q0.01": {"lo_freq": CONTROL_FREQUENCY + drive_lo_offset},
-                    "q1:mw-q1.01": {"lo_freq": TARGET_FREQUENCY + drive_lo_offset},
-                    "q0:res-q0.ro": {"lo_freq": READOUT_LO},
-                    "q1:res-q1.ro": {"lo_freq": READOUT_LO},
-                    "c:fl-c.cz": {"lo_freq": FLUX_LO},
-                }
-            },
-            "connectivity": {
-                "graph": [
-                    [f"{CLUSTER_NAME}.module{DRIVE_SLOT}.complex_output_0", "q0:mw"],
-                    [f"{CLUSTER_NAME}.module{DRIVE_SLOT}.complex_output_1", "q1:mw"],
-                    [f"{CLUSTER_NAME}.module{READOUT_SLOT}.complex_output_0", "q0:res"],
-                    [f"{CLUSTER_NAME}.module{READOUT_SLOT}.complex_output_0", "q1:res"],
-                    [f"{CLUSTER_NAME}.module{FLUX_SLOT}.complex_output_0", "c:fl"],
-                ]
-            },
-        }
-    )
+        )
+    hardware_config = {
+        "config_type": HARDWARE_CONFIG_TYPE,
+        "hardware_description": {
+            CLUSTER_NAME: {
+                "instrument_type": "Cluster",
+                "ref": "internal",
+                "modules": {
+                    str(DRIVE_SLOT): {"instrument_type": "QCM_RF"},
+                    str(READOUT_SLOT): {"instrument_type": "QRM_RF"},
+                    str(FLUX_SLOT): {"instrument_type": "QCM_RF"},
+                },
+            }
+        },
+        "hardware_options": {
+            "modulation_frequencies": {
+                "q0:mw-q0.01": {"lo_freq": CONTROL_FREQUENCY + drive_lo_offset},
+                "q1:mw-q1.01": {"lo_freq": TARGET_FREQUENCY + drive_lo_offset},
+                "q0:res-q0.ro": {"lo_freq": READOUT_LO},
+                "q1:res-q1.ro": {"lo_freq": READOUT_LO},
+                "c:fl-c.cz": {"lo_freq": FLUX_LO},
+            }
+        },
+        "connectivity": {
+            "graph": [
+                [f"{CLUSTER_NAME}.module{DRIVE_SLOT}.complex_output_0", "q0:mw"],
+                [f"{CLUSTER_NAME}.module{DRIVE_SLOT}.complex_output_1", "q1:mw"],
+                [f"{CLUSTER_NAME}.module{READOUT_SLOT}.complex_output_0", "q0:res"],
+                [f"{CLUSTER_NAME}.module{READOUT_SLOT}.complex_output_0", "q1:res"],
+                [f"{CLUSTER_NAME}.module{FLUX_SLOT}.complex_output_0", "c:fl"],
+            ]
+        },
+    }
+    set_parameters(device, {"hardware_config": hardware_config})
     return device
 
 
@@ -223,7 +241,9 @@ def acquire_channels(
     component.start()
     component.wait_done()
     acquisitions = component.retrieve_acquisition()
-    return {channel: data.values for channel, data in acquisitions.data_vars.items()}
+    return {
+        channel: get_readings(data) for channel, data in acquisitions.data_vars.items()
+    }
 
 
 def get_component(cluster: TwinCluster) -> ClusterComponent:

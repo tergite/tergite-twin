@@ -86,6 +86,7 @@ VERBS = frozenset(
         "encrypt",
         "ensure",
         "execute",
+        "expand",
         "expire",
         "export",
         "extract",
@@ -112,6 +113,7 @@ VERBS = frozenset(
         "initialize",
         "insert",
         "inspect",
+        "integrate",
         "invert",
         "is",
         "jump",
@@ -165,6 +167,7 @@ VERBS = frozenset(
         "reject",
         "remove",
         "render",
+        "repeat",
         "replace",
         "reply",
         "request",
@@ -185,6 +188,7 @@ VERBS = frozenset(
         "setup",
         "should",
         "sign",
+        "skip",
         "sort",
         "split",
         "start",
@@ -236,6 +240,7 @@ FORBIDDEN_IMPORTS = {
 # each package that may import these, and only it; the twin never imports the compiler it tests
 CONFINED_IMPORTS = {
     "quantify_scheduler": "tergite_twin/tests/",
+    "qblox_scheduler": "tergite_twin/tests/",
     "qblox_instruments": "tergite_twin/instruments/",
 }
 HOST_TAKEOVER_CALLS = frozenset({"quit", "exit", "sys.exit", "matplotlib.use"})

@@ -4,8 +4,8 @@
 
 A digital twin of a superconducting quantum chip and the Qblox cluster that drives it.
 
-The twin stands where the hardware stands. A program compiles its schedules with quantify-scheduler as for a real
-cluster, and the qcodes driver sends the cluster what it would send the hardware: Q1 programs, waveforms, NCO and
+The twin stands where the hardware stands. A program compiles its schedules with quantify-scheduler or qblox-scheduler
+as for a real cluster, and the qcodes driver sends the cluster what it would send the hardware: Q1 programs, waveforms, NCO and
 LO frequencies, gains, offsets and output wiring. The twin runs those programs as the sequencers do, plays what they
 output on a simulated chip, and returns the acquisitions the readout modules would. Nothing above the instrument is
 replaced, so a test on the twin covers the whole software pipeline: the nodes, the compiler, the hardware
@@ -29,12 +29,12 @@ If you are reading this on GitHub, then you are looking at a mirror.
 pip install tergite-twin
 ```
 
-It needs Python 3.12 or 3.13.
+It needs Python 3.12 or 3.13, and qblox-instruments 0.14, with quantify-scheduler, or 1.3, with qblox-scheduler.
 
 ## Usage
 
-Describe the chip and how the cluster is wired to it, and make a cluster on them. Hand it to quantify-scheduler's
-instrument coordinator, or to anything else that drives a `qblox_instruments.Cluster`.
+Describe the chip and how the cluster is wired to it, and make a cluster on them. Hand it to your
+scheduler's instrument coordinator, or to anything else that drives a `qblox_instruments.Cluster`.
 
 ```python
 from qblox_instruments import ClusterType

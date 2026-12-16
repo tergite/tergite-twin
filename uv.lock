@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12, <3.14"
 resolution-markers = [
     "python_full_version >= '3.13' and sys_platform == 'win32'",
@@ -9,11 +9,15 @@ resolution-markers = [
     "python_full_version < '3.13' and sys_platform == 'emscripten'",
     "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
+conflicts = [[
+    { package = "tergite-twin", group = "qblox-scheduler" },
+    { package = "tergite-twin", group = "quantify-scheduler" },
+]]
 
 [manifest]
 overrides = [
-    { name = "pyqt5", marker = "sys_platform == 'darwin'", specifier = "==5.15.11" },
-    { name = "pyqt5-qt5", marker = "sys_platform == 'darwin'", specifier = "==5.15.11" },
+    { name = "pyqt5-qt5", marker = "sys_platform != 'win32'", specifier = ">=5.15.14" },
+    { name = "pyqt5-qt5", marker = "sys_platform == 'win32'", specifier = "<=5.15.2" },
 ]
 
 [[package]]
@@ -146,6 +150,15 @@ wheels = [
 ]
 
 [[package]]
+name = "cachetools"
+version = "8.0.5"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/70/8f/a366660659cbbb76e9667021694495a74d4078074320cd6d757aeaa79fa2/cachetools-8.0.5.tar.gz", hash = "sha256:cc2dbc2ee6c37e275b479eb2d3600582ac084a2018c19d2365be32f039264300", size = 55050, upload-time = "2026-12-01T22:56:24.833Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/57/5b/ccd719f903d8b6afef153162b51d90fb39fd3fa839203f717b61b6bf1594/cachetools-8.0.5-py3-none-any.whl", hash = "sha256:bfde872a3964b249d4d8ff61a426010e44b2fa95c1984685831f84ceb678dca6", size = 19843, upload-time = "2026-12-01T22:56:23.294Z" },
+]
+
+[[package]]
 name = "cattrs"
 version = "26.2.1"
 source = { registry = "https://pypi.org/simple" }
@@ -184,7 +197,7 @@ name = "cffi"
 version = "2.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pycparser" },
+    { name = "pycparser", marker = "implementation_name != 'PyPy' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9e/ef/008a1939e372c06329a3fce4279c02f328488f3526744906eeec3da7ad5f/cffi-2.1.1.tar.gz", hash = "sha256:dd31f52ea1086513bb9df30f8fcee9b8918323ae067a3d5b78bc826a000712be", size = 530807, upload-time = "2026-08-03T21:21:18.939Z" }
 wheels = [
@@ -342,6 +355,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/4c/13/7d740c5849255756bc17888787313b61fd38a0a8304fc4f073dfc46122aa/comm-0.2.3.tar.gz", hash = "sha256:2dc8048c10962d55d7ad693be1e7045d891b7ce8d999c97963a5e3e99c055971", size = 6319, upload-time = "2025-07-25T14:02:04.452Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/60/97/891a0971e1e4a8c5d2b20bbe0e524dc04548d2307fee33cdeba148fd4fc7/comm-0.2.3-py3-none-any.whl", hash = "sha256:c615d91d75f7f04f095b30d1c1711babd43bdc6419c1be9886a85f2f4e489417", size = 7294, upload-time = "2025-07-25T14:02:02.896Z" },
+]
+
+[[package]]
+name = "configparser"
+version = "7.3.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/05/b6/0740835503f8d6201154a6eb9fba37e1462fa9c21f363c28bbb972daaa3a/configparser-7.3.0.tar.gz", hash = "sha256:2e148379c75806e4ab879bea6245774c65b6206236f4b3d74d8231cb1c46c741", size = 55161, upload-time = "2026-10-22T16:24:31.432Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/48/07/6e0660b7d5012a4ad4459da74135f6487d51de5c8e43a80a5bc603f195b2/configparser-7.3.0-py3-none-any.whl", hash = "sha256:301444a02c87d115db7fb76eb8900cb5f79e1cb667c7e86537308dd822584a6a", size = 17044, upload-time = "2026-10-22T16:24:30.353Z" },
 ]
 
 [[package]]
@@ -724,7 +746,7 @@ name = "ipykernel"
 version = "7.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "appnope", marker = "sys_platform == 'darwin'" },
+    { name = "appnope", marker = "sys_platform == 'darwin' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
     { name = "comm" },
     { name = "debugpy" },
     { name = "ipython" },
@@ -747,13 +769,13 @@ name = "ipython"
 version = "9.19.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32'" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
     { name = "ipython-pygments-lexers" },
     { name = "jedi" },
     { name = "matplotlib-inline" },
-    { name = "pexpect", marker = "sys_platform != 'emscripten' and sys_platform != 'win32'" },
+    { name = "pexpect", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler') or (sys_platform == 'win32' and extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
     { name = "prompt-toolkit" },
-    { name = "psutil", marker = "sys_platform != 'android' and sys_platform != 'cygwin' and sys_platform != 'emscripten'" },
+    { name = "psutil", marker = "(sys_platform != 'android' and sys_platform != 'cygwin' and sys_platform != 'emscripten') or (sys_platform == 'android' and extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler') or (sys_platform == 'cygwin' and extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler') or (sys_platform == 'emscripten' and extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
     { name = "pygments" },
     { name = "stack-data" },
     { name = "traitlets" },
@@ -1256,14 +1278,14 @@ name = "myst-parser"
 version = "5.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "docutils", version = "0.23.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "docutils", version = "0.23.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
     { name = "jinja2" },
     { name = "markdown-it-py" },
     { name = "mdit-py-plugins" },
     { name = "pyyaml" },
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/11/51/82c2dff56e171db778dc68bf8d7902fcc8ea1687b67f716baf1abb94cd6a/myst_parser-5.2.0.tar.gz", hash = "sha256:749cc02793f2be6b984b0b59b1fe33b6ed61d77644499b85db436d0d20117fa4", size = 92240, upload-time = "2026-11-10T19:52:29.176Z" }
 wheels = [
@@ -1298,9 +1320,9 @@ resolution-markers = [
     "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
-    { name = "certifi" },
-    { name = "cftime" },
-    { name = "numpy" },
+    { name = "certifi", marker = "python_full_version < '3.13'" },
+    { name = "cftime", marker = "python_full_version < '3.13'" },
+    { name = "numpy", marker = "python_full_version < '3.13'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/51/9a/69022e4985b1994e463b5aefa4416c1061a1212fbcada84da35631c37813/netcdf4-1.7.1.post2.tar.gz", hash = "sha256:37d557e36654889d7020192bfb56f9d5f93894cb32997eb837ae586c538fd7b6", size = 827773, upload-time = "2024-08-09T23:51:24.622Z" }
 wheels = [
@@ -1321,10 +1343,10 @@ resolution-markers = [
     "python_full_version >= '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
-    { name = "certifi" },
-    { name = "cftime" },
-    { name = "numpy" },
-    { name = "packaging" },
+    { name = "certifi", marker = "python_full_version >= '3.13'" },
+    { name = "cftime", marker = "python_full_version >= '3.13'" },
+    { name = "numpy", marker = "python_full_version >= '3.13'" },
+    { name = "packaging", marker = "python_full_version >= '3.13'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/84/a6/816e4887fc132ce62b055cd2aecc47f0273e6bcf870cda250ed1323d93be/netcdf4-1.7.5.1.post1.tar.gz", hash = "sha256:9823076013fd54e7984d3ae8f431671fd199b15eeb267f91b8c4b057fd8324ab", size = 849840, upload-time = "2026-10-23T16:47:18.246Z" }
 wheels = [
@@ -1436,7 +1458,7 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
     { name = "python-dateutil" },
-    { name = "tzdata", marker = "sys_platform == 'emscripten' or sys_platform == 'win32'" },
+    { name = "tzdata", marker = "sys_platform == 'emscripten' or sys_platform == 'win32' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/8e/1c/c72c50f6da0283a55096f004c67ecf8f4523eae4dc97fe2b124332ba58f6/pandas-3.1.2.tar.gz", hash = "sha256:66c6613dbc2b5e47c1e716d8b74e78849e19ec8ef61b60d4752e725bf61e758b", size = 5939817, upload-time = "2026-11-30T17:15:19.293Z" }
 wheels = [
@@ -1501,7 +1523,7 @@ name = "pexpect"
 version = "4.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "ptyprocess" },
+    { name = "ptyprocess", marker = "(sys_platform != 'emscripten' and sys_platform != 'win32') or (sys_platform == 'emscripten' and extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler') or (sys_platform == 'win32' and extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/42/92/cc564bf6381ff43ce1f4d06852fc19a2f11d180f23dc32d9588bee2f149d/pexpect-4.9.0.tar.gz", hash = "sha256:ee7d41123f3c9911050ea2c2dac107568dc43b2d3b0c7557a33212c398ead30f", size = 166450, upload-time = "2023-11-25T09:07:26.339Z" }
 wheels = [
@@ -1760,13 +1782,13 @@ dependencies = [
     { name = "accessible-pygments" },
     { name = "babel" },
     { name = "beautifulsoup4" },
-    { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "docutils", version = "0.23.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "docutils", version = "0.23.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
     { name = "jinja2" },
     { name = "pygments" },
     { name = "requests" },
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/cd/0f/86b5ade86aec3fbaf322b682698639845069aec5a1b8001df895c9bb2f3e/pydata_sphinx_theme-0.25.0.tar.gz", hash = "sha256:d007ed48d20bc6a55440a294e3528f019ec33d8a0b129445d8a6ee41b696c706", size = 5021189, upload-time = "2026-12-08T09:40:59.312Z" }
 wheels = [
@@ -1788,7 +1810,7 @@ version = "4.1.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "astroid" },
-    { name = "colorama", marker = "sys_platform == 'win32'" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
     { name = "dill" },
     { name = "isort" },
     { name = "mccabe" },
@@ -1814,23 +1836,48 @@ name = "pyqt5"
 version = "5.15.11"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "pyqt5-qt5" },
+    { name = "pyqt5-qt5", version = "5.15.2", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'win32' and extra == 'group-12-tergite-twin-qblox-scheduler') or (sys_platform == 'win32' and extra == 'group-12-tergite-twin-quantify-scheduler') or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "pyqt5-qt5", version = "5.15.19", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'group-12-tergite-twin-qblox-scheduler') or (sys_platform != 'win32' and extra == 'group-12-tergite-twin-quantify-scheduler') or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
     { name = "pyqt5-sip" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/0e/07/c9ed0bd428df6f87183fca565a79fee19fa7c88c7f00a7f011ab4379e77a/PyQt5-5.15.11.tar.gz", hash = "sha256:fda45743ebb4a27b4b1a51c6d8ef455c4c1b5d610c90d2934c7802b5c1557c52", size = 3216775, upload-time = "2024-07-19T08:39:57.756Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/11/64/42ec1b0bd72d87f87bde6ceb6869f444d91a2d601f2e67cd05febc0346a1/PyQt5-5.15.11-cp38-abi3-macosx_11_0_arm64.whl", hash = "sha256:c8b03dd9380bb13c804f0bdb0f4956067f281785b5e12303d529f0462f9afdc2", size = 6579776, upload-time = "2024-07-19T08:39:19.775Z" },
     { url = "https://files.pythonhosted.org/packages/49/f5/3fb696f4683ea45d68b7e77302eff173493ac81e43d63adb60fa760b9f91/PyQt5-5.15.11-cp38-abi3-macosx_11_0_x86_64.whl", hash = "sha256:6cd75628f6e732b1ffcfe709ab833a0716c0445d7aec8046a48d5843352becb6", size = 7016415, upload-time = "2024-07-19T08:39:32.977Z" },
+    { url = "https://files.pythonhosted.org/packages/b4/8c/4065950f9d013c4b2e588fe33cf04e564c2322842d84dbcbce5ba1dc28b0/PyQt5-5.15.11-cp38-abi3-manylinux_2_17_x86_64.whl", hash = "sha256:cd672a6738d1ae33ef7d9efa8e6cb0a1525ecf53ec86da80a9e1b6ec38c8d0f1", size = 8188103, upload-time = "2024-07-19T08:39:40.561Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/f0/ae5a5b4f9b826b29ea4be841b2f2d951bcf5ae1d802f3732b145b57c5355/PyQt5-5.15.11-cp38-abi3-win32.whl", hash = "sha256:76be0322ceda5deecd1708a8d628e698089a1cea80d1a49d242a6d579a40babd", size = 5433308, upload-time = "2024-07-19T08:39:46.932Z" },
+    { url = "https://files.pythonhosted.org/packages/56/d5/68eb9f3d19ce65df01b6c7b7a577ad3bbc9ab3a5dd3491a4756e71838ec9/PyQt5-5.15.11-cp38-abi3-win_amd64.whl", hash = "sha256:bdde598a3bb95022131a5c9ea62e0a96bd6fb28932cc1619fd7ba211531b7517", size = 6865864, upload-time = "2024-07-19T08:39:53.572Z" },
 ]
 
 [[package]]
 name = "pyqt5-qt5"
-version = "5.15.11"
+version = "5.15.2"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.13' and sys_platform == 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'win32'",
+]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e1/66/3f374e3f9e74c1bc5659c23f6312d12684d8f78782d3b51c874c3657fa69/PyQt5_Qt5-5.15.11-1-py3-none-macosx_11_0_arm64.whl", hash = "sha256:9bb0d816de8c003ce41881e39fe5d64c2cdf5e8ca96b6c016c34f8e0bdc30768", size = 36613009, upload-time = "2023-11-18T10:32:08.933Z" },
-    { url = "https://files.pythonhosted.org/packages/66/f5/0a684b2b33b1f1dceaf894d4e8a105f523bb08003f81c89a91e509c5f854/PyQt5_Qt5-5.15.11-py3-none-macosx_10_13_x86_64.whl", hash = "sha256:109c418d221538751e4d7755a81c978ee31abbd65facb3f1f361dca74a1b758a", size = 40797231, upload-time = "2023-10-14T10:24:51.373Z" },
-    { url = "https://files.pythonhosted.org/packages/e0/ff/7ca1897bfb045562090491e3c368b3d2034dcdc04a92efae1e765564309a/PyQt5_Qt5-5.15.11-py3-none-macosx_11_0_arm64.whl", hash = "sha256:3cccb21942eb49d21fb0193f28e3e8ae3d35395f158e8a9d4d58e23efa3a2ea7", size = 38619066, upload-time = "2023-10-20T15:04:56.922Z" },
+    { url = "https://files.pythonhosted.org/packages/62/09/99a222b0360616250fb2e6003a54e43a2a06b0774f0f8d5daafb86a2c375/PyQt5_Qt5-5.15.2-py3-none-macosx_10_13_intel.whl", hash = "sha256:76980cd3d7ae87e3c7a33bfebfaee84448fd650bad6840471d6cae199b56e154", size = 40546019, upload-time = "2021-03-10T13:52:47.763Z" },
+    { url = "https://files.pythonhosted.org/packages/83/d4/241a6a518d0bcf0a9fcdcbad5edfed18d43e884317eab8d5230a2b27e206/PyQt5_Qt5-5.15.2-py3-none-manylinux2014_x86_64.whl", hash = "sha256:1988f364ec8caf87a6ee5d5a3a5210d57539988bf8e84714c7d60972692e2f4a", size = 59921716, upload-time = "2021-03-10T13:57:39.485Z" },
+    { url = "https://files.pythonhosted.org/packages/1c/7e/ce7c66a541a105fa98b41d6405fe84940564695e29fc7dccf6d9e8c5f898/PyQt5_Qt5-5.15.2-py3-none-win32.whl", hash = "sha256:9cc7a768b1921f4b982ebc00a318ccb38578e44e45316c7a4a850e953e1dd327", size = 43447358, upload-time = "2021-03-10T14:01:17.827Z" },
+    { url = "https://files.pythonhosted.org/packages/37/97/5d3b222b924fa2ed4c2488925155cd0b03fd5d09ee1cfcf7c553c11c9f66/PyQt5_Qt5-5.15.2-py3-none-win_amd64.whl", hash = "sha256:750b78e4dba6bdf1607febedc08738e318ea09e9b10aea9ff0d73073f11f6962", size = 50075158, upload-time = "2021-03-10T14:05:20.868Z" },
+]
+
+[[package]]
+name = "pyqt5-qt5"
+version = "5.15.19"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.13' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'emscripten'",
+    "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/06/af/c0e00d353cad261ee9ccd5f6039b7ef4e09a1cb9a22c6a4b233854f6fa30/pyqt5_qt5-5.15.19-py3-none-macosx_10_13_x86_64.whl", hash = "sha256:cac6b78e4805848c25979a0622660251070781b6b4f810688a960cb44d1ae5a2", size = 39777655, upload-time = "2026-05-21T09:12:43.94Z" },
+    { url = "https://files.pythonhosted.org/packages/1c/d0/fd4876b90bbadaa92444ff452ab78d9ba839014a6d303e77d29c0c591631/pyqt5_qt5-5.15.19-py3-none-macosx_11_0_arm64.whl", hash = "sha256:66fa299dcdea1f430edbd6f6ca3dcb20430f19c508d13e3aa851d19034b7be7e", size = 36838788, upload-time = "2026-05-21T09:12:59.334Z" },
+    { url = "https://files.pythonhosted.org/packages/de/a0/dd9889ed9bf100d6d8b9d608b2689dc2a7f871f9489a0c563a8cf78c329f/pyqt5_qt5-5.15.19-py3-none-manylinux2014_x86_64.whl", hash = "sha256:31421d9c31fb29a8faee4b8b3c32658fb51a9e8c4c708075121162fa44faf80e", size = 60933242, upload-time = "2026-05-21T09:13:16.308Z" },
 ]
 
 [[package]]
@@ -1840,7 +1887,13 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/e0/5d/778b6bb5d65c32e40ab8bd2b40e218108a31e323c5e8c026895da7833444/pyqt5_sip-12.20.1.tar.gz", hash = "sha256:b94f0c7cf8f6335adb90aab1981756c94e1250854dbcc209271ba8c058c4ddbb", size = 107025, upload-time = "2026-11-11T12:32:21.133Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/98/94/3b3c8476d173fc1fbdd836d4fa73c7c3a072512d44b9bf137a64c9580401/pyqt5_sip-12.20.1-cp312-cp312-macosx_10_9_universal2.whl", hash = "sha256:9f5c9571c09ad76818797f5a478e2822f4cbff856d784e43932d066ecfaa010e", size = 125601, upload-time = "2026-11-11T12:32:00.072Z" },
+    { url = "https://files.pythonhosted.org/packages/00/57/1e3d1c73662fb67ac50c02aa42d27600ce9adcd13a036e4283a705db8f6d/pyqt5_sip-12.20.1-cp312-cp312-manylinux_2_5_x86_64.manylinux1_x86_64.whl", hash = "sha256:b3df856ad5cb8399c52997ec67074e0295d7bcd2b35199fa0e6387f7c609e08a", size = 282881, upload-time = "2026-11-11T12:32:01.483Z" },
+    { url = "https://files.pythonhosted.org/packages/7f/e8/6d937bfecb183b0c46dd9132052955a6b500646006f13c0e384fdaed5000/pyqt5_sip-12.20.1-cp312-cp312-win32.whl", hash = "sha256:62e3e2ce307c7879c8b02867ecb84d3501a022e915ed3c97374069fa303d6982", size = 49707, upload-time = "2026-11-11T12:32:03.744Z" },
+    { url = "https://files.pythonhosted.org/packages/03/e8/3a9e98a9bde1d4d18a3f9c13e136d78145ad0b2b88b6378806fd24474ffa/pyqt5_sip-12.20.1-cp312-cp312-win_amd64.whl", hash = "sha256:c3f05d231d3a57d3fda6ed7edd83c376d0d42ec5d5f1f1558be26a86e1343440", size = 58368, upload-time = "2026-11-11T12:32:02.838Z" },
     { url = "https://files.pythonhosted.org/packages/21/2e/63a3632ba8ede2e1c627c518cbad248e52267ce3b37b1c1c0aa4c3981e79/pyqt5_sip-12.20.1-cp313-cp313-macosx_10_13_universal2.whl", hash = "sha256:49f6b284220aa9cad3901f24b964a7e722ec62dd3d9df9ede97dc436c7edd5f2", size = 125558, upload-time = "2026-11-11T12:32:04.799Z" },
+    { url = "https://files.pythonhosted.org/packages/02/d4/5b7d5ce8577faf7811209494cbae43ed0844a69cc9b8ff7562c24cab15d0/pyqt5_sip-12.20.1-cp313-cp313-manylinux_2_5_x86_64.manylinux1_x86_64.whl", hash = "sha256:f0a9f1eeae6ffe25f29b4e58bbd0cd77dfadbcc08de0fdab74f2f089c51a05b1", size = 282846, upload-time = "2026-11-11T12:32:06.064Z" },
+    { url = "https://files.pythonhosted.org/packages/e8/e5/ba6065d16cb9e7702389445b0e032df1b90694d6c78cd315b7b6cc2894a2/pyqt5_sip-12.20.1-cp313-cp313-win32.whl", hash = "sha256:056c141ffc479697f2dfd67198bc461c5a107c9fed4d0c283e0387c83ece5b26", size = 49673, upload-time = "2026-11-11T12:32:08.891Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/e9/3fba752019e4068be2cb4c4d7614f95c5a4c11148b1f8800c259b5cf39c2/pyqt5_sip-12.20.1-cp313-cp313-win_amd64.whl", hash = "sha256:fe8129359f904934bc1be1ef0be29bae96bb35bfc57fa6bb28b71f0cb918e47f", size = 58408, upload-time = "2026-11-11T12:32:07.613Z" },
 ]
 
 [[package]]
@@ -1865,11 +1918,20 @@ wheels = [
 ]
 
 [[package]]
+name = "pysquashfsimage"
+version = "0.9.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/62/b6/8a453795e78c743bb6d765b8288f86ecbba4e3522bcc1db534142062ec0e/PySquashfsImage-0.9.0.tar.gz", hash = "sha256:d3330ccd111ac2ef2cebf0c392077fe8608e2760862531d960ec9cb6c6d3655f", size = 44190, upload-time = "2023-07-02T23:41:10.785Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/28/f7/fa862ed72fbd05c930aeb979785fcfe33f9b874e639eb563f5ab9e46e277/PySquashfsImage-0.9.0-py2.py3-none-any.whl", hash = "sha256:a8ea154bf946f985c65fab7d8c08dc73da7ad47a0aebf0d13ae50ae56e369f90", size = 43220, upload-time = "2023-07-02T23:41:09.091Z" },
+]
+
+[[package]]
 name = "pytest"
 version = "9.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32'" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
     { name = "iniconfig" },
     { name = "packaging" },
     { name = "pluggy" },
@@ -1965,7 +2027,7 @@ name = "pyzmq"
 version = "27.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cffi", marker = "implementation_name == 'pypy'" },
+    { name = "cffi", marker = "implementation_name == 'pypy' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/e2/e1/ea46ab0d707219c098065a37d2add5b53d3b124241aa19429bcd0863e5b4/pyzmq-27.3.0.tar.gz", hash = "sha256:bbedb3d1d99babc625f1dd9d7438acefd442b36b75073fd6bc1ef7c0a4b96d56", size = 293249, upload-time = "2026-11-04T00:31:33.068Z" }
 wheels = [
@@ -1994,14 +2056,85 @@ wheels = [
 name = "qblox-instruments"
 version = "0.14.2"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.13' and sys_platform == 'win32'",
+    "python_full_version >= '3.13' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'emscripten'",
+    "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+]
 dependencies = [
-    { name = "fastjsonschema" },
-    { name = "ifaddr" },
-    { name = "numpy" },
-    { name = "qcodes" },
-    { name = "spirack" },
+    { name = "fastjsonschema", marker = "extra == 'group-12-tergite-twin-quantify-scheduler'" },
+    { name = "ifaddr", marker = "extra == 'group-12-tergite-twin-quantify-scheduler'" },
+    { name = "numpy", marker = "extra == 'group-12-tergite-twin-quantify-scheduler'" },
+    { name = "qcodes", marker = "extra == 'group-12-tergite-twin-quantify-scheduler'" },
+    { name = "spirack", marker = "extra == 'group-12-tergite-twin-quantify-scheduler'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/9e/3b/b6371da7190c080530e731979f755d58310f6649e73dd0472b1810193aaa/qblox_instruments-0.14.2.tar.gz", hash = "sha256:92a3a6c5530cbaf912a525147314c7de4fe23897d5824ad798fd02e7f179c03f", size = 1349262, upload-time = "2024-11-12T16:40:36.177Z" }
+
+[[package]]
+name = "qblox-instruments"
+version = "1.3.1"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "python_full_version >= '3.13' and sys_platform == 'win32'",
+    "python_full_version >= '3.13' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'emscripten'",
+    "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+]
+dependencies = [
+    { name = "configparser", marker = "extra == 'group-12-tergite-twin-qblox-scheduler' or extra != 'group-12-tergite-twin-quantify-scheduler'" },
+    { name = "fastjsonschema", marker = "extra == 'group-12-tergite-twin-qblox-scheduler' or extra != 'group-12-tergite-twin-quantify-scheduler'" },
+    { name = "ifaddr", marker = "extra == 'group-12-tergite-twin-qblox-scheduler' or extra != 'group-12-tergite-twin-quantify-scheduler'" },
+    { name = "numpy", marker = "extra == 'group-12-tergite-twin-qblox-scheduler' or extra != 'group-12-tergite-twin-quantify-scheduler'" },
+    { name = "pysquashfsimage", marker = "extra == 'group-12-tergite-twin-qblox-scheduler' or extra != 'group-12-tergite-twin-quantify-scheduler'" },
+    { name = "qcodes", marker = "extra == 'group-12-tergite-twin-qblox-scheduler' or extra != 'group-12-tergite-twin-quantify-scheduler'" },
+    { name = "spirack", marker = "extra == 'group-12-tergite-twin-qblox-scheduler' or extra != 'group-12-tergite-twin-quantify-scheduler'" },
+    { name = "strenum", marker = "extra == 'group-12-tergite-twin-qblox-scheduler' or extra != 'group-12-tergite-twin-quantify-scheduler'" },
+    { name = "typing-extensions", marker = "extra == 'group-12-tergite-twin-qblox-scheduler' or extra != 'group-12-tergite-twin-quantify-scheduler'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/c0/40/83685c0cb8c57777b7c1a2a8cdf59ca0aaa9fa5ea75917e91b5cb138df6e/qblox_instruments-1.3.1.tar.gz", hash = "sha256:abde1a61611d864f2ef1f6ea7b90d144e08d015b5b2d8376e7dcdb668c86ca78", size = 4207916, upload-time = "2026-08-13T14:55:25.443Z" }
+
+[[package]]
+name = "qblox-scheduler"
+version = "1.0.0b6"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cachetools" },
+    { name = "columnar" },
+    { name = "dataclasses-json" },
+    { name = "fastjsonschema" },
+    { name = "h5netcdf" },
+    { name = "jinja2" },
+    { name = "matplotlib" },
+    { name = "netcdf4", version = "1.7.1.post2", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.13' and extra == 'group-12-tergite-twin-qblox-scheduler') or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "netcdf4", version = "1.7.5.1.post1", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.13' and extra == 'group-12-tergite-twin-qblox-scheduler') or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "networkx" },
+    { name = "numpy" },
+    { name = "pandas", extra = ["output-formatting"], marker = "extra == 'group-12-tergite-twin-qblox-scheduler'" },
+    { name = "pathvalidate" },
+    { name = "plotly" },
+    { name = "pydantic" },
+    { name = "pydantic-core" },
+    { name = "pyqt5-qt5", version = "5.15.2", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'win32' and extra == 'group-12-tergite-twin-qblox-scheduler') or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "pyqt5-qt5", version = "5.15.19", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform != 'win32' and extra == 'group-12-tergite-twin-qblox-scheduler') or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "qblox-instruments", version = "1.3.1", source = { registry = "https://pypi.org/simple" } },
+    { name = "qcodes" },
+    { name = "quantify-core" },
+    { name = "rich", extra = ["jupyter"], marker = "extra == 'group-12-tergite-twin-qblox-scheduler'" },
+    { name = "ruamel-yaml" },
+    { name = "scipy" },
+    { name = "tqdm" },
+    { name = "xarray", extra = ["io"], marker = "extra == 'group-12-tergite-twin-qblox-scheduler'" },
+    { name = "xxhash" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/20/90/fdb02d4b9c2fb2ca2e5281e21cb8a420114c99271d9d9998797daf8ffa01/qblox_scheduler-1.0.0b6.tar.gz", hash = "sha256:b737d752c06a774394622ab94250cb1245fade4a5753f29cf44a6e7606aa84d9", size = 3948387, upload-time = "2026-07-10T15:07:47.234Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ad/2f/48475735ec354559f452cf899956be04e6f222b8a32fbe4040624066955e/qblox_scheduler-1.0.0b6-py3-none-any.whl", hash = "sha256:eeb2694a9d306b3ef43277684c782a601989c311f2061d77125f17d046371008", size = 545616, upload-time = "2026-07-10T15:07:41.605Z" },
+]
 
 [[package]]
 name = "qcodes"
@@ -2077,7 +2210,7 @@ dependencies = [
     { name = "matplotlib" },
     { name = "methodtools" },
     { name = "numpy" },
-    { name = "pyqt5", marker = "sys_platform == 'darwin'" },
+    { name = "pyqt5" },
     { name = "pyqtgraph" },
     { name = "qcodes" },
     { name = "qcodes-loop" },
@@ -2085,7 +2218,7 @@ dependencies = [
     { name = "scipy" },
     { name = "typing-extensions" },
     { name = "uncertainties" },
-    { name = "xarray", extra = ["io"] },
+    { name = "xarray", extra = ["io"], marker = "extra == 'group-12-tergite-twin-qblox-scheduler' or extra == 'group-12-tergite-twin-quantify-scheduler'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/0d/90/ff25aa0a5fbb4c1fe2d11a43669e3c77e4f46b255ca97394729974987491/quantify_core-0.8.3.tar.gz", hash = "sha256:aa7bb765b636492e0bf2dd669791a9b829b48397cc6bace3868b26e22093e630", size = 6125173, upload-time = "2025-07-23T13:59:07.161Z" }
 wheels = [
@@ -2104,14 +2237,14 @@ dependencies = [
     { name = "matplotlib" },
     { name = "networkx" },
     { name = "numpy" },
-    { name = "pandas", extra = ["output-formatting"] },
+    { name = "pandas", extra = ["output-formatting"], marker = "extra == 'group-12-tergite-twin-quantify-scheduler'" },
     { name = "pathvalidate" },
     { name = "plotly" },
     { name = "pydantic" },
-    { name = "qblox-instruments" },
+    { name = "qblox-instruments", version = "0.14.2", source = { registry = "https://pypi.org/simple" } },
     { name = "qcodes" },
     { name = "quantify-core" },
-    { name = "rich", extra = ["jupyter"] },
+    { name = "rich", extra = ["jupyter"], marker = "extra == 'group-12-tergite-twin-quantify-scheduler'" },
     { name = "scipy" },
     { name = "xxhash" },
 ]
@@ -2127,7 +2260,7 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "attrs" },
     { name = "rpds-py" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/22/f5/df4e9027acead3ecc63e50fe1e36aca1523e1719559c499951bb4b53188f/referencing-0.37.0.tar.gz", hash = "sha256:44aefc3142c5b842538163acb373e24cce6632bd54bdb01b21ad5863489f50d8", size = 78036, upload-time = "2025-10-13T15:30:48.871Z" }
 wheels = [
@@ -2402,23 +2535,23 @@ resolution-markers = [
     "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
-    { name = "alabaster" },
-    { name = "babel" },
-    { name = "colorama", marker = "sys_platform == 'win32'" },
-    { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" } },
-    { name = "imagesize" },
-    { name = "jinja2" },
-    { name = "packaging" },
-    { name = "pygments" },
-    { name = "requests" },
-    { name = "roman-numerals" },
-    { name = "snowballstemmer" },
-    { name = "sphinxcontrib-applehelp" },
-    { name = "sphinxcontrib-devhelp" },
-    { name = "sphinxcontrib-htmlhelp" },
-    { name = "sphinxcontrib-jsmath" },
-    { name = "sphinxcontrib-qthelp" },
-    { name = "sphinxcontrib-serializinghtml" },
+    { name = "alabaster", marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "babel", marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "colorama", marker = "(python_full_version < '3.13' and sys_platform == 'win32') or (python_full_version >= '3.13' and extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler') or (sys_platform != 'win32' and extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "imagesize", marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "jinja2", marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "packaging", marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "pygments", marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "requests", marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "roman-numerals", marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "snowballstemmer", marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "sphinxcontrib-applehelp", marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "sphinxcontrib-devhelp", marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "sphinxcontrib-htmlhelp", marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "sphinxcontrib-jsmath", marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "sphinxcontrib-qthelp", marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "sphinxcontrib-serializinghtml", marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/fc/73/567727fc8c8d85bc3adc88a246e12937cfda8d565cf1d80e85bceaa61fe5/sphinx-9.1.1.tar.gz", hash = "sha256:48b627f02908f22c601b3ba9c7b17265b4f315dd05c8bc64cd4da41183f44fbc", size = 8725638, upload-time = "2026-10-20T00:41:13.96Z" }
 wheels = [
@@ -2435,23 +2568,23 @@ resolution-markers = [
     "python_full_version >= '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
-    { name = "alabaster" },
-    { name = "babel" },
-    { name = "colorama", marker = "sys_platform == 'win32'" },
-    { name = "docutils", version = "0.23.1", source = { registry = "https://pypi.org/simple" } },
-    { name = "imagesize" },
-    { name = "jinja2" },
-    { name = "packaging" },
-    { name = "pygments" },
-    { name = "requests" },
-    { name = "roman-numerals" },
-    { name = "snowballstemmer" },
-    { name = "sphinxcontrib-applehelp" },
-    { name = "sphinxcontrib-devhelp" },
-    { name = "sphinxcontrib-htmlhelp" },
-    { name = "sphinxcontrib-jsmath" },
-    { name = "sphinxcontrib-qthelp" },
-    { name = "sphinxcontrib-serializinghtml" },
+    { name = "alabaster", marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "babel", marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "colorama", marker = "(python_full_version >= '3.13' and sys_platform == 'win32') or (python_full_version < '3.13' and extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler') or (sys_platform != 'win32' and extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "docutils", version = "0.23.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "imagesize", marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "jinja2", marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "packaging", marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "pygments", marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "requests", marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "roman-numerals", marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "snowballstemmer", marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "sphinxcontrib-applehelp", marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "sphinxcontrib-devhelp", marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "sphinxcontrib-htmlhelp", marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "sphinxcontrib-jsmath", marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "sphinxcontrib-qthelp", marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "sphinxcontrib-serializinghtml", marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/64/d4/413466f0be8b1cb0e3e43893a148b96d7462d0923d82b4166b21afc5f30c/sphinx-9.2.0.tar.gz", hash = "sha256:90470459f3cab15d9dfed146c71cf77694b0445df17b2e0e69059cb9f7fc9ee4", size = 8782438, upload-time = "2026-10-21T00:05:15.019Z" }
 wheels = [
@@ -2463,8 +2596,8 @@ name = "sphinx-copybutton"
 version = "0.5.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/fc/2b/a964715e7f5295f77509e59309959f4125122d648f86b4fe7d70ca1d882c/sphinx-copybutton-0.5.2.tar.gz", hash = "sha256:4cf17c82fb9646d1bc9ca92ac280813a3b605d8c421225fd9913154103ee1fbd", size = 23039, upload-time = "2023-04-14T08:10:22.998Z" }
 wheels = [
@@ -2553,6 +2686,15 @@ wheels = [
 ]
 
 [[package]]
+name = "strenum"
+version = "0.5.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/80/c6/08eb36e25f318037c93ae16f75e515e95ebf2801e42428d10b7ff332f9dd/strenum-0.5.0.tar.gz", hash = "sha256:9c50a5ce647c0a625ac25c1b719039e745466b6a04bd001aee6376381d8cdce7", size = 148156, upload-time = "2026-10-31T20:37:54.911Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/04/94/598975013306c83df1820bf6cf7424da43c98eff190d528b733be615e8c6/strenum-0.5.0-py3-none-any.whl", hash = "sha256:f23a35daa03c948885d616463f75ebb0f179cb13acd17c3ac3b2394bfc343967", size = 9101, upload-time = "2026-10-31T20:37:53.712Z" },
+]
+
+[[package]]
 name = "tabulate"
 version = "0.10.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2568,7 +2710,8 @@ source = { editable = "." }
 dependencies = [
     { name = "numpy" },
     { name = "pydantic" },
-    { name = "qblox-instruments" },
+    { name = "qblox-instruments", version = "0.14.2", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-12-tergite-twin-quantify-scheduler'" },
+    { name = "qblox-instruments", version = "1.3.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'group-12-tergite-twin-qblox-scheduler' or extra != 'group-12-tergite-twin-quantify-scheduler'" },
     { name = "qcodes" },
     { name = "scipy" },
 ]
@@ -2583,22 +2726,28 @@ docs = [
     { name = "myst-parser" },
     { name = "packaging" },
     { name = "pydata-sphinx-theme" },
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
     { name = "sphinx-copybutton" },
+]
+qblox-scheduler = [
+    { name = "qblox-instruments", version = "1.3.1", source = { registry = "https://pypi.org/simple" } },
+    { name = "qblox-scheduler" },
+]
+quantify-scheduler = [
+    { name = "quantify-scheduler" },
 ]
 test = [
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-xdist" },
-    { name = "quantify-scheduler" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "numpy", specifier = ">=2.0" },
     { name = "pydantic", specifier = ">=2.11.3,<3" },
-    { name = "qblox-instruments", specifier = "~=0.14.2" },
+    { name = "qblox-instruments", specifier = ">=0.14.2,!=0.15.*,!=0.16.*,!=0.17.*,!=1.0.*,!=1.1.*,!=1.2.*,<1.4" },
     { name = "qcodes", specifier = ">=0.49,<0.57" },
     { name = "scipy", specifier = ">=1.14.1" },
 ]
@@ -2616,11 +2765,15 @@ docs = [
     { name = "sphinx", specifier = ">=8.2" },
     { name = "sphinx-copybutton", specifier = ">=0.5.2" },
 ]
+qblox-scheduler = [
+    { name = "qblox-instruments", specifier = "~=1.3.1" },
+    { name = "qblox-scheduler", specifier = "==1.0.0b6" },
+]
+quantify-scheduler = [{ name = "quantify-scheduler", specifier = "~=0.22.2" }]
 test = [
     { name = "pytest", specifier = ">=8.3.3" },
     { name = "pytest-cov", specifier = ">=7.0.0" },
     { name = "pytest-xdist", specifier = ">=3.6" },
-    { name = "quantify-scheduler", specifier = "~=0.22.2" },
 ]
 
 [[package]]
@@ -2677,7 +2830,7 @@ name = "tqdm"
 version = "4.70.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "colorama", marker = "sys_platform == 'win32'" },
+    { name = "colorama", marker = "sys_platform == 'win32' or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/0d/ea/b2a5bd54b28a324dae8211928b2d730b6547500342c7e6c6dea08bd0a485/tqdm-4.70.1.tar.gz", hash = "sha256:cefd0eca11b2a37a3aee776544d4f4ae913f02688135b5556b8788dfa474afc4", size = 171846, upload-time = "2026-09-11T07:25:16.601Z" }
 wheels = [
@@ -2914,8 +3067,8 @@ io = [
     { name = "cftime" },
     { name = "fsspec" },
     { name = "h5netcdf" },
-    { name = "netcdf4", version = "1.7.1.post2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "netcdf4", version = "1.7.5.1.post1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "netcdf4", version = "1.7.1.post2", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.13' and extra == 'group-12-tergite-twin-qblox-scheduler') or (python_full_version < '3.13' and extra == 'group-12-tergite-twin-quantify-scheduler') or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
+    { name = "netcdf4", version = "1.7.5.1.post1", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.13' and extra == 'group-12-tergite-twin-qblox-scheduler') or (python_full_version >= '3.13' and extra == 'group-12-tergite-twin-quantify-scheduler') or (extra == 'group-12-tergite-twin-qblox-scheduler' and extra == 'group-12-tergite-twin-quantify-scheduler')" },
     { name = "pooch" },
     { name = "pydap" },
     { name = "scipy" },

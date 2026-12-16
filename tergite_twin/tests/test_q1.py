@@ -37,6 +37,62 @@ def test_a_loop_runs_its_body_its_count_of_times():
     assert timeline.duration == 300
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        "reset_ph\n set_ph_delta 7\n set_freq 400\n play 0,1,20\n acquire 0,R1,40\n add R1,1,R1",
+        # an averaged run takes its bins from the same one each shot
+        "acquire 0,R1,20\n add R1,1,R1\n acquire 0,R1,20\n add R1,1,R1\n sub R1,2,R1",
+        # phases that no reset stops
+        "set_ph_delta 123456789\n set_awg_gain 9,9\n upd_param 8\n wait 93",
+        # a sweep within each shot
+        "move 5,R2\n move 0,R3\n in: add R3,9,R3\n set_awg_gain R3,R3\n play 0,0,8\n loop R2,@in",
+    ],
+)
+def test_a_folded_run_expands_to_the_whole_one(body):
+    program = parse_program(
+        f"move 9,R0\n move 2,R1\n wait 12\n shot: {body}\n loop R0,@shot\n add R1,2,R1\n stop"
+    )
+    whole = run_program(program, 1.3e6)
+
+    folded = run_program(program, 1.3e6, should_fold=True)
+
+    assert folded.repeats[-1].count == 5
+    expanded = folded.expand()
+    assert expanded.duration == whole.duration
+    assert expanded.plays == whole.plays
+    assert expanded.acquisitions == whole.acquisitions
+    for got, expected in zip(expanded.updates, whole.updates, strict=True):
+        assert got._replace(nco_phase=0, nco_offset=0) == expected._replace(
+            nco_phase=0, nco_offset=0
+        )
+        for phase in ("nco_phase", "nco_offset"):
+            turn = getattr(got, phase) - getattr(expected, phase)
+            assert math.remainder(turn, 2 * math.pi) == pytest.approx(0, abs=1e-9)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        # a register that each shot sweeps
+        "add R1,9,R1\n set_awg_gain R1,R1\n play 0,0,8",
+        # the shot's own number
+        "move R0,R2\n acquire 0,R2,8",
+        # a branch on how far the bins are
+        "acquire 0,R1,8\n add R1,1,R1\n jlt R1,5,@next\n move 0,R1\n next: nop",
+        "acquire 0,R1,8\n add R1,1,R1\n cmp R1,5\n jb @next\n move 0,R1\n next: nop",
+        # what the last shot set
+        "upd_param 8\n set_awg_gain R0,R0",
+    ],
+)
+def test_a_run_whose_shots_differ_is_not_folded(body):
+    program = parse_program(
+        f"move 9,R0\n move 2,R1\n shot: {body}\n loop R0,@shot\n stop"
+    )
+
+    assert run_program(program, should_fold=True) == run_program(program)
+
+
 def test_parameters_take_effect_at_the_next_play_not_when_set():
     timeline = run(
         """
@@ -85,7 +141,7 @@ def test_the_nco_phase_runs_at_its_frequency_between_updates():
     )
 
 
-def test_a_phase_delta_of_a_quarter_of_its_steps_turns_the_nco_back_a_quarter():
+def test_a_phase_delta_of_a_quarter_of_its_steps_offsets_the_nco_a_quarter():
     timeline = run(
         """
         set_ph_delta 250000000
@@ -94,7 +150,8 @@ def test_a_phase_delta_of_a_quarter_of_its_steps_turns_the_nco_back_a_quarter():
         """
     )
 
-    assert timeline.updates[0].nco_phase == pytest.approx(-math.pi / 2)
+    assert timeline.updates[0].nco_phase == 0.0
+    assert timeline.updates[0].nco_offset == pytest.approx(math.pi / 2)
 
 
 def test_a_phase_reset_clears_the_accumulated_and_the_set_phase():
@@ -159,6 +216,94 @@ def test_conditional_jumps_compare_unsigned():
     )
 
     assert [play.waveforms for play in timeline.plays] == [(1, 1)]
+
+
+def test_a_loop_may_count_down_and_jump_while_its_count_is_not_zero():
+    timeline = run(
+        """
+        move 3,R0
+        body: play 0,1,20
+         sub R0,1,R0
+         jnz @body
+        stop
+        """
+    )
+
+    assert [play.time for play in timeline.plays] == [0, 20, 40]
+
+
+@pytest.mark.parametrize(
+    "a, b, taken",
+    [
+        (5, 5, {"jz", "jno", "jns", "jge", "jle", "jae", "jbe"}),
+        (6, 5, {"jnz", "jno", "jns", "jg", "jge", "ja", "jae"}),
+        (-1, 5, {"jnz", "jno", "js", "jl", "jle", "ja", "jae"}),
+        (-(2**31), 1, {"jnz", "jo", "jns", "jl", "jle", "ja", "jae"}),
+        (2**31 - 1, -1, {"jnz", "jo", "js", "jg", "jge", "jb", "jbe"}),
+    ],
+)
+def test_jumps_after_a_comparison_are_taken_as_its_flags_say(a, b, taken):
+    jumps = [
+        "jz",
+        "jnz",
+        "jo",
+        "jno",
+        "js",
+        "jns",
+        "jg",
+        "jge",
+        "jl",
+        "jle",
+        "ja",
+        "jae",
+        "jb",
+        "jbe",
+    ]
+
+    played = {
+        jump: not run(
+            f"""
+            move {a},R0
+            cmp R0,{b}
+            {jump} @end
+            play 0,0,4
+            end: stop
+            """
+        ).plays
+        for jump in jumps
+    }
+
+    assert {jump for jump, is_taken in played.items() if is_taken} == taken
+
+
+@pytest.mark.parametrize(
+    "instruction, expected",
+    [
+        ("sub 5,R0,R1", -12),
+        ("asr R0,1,R1", -4),
+        ("lsr R0,31,R1", 1),
+        ("lsl R0,2,R1", -28),
+        ("muls16 R0,3,R1", -21),
+        ("mulu16 R0,1,R1", 65529),
+        ("muls32l R0,3,R1", -21),
+        ("muls32h R0,3,R1", -1),
+        ("mulu32h R0,3,R1", 2),
+    ],
+)
+def test_a_calculation_on_minus_seven_gives(instruction, expected):
+    timeline = run(
+        f"""
+        move -7,R0
+        {instruction}
+        cmp R1,{expected}
+        jz @right
+        stop
+        right: play 0,0,4
+        stop
+        """
+    )
+
+    assert len(timeline.plays) == 1
 
 
 @pytest.mark.parametrize(

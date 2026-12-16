@@ -7,8 +7,16 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+### Added
+
+- Added support for qblox-instruments 1.3 beside 0.14, so that schedules qblox-scheduler 1.0.0b6 compiles play on the twin; it could not be installed with either, nor with bragi-quantum
+- Added the arithmetic and jumps of Qblox's newer Q1 instruction set, which qblox-scheduler's hardware agent compiles loops to; the twin refused every program with one
+- Added `Transmon.phase_direction`, with which a transmon's carrier runs `"ahead"` by a phase shift, as Qblox documents, instead of `"behind"`; bragi-quantum's Ramsey fringes corrected a frequency the wrong way
+- Added `TwinCluster.lab`, by which a caller tells a twin from a cluster
+
 ### Changed
 
+- Changed a loop over shots to play its first three and repeat them for the rest, with the same results; each shot was played on its own, and a thousand shots of randomized benchmarking took 75 times as long
 - Changed the tutorial and the examples to install from PyPI alone; they had users clone the repository for a compiler that `pip` installs, on Apple silicon too
 
 ## [2026.12.0] - 2026-12-15

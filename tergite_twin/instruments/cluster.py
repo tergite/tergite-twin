@@ -12,6 +12,7 @@
 """A twin of a Qblox cluster: qblox-instruments' own driver, its modules wired to a lab."""
 
 from collections.abc import Mapping
+from typing import Any
 
 from qblox_instruments import Cluster, ClusterType
 
@@ -36,7 +37,12 @@ class TwinCluster(Cluster):
     drives it: the instrument coordinator, the compiler's settings and programs, the driver.
     """
 
-    def __init__(self, name: str, lab: Lab, modules: Mapping[int, ClusterType]) -> None:
+    def __init__(
+        self,
+        name: str,
+        lab: Lab,
+        modules: Mapping[int, ClusterType],
+    ) -> None:
         """Makes the cluster.
 
         Args:
@@ -57,8 +63,21 @@ class TwinCluster(Cluster):
         # the driver keeps no state of its own in a module's transport, so the twins take
         # the dummies' places once it has found the modules
         twins = self._transport._modules  # pylint: disable=protected-access
+        # from 1.x on, the driver talks to each module on a connection of its own
+        has_connections = hasattr(self, "_destroy_mod_handles")
         for slot, module_type in modules.items():
+            if has_connections:
+                self._destroy_mod_handles(slot)
+            replaced = twins[str(slot)]
             twins[str(slot)] = TwinModuleTransport(module_type, slot, self._run_pending)
+            if has_connections:
+                self._create_mod_handles(slot)
+                _close_event_loop(replaced)
+
+    @property
+    def lab(self) -> Lab:
+        """The chip and its wiring that the modules drive."""
+        return self._lab
 
     def _run_pending(self) -> None:
         """Runs every module's started sequencers together on the lab, and writes their bins."""
@@ -75,3 +94,11 @@ class TwinCluster(Cluster):
             for (slot, sequencer), acquisitions in bins.items():
                 if slot == twin.slot:
                     twin.write_bins(sequencer, acquisitions)
+
+
+def _close_event_loop(transport: Any) -> None:
+    """Closes the event loop a transport made for itself, which the driver leaves open."""
+    loop = transport._loop  # pylint: disable=protected-access
+    is_shared = transport._loop_threaded  # pylint: disable=protected-access
+    if not is_shared and not loop.is_running():
+        loop.close()

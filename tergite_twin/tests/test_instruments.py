@@ -10,24 +10,26 @@
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
 
+import asyncio
+
 import numpy as np
 import pytest
 from qblox_instruments import ClusterType
 from qcodes import Instrument
-from quantify_scheduler import Schedule
-from quantify_scheduler.operations import (
-    Measure,
-    NumericalPulse,
-    Reset,
-    SetClockFrequency,
-    ShiftClockPhase,
-    SquarePulse,
-)
-from quantify_scheduler.resources import ClockResource
 
 from tergite_twin.exc import TwinError
 from tergite_twin.instruments import TwinCluster
 from tergite_twin.lab import Lab
+from tergite_twin.tests.utils.compiler import (
+    ClockResource,
+    Measure,
+    NumericalPulse,
+    Reset,
+    Schedule,
+    SetClockFrequency,
+    ShiftClockPhase,
+    SquarePulse,
+)
 from tergite_twin.tests.utils.cz import CZ_FREQUENCY, MIXER_FREQUENCY, get_cz_envelope
 from tergite_twin.tests.utils.lab import (
     PI_LENGTH,
@@ -36,6 +38,7 @@ from tergite_twin.tests.utils.lab import (
     get_wiring,
 )
 from tergite_twin.tests.utils.scheduler import (
+    MODULES,
     get_cluster,
     get_coupled_cluster,
     get_coupled_device,
@@ -58,7 +61,7 @@ def get_rabi(amplitudes: int, shots: int) -> Schedule:
         schedule.add(Reset("q0"))
         schedule.add(
             SquarePulse(
-                amp=amplitude,
+                amplitude,
                 duration=PI_LENGTH * 1e-9,
                 port="q0:mw",
                 clock="q0.01",
@@ -99,7 +102,7 @@ def test_resonator_spectroscopy_finds_the_dip_of_the_ground_state():
     frequencies = RESONATOR_FREQUENCY + np.linspace(-1e6, 1e6, 21)
     schedule = Schedule("spectroscopy", repetitions=1)
     for index, frequency in enumerate(frequencies):
-        schedule.add(SetClockFrequency(clock="q0.ro", clock_freq_new=frequency))
+        schedule.add(SetClockFrequency("q0.ro", frequency))
         schedule.add(Measure("q0", acq_index=index))
 
     readings = run_schedule(get_cluster(), get_device(), schedule)
@@ -109,12 +112,18 @@ def test_resonator_spectroscopy_finds_the_dip_of_the_ground_state():
     )
 
 
-def test_a_clock_phase_shift_turns_later_pulses_as_a_virtual_z_of_quantifys_gates():
-    """X90, Rz(90), then a quarter turn of phase 90, which together turn |0> to |1>"""
+@pytest.mark.parametrize(
+    "phase_direction, expected",
+    [("behind", [0.5, 1.0, 0.0]), ("ahead", [0.5, 0.0, 1.0])],
+)
+def test_a_clock_phase_shift_turns_later_pulses_against_their_own_phase_or_with_it(
+    phase_direction, expected
+):
+    """X90, Rz(90), then a quarter turn of phase 90: as gates, they turn |0> to |1>"""
     schedule = Schedule("virtual_z", repetitions=300)
     schedule.add(Reset("q0"))
     schedule.add(Measure("q0", acq_index=0))
-    for index, phase in enumerate((0.0, 90.0), start=1):
+    for index, phase in enumerate((0.0, 90.0, -90.0), start=1):
         schedule.add(Reset("q0"))
         schedule.add(get_half_turns("q0", 1))
         schedule.add(ShiftClockPhase(phase_shift=90.0, clock="q0.01"))
@@ -130,11 +139,10 @@ def test_a_clock_phase_shift_turns_later_pulses_as_a_virtual_z_of_quantifys_gate
         schedule.add(ShiftClockPhase(phase_shift=-90.0, clock="q0.01"))
         schedule.add(Measure("q0", acq_index=index))
 
-    readings = run_schedule(get_cluster(), get_device(), schedule)
+    readings = run_schedule(get_cluster(phase_direction), get_device(), schedule)
 
     excitations = get_excitations(readings)
-    assert excitations[2] == pytest.approx(1.0, abs=0.1)
-    assert excitations[1] == pytest.approx(0.5, abs=0.15)
+    assert excitations[1:] == pytest.approx(expected, abs=0.15)
 
 
 def test_a_program_the_assembler_rejects_is_refused_as_on_hardware(
@@ -159,6 +167,19 @@ def test_a_module_the_twin_cannot_play_is_refused():
 
     with pytest.raises(TwinError, match=r"\[3\]"):
         TwinCluster("cluster", lab, {3: ClusterType.CLUSTER_QTM})
+
+
+def test_a_twin_keeps_one_event_loop_open_for_each_connection_in_use(monkeypatch):
+    loops = []
+    make_loop = asyncio.new_event_loop
+    monkeypatch.setattr(
+        asyncio, "new_event_loop", lambda: loops.append(make_loop()) or loops[-1]
+    )
+
+    get_cluster()
+
+    # the cluster's and its modules'; the driver before 1.x makes none
+    assert sum(not loop.is_closed() for loop in loops) <= 1 + len(MODULES)
 
 
 def get_conditional_ramsey(phases: np.ndarray, shots: int) -> Schedule:
@@ -197,7 +218,7 @@ def get_conditional_ramsey(phases: np.ndarray, shots: int) -> Schedule:
 def get_half_turns(name: str, quarters: int) -> SquarePulse:
     """Gets a square pulse that turns a transmon by quarters of a turn."""
     return SquarePulse(
-        amp=quarters / 2,
+        quarters / 2,
         duration=PI_LENGTH * 1e-9,
         port=f"{name}:mw",
         clock=f"{name}.01",

@@ -19,6 +19,11 @@ jobs:
     strategy:
       matrix:
         python-version: [ "3.12", "3.13" ]
+        # each brings the qblox-instruments it is for
+        compiler: [ "quantify-scheduler", "qblox-scheduler" ]
+    env:
+      # `uv run` would otherwise bring the default compiler back
+      UV_NO_SYNC: "1"
 
     steps:
       - uses: actions/checkout@v4
@@ -27,8 +32,13 @@ jobs:
         with:
           version: "0.11.26"
           python-version: ${{ matrix.python-version }}
+      - name: Install Qt's system library
+        # qblox-scheduler imports Qt, which needs it
+        run: sudo apt-get update && sudo apt-get install -y libgl1
       - name: Install dependencies
-        run: uv sync --locked --all-groups
+        run: >-
+          uv sync --locked --no-default-groups --group dev --group docs --group test
+          --group ${{ matrix.compiler }}
       - name: Format
         run: uv run --locked ruff format --check tergite_twin dev examples docs
       - name: Lint
