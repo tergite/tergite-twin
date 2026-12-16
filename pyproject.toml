@@ -78,10 +78,11 @@ qblox-scheduler = [
 [tool.uv]
 default-groups = ["dev", "docs", "test", "quantify-scheduler"]
 conflicts = [[{ group = "quantify-scheduler" }, { group = "qblox-scheduler" }]]
-# quantify-core pins a PyQt5 that has no wheel for Apple silicon
+# Windows has wheels only up to 5.15.2, which has none for Apple silicon; both that and
+# Linux have them from 5.15.14
 override-dependencies = [
-    "pyqt5==5.15.11; sys_platform == 'darwin'",
-    "pyqt5-qt5==5.15.11; sys_platform == 'darwin'",
+    "pyqt5-qt5<=5.15.2; sys_platform == 'win32'",
+    "pyqt5-qt5>=5.15.14; sys_platform != 'win32'",
 ]
 
 [project.urls]

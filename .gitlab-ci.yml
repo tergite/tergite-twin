@@ -33,6 +33,8 @@ test_lint_build:
     # measures the same lines as coverage's default core, at almost none of its cost
     COVERAGE_CORE: sysmon
   script:
+    # qblox-scheduler imports Qt, which needs it
+    - apt-get update && apt-get install -y libgl1
     - pip install uv==0.11.26
     - uv sync --locked --no-default-groups --group dev --group docs --group test --group $COMPILER
     # print the status of the code
