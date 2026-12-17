@@ -12,6 +12,27 @@ The bias current comes from outside the cluster, such as an SPI rack, so set it 
 lab.set_current("c", 0.5e-3)  # in amperes
 ```
 
+Code that drives the rack itself can have a twin of it. Give the coupler an output of one of the rack's S4g modules in
+the wiring:
+
+```toml
+[biases.c]
+module = 2
+dac = 1
+```
+
+Then pass your code a `TwinSpiRack`, qblox-instruments' `SpiRack` on the same lab as the `TwinCluster`:
+
+```python
+from tergite_twin.instruments import TwinSpiRack
+
+rack = TwinSpiRack("spi_rack", lab)
+rack.add_spi_module(2, "S4g")
+rack.module2.dac1.current(0.5e-3)
+```
+
+A ramp ends at once, and the currents outlast the rack: one opened later on the same lab finds them.
+
 The coupler's flux is `flux_offset + flux_per_current × current`. Moving it shifts the frequencies of its transmons,
 most of all near a crossing:
 

@@ -111,6 +111,22 @@ class Lab:
         self._currents[coupler] = current
         self._cells.clear()
 
+    def get_current(self, coupler: str) -> float:
+        """Gets the DC current through a coupler's flux bias.
+
+        Args:
+            coupler: The coupler's name.
+
+        Returns:
+            The current, in amperes; none flows until one is set.
+
+        Raises:
+            TwinError: The chip has no such coupler.
+        """
+        if coupler not in self.chip.couplers:
+            raise TwinError(f"the chip has no coupler {coupler}")
+        return self._currents.get(coupler, 0.0)
+
     def run(
         self, modules: Sequence[ModuleSetup]
     ) -> dict[SequencerKey, dict[int, AcquiredBins]]:
@@ -413,9 +429,7 @@ class Lab:
 
     def _get_flux(self, name: str) -> float:
         coupler = self.chip.couplers[name]
-        return coupler.flux_offset + coupler.flux_per_current * self._currents.get(
-            name, 0.0
-        )
+        return coupler.flux_offset + coupler.flux_per_current * self.get_current(name)
 
     def _get_line_pulses(
         self,
@@ -441,7 +455,7 @@ def _check_wiring(chip: ChipConfig, wiring: Wiring) -> None:
     unknown = sorted(named - set(chip.transmons))
     if unknown:
         raise TwinError(f"the wiring names transmons {unknown} the chip lacks")
-    unknown = sorted(set(wiring.fluxes) - set(chip.couplers))
+    unknown = sorted((set(wiring.fluxes) | set(wiring.biases)) - set(chip.couplers))
     if unknown:
         raise TwinError(f"the wiring names couplers {unknown} the chip lacks")
 

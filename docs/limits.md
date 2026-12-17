@@ -25,6 +25,7 @@ the readings differ from the hardware's without a word, so check the second tabl
 | Thresholded acquisitions | always 0; threshold the integrated values yourself |
 | Scope acquisitions | not recorded |
 | Resonators during a flux pulse | each stays where its coupler's DC current leaves it |
+| Ramps of the SPI rack | a current is reached at once, whatever the ramp rate |
 | Crosstalk | none, between drive lines or flux lines |
 | Drift and flux noise | none; T1, T2 and frequencies are constant |
 | Temperature | a run starts in \|0⟩ and transmons relax to it |
