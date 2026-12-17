@@ -7,6 +7,8 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+## [2026.12.4] - 2026-12-17
+
 ### Fixed
 
 - Fixed runs with the OpenBLAS of numpy's and scipy's Linux wheels by keeping BLAS to one thread during a run, after which
