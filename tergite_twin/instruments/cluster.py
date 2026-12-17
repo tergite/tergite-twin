@@ -12,18 +12,26 @@
 """A twin of a Qblox cluster: qblox-instruments' own driver, its modules' programs played by the twin."""
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Annotated, Any, Literal
 
+from pydantic import Field, TypeAdapter
 from qblox_instruments import Cluster, ClusterType
 
 from tergite_twin.chip import TwinChip
-from tergite_twin.exc import TwinError
-from tergite_twin.instruments.component import TwinComponent
+from tergite_twin.instruments.component import TwinComponent, get_modules
 from tergite_twin.instruments.module import TwinModuleTransport
 from tergite_twin.sequencer import AcquiredBins, ModuleSetup
 
-# how many outputs and inputs the modules that the twin plays have
-MODULE_CONNECTORS = {"QCM": (4, 0), "QCM_RF": (2, 0), "QRM": (2, 2), "QRM_RF": (1, 1)}
+# the modules that the twin plays, as the compiler's hardware configuration names them
+ModuleType = Literal["QCM", "QCM_RF", "QRM", "QRM_RF"]
+# how many outputs and inputs each has
+MODULE_CONNECTORS: dict[ModuleType, tuple[int, int]] = {
+    "QCM": (4, 0),
+    "QCM_RF": (2, 0),
+    "QRM": (2, 2),
+    "QRM_RF": (1, 1),
+}
+_MODULES = TypeAdapter(dict[Annotated[int, Field(ge=1, le=20)], ModuleType])
 
 
 class TwinCluster(TwinComponent, Cluster):
@@ -34,22 +42,18 @@ class TwinCluster(TwinComponent, Cluster):
     and programs, the driver.
     """
 
-    def __init__(self, chip: TwinChip, modules: Mapping[int, str]) -> None:
+    def __init__(self, chip: TwinChip, modules: Mapping[int, ModuleType]) -> None:
         """Makes the cluster.
 
         Args:
             chip: The chip it is wired to.
             modules: Each module's type, by slot, as the compiler's hardware configuration
-                names it: `"QCM"`, `"QCM_RF"`, `"QRM"` or `"QRM_RF"`.
+                names it.
 
         Raises:
-            TwinError: The twin does not play a module's type.
+            TwinError: The twin does not play a module's type, or a cluster has no such slot.
         """
-        for slot, kind in modules.items():
-            if kind not in MODULE_CONNECTORS:
-                raise TwinError(
-                    f"the twin plays no {kind}, in slot {slot}, only {list(MODULE_CONNECTORS)}"
-                )
+        modules = get_modules(_MODULES, modules)
         super().__init__(
             chip,
             outputs=frozenset(

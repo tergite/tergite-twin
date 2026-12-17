@@ -11,6 +11,7 @@
 # that they have been altered from the originals.
 
 import asyncio
+import json
 
 import numpy as np
 import pytest
@@ -165,9 +166,23 @@ def test_a_program_the_assembler_rejects_is_refused_as_on_hardware(
     assert list(tmp_path.iterdir()) == []
 
 
-def test_a_module_the_twin_cannot_play_is_refused():
-    with pytest.raises(TwinError, match="QTM, in slot 3"):
-        TwinCluster(get_chip(), {3: "QTM"})
+@pytest.mark.parametrize(
+    "modules, message",
+    [
+        ({3: "QTM"}, "3: .* not 'QTM'"),
+        ({1: "QCM-RF"}, "1: .* not 'QCM-RF'"),
+        ({21: "QCM_RF"}, "21: .* less than or equal to 20"),
+    ],
+)
+def test_a_module_the_twin_cannot_have_is_refused(modules, message):
+    with pytest.raises(TwinError, match=message):
+        TwinCluster(get_chip(), modules)
+
+
+def test_modules_are_taken_as_a_file_gives_them():
+    cluster = TwinCluster(get_chip(), json.loads('{"2": "QRM_RF"}'))
+
+    assert cluster.outputs == cluster.inputs == {(2, 0)}
 
 
 def test_a_cluster_keeps_one_event_loop_open_for_each_connection_until_it_closes(

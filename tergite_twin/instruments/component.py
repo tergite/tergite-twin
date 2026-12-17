@@ -14,6 +14,7 @@
 from collections.abc import Mapping
 from typing import Any, Protocol
 
+from pydantic import TypeAdapter, ValidationError
 from qcodes import Instrument
 from qcodes.instrument.instrument_meta import InstrumentMeta
 
@@ -37,7 +38,8 @@ class Setup(Protocol):
 class _StartedLater(InstrumentMeta):
     """Makes an instrument without opening it, where qcodes records each one as it is made."""
 
-    def __call__(cls, *args: Any, **kwargs: Any) -> Any:
+    # type checkers read a class's own arguments only if this returns an instance of it
+    def __call__[T](cls: type[T], *args: Any, **kwargs: Any) -> T:
         return type.__call__(cls, *args, **kwargs)
 
 
@@ -138,3 +140,29 @@ class TwinComponent(metaclass=_StartedLater):
     def _restore(self, state: Mapping[str, Any]) -> None:
         vars(self).clear()
         vars(self).update(state)
+
+
+def get_modules[T](
+    kinds: TypeAdapter[dict[int, T]], modules: Mapping[int, T]
+) -> dict[int, T]:
+    """Gets a component's modules once they are checked.
+
+    Args:
+        kinds: Checks the modules' places and types; it takes a place given as text, as files
+            give it.
+        modules: Each module's type, by its place.
+
+    Returns:
+        The modules.
+
+    Raises:
+        TwinError: A place is not one of the component's, or the twin has no such type.
+    """
+    try:
+        return kinds.validate_python(dict(modules))
+    except ValidationError as error:
+        wrong = "; ".join(
+            f"{item['loc'][0]}: {item['msg']}, not {item['input']!r}"
+            for item in error.errors()
+        )
+        raise TwinError(f"the twin has no such modules: {wrong}") from None

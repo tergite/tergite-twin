@@ -22,6 +22,7 @@ import sys
 import tempfile
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Literal
 
 import numpy as np
 import qblox_instruments
@@ -84,8 +85,8 @@ class TwinModuleTransport(ModuleDummyTransport):
             sequencers=sequencers,
             output_frequencies=lo_frequencies,
             input_frequencies=lo_frequencies if self.is_qrm_type else {},
-            output_attenuations=self._get_attenuations("out", "out_att"),
-            input_attenuations=self._get_attenuations("in", "in_att"),
+            output_attenuations=self._get_attenuations("out"),
+            input_attenuations=self._get_attenuations("in"),
         )
 
     def write_bins(self, sequencer: int, bins: Mapping[int, AcquiredBins]) -> None:
@@ -202,11 +203,12 @@ class TwinModuleTransport(ModuleDummyTransport):
             if port.startswith("out") and "lo_freq" in settings
         }
 
-    def _get_attenuations(self, prefix: str, field: str) -> dict[int, float]:
+    def _get_attenuations(self, side: Literal["out", "in"]) -> dict[int, float]:
+        field = f"{side}_att"
         return {
-            int(port[len(prefix) :]): float(settings[field])
+            int(port[len(side) :]): float(settings[field])
             for port, settings in self._port_cfg.items()
-            if port.startswith(prefix) and field in settings
+            if port.startswith(side) and field in settings
         }
 
 

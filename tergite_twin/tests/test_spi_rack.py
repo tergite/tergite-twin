@@ -203,9 +203,12 @@ def test_a_module_the_rack_lacks_is_not_added(twin):
         twin.components[RACK_NAME].add_spi_module(BIAS.module + 1, "S4g")
 
 
-def test_a_rack_is_not_made_with_a_module_the_twin_lacks():
-    with pytest.raises(TwinError, match="only the S4g"):
-        TwinSpiRack(get_coupled_chip(), {3: "D5a"})
+@pytest.mark.parametrize(
+    "modules, message", [({3: "D5a"}, "3: .* not 'D5a'"), ({16: "S4g"}, "16: ")]
+)
+def test_a_rack_is_not_made_with_a_module_the_twin_lacks(modules, message):
+    with pytest.raises(TwinError, match=message):
+        TwinSpiRack(get_coupled_chip(), modules)
 
 
 def get_twin(**options: bool) -> TergiteTwin:

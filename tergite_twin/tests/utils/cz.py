@@ -17,7 +17,7 @@ import numpy as np
 
 from tergite_twin import TergiteTwin
 from tergite_twin.chip import Coupler, Resonator, Transmon, TwinChip
-from tergite_twin.instruments import TwinCluster, TwinSpiRack
+from tergite_twin.instruments import ModuleType, TwinCluster, TwinSpiRack
 from tergite_twin.sequencer import parse_program
 from tergite_twin.sequencer.setup import ModuleSetup
 from tergite_twin.tests.utils.transmon import (
@@ -42,7 +42,7 @@ CZ_FREQUENCY = 368.25e6
 CZ_DURATION = 416
 CZ_RAMP = 20
 FLUX_SLOT = 3
-COUPLED_MODULES = MODULES | {FLUX_SLOT: "QCM_RF"}
+COUPLED_MODULES: dict[int, ModuleType] = {**MODULES, FLUX_SLOT: "QCM_RF"}
 RACK_NAME = "spi_rack"
 BIAS = BiasLine(component=RACK_NAME, module=2, dac=1)
 MIXER_FREQUENCY = 4.4e9

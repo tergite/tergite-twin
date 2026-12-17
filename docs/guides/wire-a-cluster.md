@@ -15,7 +15,8 @@ a cluster or an SPI rack, by the name you give it.
 - An output may drive several lines, through a splitter whose loss you put in each `gain`. An input takes one feedline.
 
 Then make the components on the chip, and give them to a `TergiteTwin` by the names that the wiring has. A cluster's
-modules are each a QCM, QCM-RF, QRM or QRM-RF, named as in the compiler's hardware configuration:
+modules are each a QCM, QCM-RF, QRM or QRM-RF, named as in the compiler's hardware configuration.
+A type or a slot that does not exist is refused as you make the cluster, and your editor marks a misspelt type:
 
 ```python
 from tergite_twin import TergiteTwin

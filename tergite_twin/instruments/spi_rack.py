@@ -12,15 +12,20 @@
 """A twin of a Qblox SPI rack: qblox-instruments' own driver on simulated DACs."""
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Annotated, Any, Literal
 
+from pydantic import Field, TypeAdapter
 from qblox_instruments import SpiRack
 from qblox_instruments.qcodes_drivers.spi_rack_modules import S4gModule
 
 from tergite_twin.chip import TwinChip
 from tergite_twin.exc import TwinError
-from tergite_twin.instruments.component import Address, TwinComponent
+from tergite_twin.instruments.component import Address, TwinComponent, get_modules
 from tergite_twin.instruments.dacs import DACS, SpiRackDacs
+
+# the modules of a rack that the twin has, as its driver names them
+SpiModuleType = Literal["S4g"]
+_MODULES = TypeAdapter(dict[Annotated[int, Field(ge=0, le=15)], SpiModuleType])
 
 
 class TwinSpiRack(TwinComponent, SpiRack):
@@ -37,7 +42,7 @@ class TwinSpiRack(TwinComponent, SpiRack):
     def __init__(
         self,
         chip: TwinChip,
-        modules: Mapping[int, str],
+        modules: Mapping[int, SpiModuleType],
         *,
         should_ramp_at_once: bool = False,
         is_restarted: bool = False,
@@ -46,7 +51,7 @@ class TwinSpiRack(TwinComponent, SpiRack):
 
         Args:
             chip: The chip it is wired to.
-            modules: Each module's type, `"S4g"`, by its address in the rack.
+            modules: Each module's type, by its address in the rack.
             should_ramp_at_once: Whether a ramp ends as it starts, so that tests need not wait
                 for it.
             is_restarted: Whether it was just switched on, with every output at 0 A in the range
@@ -55,27 +60,27 @@ class TwinSpiRack(TwinComponent, SpiRack):
                 from -25 to 25 mA, as calibrators leave it.
 
         Raises:
-            TwinError: A module is not an S4g.
+            TwinError: A module is not an S4g, or a rack has no such address.
         """
-        for address, kind in modules.items():
-            if kind != "S4g":
-                raise TwinError(
-                    f"the twin has no SPI module {kind}, at address {address}, only the S4g"
-                )
+        modules = get_modules(_MODULES, modules)
         outputs = frozenset((m, dac) for m in modules for dac in range(DACS))
         super().__init__(chip, bias_outputs=outputs)
-        self._module_types = dict(modules)
+        self._module_types = modules
         self._should_ramp_at_once = should_ramp_at_once
         self._dacs = SpiRackDacs(outputs, self._send_current, is_restarted)
 
     def add_spi_module(
-        self, address: int, module_type: Any, name: str | None = None, **kwargs: Any
+        self,
+        address: int,
+        module_type: SpiModuleType | type[S4gModule],
+        name: str | None = None,
+        **kwargs: Any,
     ) -> None:
         """Adds a module to the driver.
 
         Args:
             address: The module's address in the rack.
-            module_type: Its type, `"S4g"` or the driver's class of it.
+            module_type: Its type, or the driver's class of it.
             name: Its name; `module{address}` if None.
             kwargs: The driver's options of the module, such as `reset_currents`.
 

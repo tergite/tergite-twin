@@ -13,6 +13,7 @@
 
 import numpy as np
 
+from tergite_twin.chip import PhaseDirection
 from tergite_twin.instruments import TwinCluster
 from tergite_twin.tests.utils.compiler import (
     HARDWARE_CONFIG_TYPE,
@@ -53,7 +54,7 @@ READOUT_PARAMETERS = {
 }
 
 
-def get_cluster(phase_direction: str = "behind") -> TwinCluster:
+def get_cluster(phase_direction: PhaseDirection = "behind") -> TwinCluster:
     """Gets a started twin cluster driving the one-transmon chip of `tests.utils.transmon`.
 
     Args:
