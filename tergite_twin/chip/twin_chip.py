@@ -17,7 +17,7 @@ from collections.abc import Collection, Mapping, Sequence
 import numpy as np
 
 from tergite_twin.chip.cell import Cell, get_parked_energies, get_static_energies
-from tergite_twin.chip.config import ChipConfig, Coupler, Transmon
+from tergite_twin.chip.config import ChipConfig, Coupler, Resonator, Transmon
 from tergite_twin.chip.evolution import Pulse, get_read_populations
 from tergite_twin.chip.flux import get_coupler_frequency
 from tergite_twin.chip.resonator import (
@@ -38,24 +38,47 @@ class TwinChip:
 
     def __init__(
         self,
-        config: ChipConfig,
-        rng: np.random.Generator,
+        transmons: Mapping[str, Transmon],
+        resonators: Mapping[str, Resonator],
+        couplers: Mapping[str, Coupler] | None = None,
+        *,
         should_simulate_static_zz: bool = True,
     ) -> None:
-        """Makes the chip.
+        """Makes the chip of its true parameters, each given as a model or as a dict of its fields.
 
         Args:
-            config: Its true parameters.
-            rng: Draws the levels its transmons are read in.
+            transmons: Its transmons, by name.
+            resonators: Each transmon's readout resonator, by the transmon's name.
+            couplers: The couplers between its transmons, by name.
             should_simulate_static_zz: Whether two driven transmons pick up the static ZZ of
                 the parked coupler between them, which plays them together.
+
+        Raises:
+            ValueError: A parameter is missing, unknown or out of its range, or the names do not
+                match each other.
         """
-        self.config = config
+        self._config = ChipConfig(
+            transmons=transmons, resonators=resonators, couplers=couplers or {}
+        )
         self.should_simulate_static_zz = should_simulate_static_zz
-        self._rng = rng
         self._currents: dict[str, float] = {}
         self._cells: dict[tuple[tuple[str, ...], ...], Cell] = {}
         self._parked: dict[tuple[str, float], np.ndarray] = {}
+
+    @property
+    def transmons(self) -> dict[str, Transmon]:
+        """Its transmons' true parameters, by name."""
+        return self._config.transmons
+
+    @property
+    def resonators(self) -> dict[str, Resonator]:
+        """Its resonators' true parameters, by their transmons' names."""
+        return self._config.resonators
+
+    @property
+    def couplers(self) -> dict[str, Coupler]:
+        """Its couplers' true parameters, by name."""
+        return self._config.couplers
 
     def set_current(self, coupler: str, current: float) -> None:
         """Sets the DC current through a coupler's flux bias, which moves its flux.
@@ -69,7 +92,7 @@ class TwinChip:
         Raises:
             TwinError: The chip has no such coupler.
         """
-        if coupler not in self.config.couplers:
+        if coupler not in self.couplers:
             raise TwinError(f"the chip has no coupler {coupler}")
         self._currents[coupler] = current
         # not cleared, as a ramp sets currents while a run adds the cells of the last one
@@ -87,7 +110,7 @@ class TwinChip:
         Raises:
             TwinError: The chip has no such coupler.
         """
-        if coupler not in self.config.couplers:
+        if coupler not in self.couplers:
             raise TwinError(f"the chip has no coupler {coupler}")
         return self._currents.get(coupler, 0.0)
 
@@ -106,6 +129,7 @@ class TwinChip:
         self,
         tones: Mapping[str, Sequence[Tone]],
         times: Mapping[str, list[int]],
+        rng: np.random.Generator,
         repeats: Collection[Repeat] = (),
     ) -> Levels:
         """Plays tones on the chip from its ground state, and draws what each reading finds.
@@ -118,6 +142,7 @@ class TwinChip:
             tones: The tones on each transmon's drive line and each coupler's flux line, by
                 its name.
             times: When each transmon is read, in ns.
+            rng: Draws the levels.
             repeats: The shots that the run repeats, whose repeats the tones leave out.
 
         Returns:
@@ -129,14 +154,12 @@ class TwinChip:
         """
         pulses = {
             name: [Pulse(name, tone) for tone in tones.get(name, ())]
-            for name in [*self.config.transmons, *self.config.couplers]
+            for name in [*self.transmons, *self.couplers]
         }
-        active = [name for name in self.config.couplers if pulses[name]]
+        active = [name for name in self.couplers if pulses[name]]
         links = active + self._get_static_links(pulses, active)
         levels: Levels = {time: {} for names in times.values() for time in names}
-        for transmons, couplers in _get_groups(
-            self.config.couplers, self.config.transmons, links
-        ):
+        for transmons, couplers in _get_groups(self.couplers, self.transmons, links):
             cell_pulses = [
                 pulse
                 for name in [*transmons, *couplers]
@@ -145,7 +168,7 @@ class TwinChip:
             read = {name: times[name] for name in transmons if times.get(name)}
             if read:
                 cell = self._get_cell(transmons, couplers, active)
-                self._draw_cell_levels(cell, cell_pulses, read, levels, repeats)
+                self._draw_cell_levels(cell, cell_pulses, read, levels, rng, repeats)
         return levels
 
     def _get_static_links(
@@ -154,11 +177,11 @@ class TwinChip:
         """Gets the parked couplers whose static ZZ joins their transmons, both driven."""
         if not self.should_simulate_static_zz:
             return []
-        driven = {name for name in self.config.transmons if pulses[name]}
-        driven |= {t for name in active for t in self.config.couplers[name].transmons}
+        driven = {name for name in self.transmons if pulses[name]}
+        driven |= {t for name in active for t in self.couplers[name].transmons}
         return [
             name
-            for name, coupler in self.config.couplers.items()
+            for name, coupler in self.couplers.items()
             if name not in active and set(coupler.transmons) <= driven
         ]
 
@@ -168,6 +191,7 @@ class TwinChip:
         pulses: list[Pulse],
         times: dict[str, list[int]],
         levels: Levels,
+        rng: np.random.Generator,
         repeats: Collection[Repeat],
     ) -> None:
         """Draws a cell's state at each reading of its transmons, and records the read ones' levels."""
@@ -179,7 +203,7 @@ class TwinChip:
             if not any(r.start + r.period <= time < r.stop for r in repeats)
         ]
         populations = get_read_populations(cell, pulses, played, repeats)
-        for time, draw in zip(read, self._rng.random(len(read)), strict=True):
+        for time, draw in zip(read, rng.random(len(read)), strict=True):
             cumulative = np.cumsum(populations[time])
             drawn = cell.get_levels(
                 int(np.searchsorted(cumulative, draw * cumulative[-1]))
@@ -197,17 +221,17 @@ class TwinChip:
         """Gets the cell of the transmons, its active couplers its modes and its parked ones static."""
         modes = tuple(name for name in couplers if name in active)
         static = tuple(name for name in couplers if name not in active)
-        parked = tuple(name for name in self.config.couplers if name not in active)
+        parked = tuple(name for name in self.couplers if name not in active)
         key = (transmons, modes, static, parked)
         cells = self._cells
         cell = cells.get(key)
         if cell is None:
             cell = Cell(
                 {name: self._get_shifted(name, parked) for name in transmons},
-                {name: self.config.couplers[name] for name in modes},
+                {name: self.couplers[name] for name in modes},
                 {name: self._get_flux(name) for name in modes},
                 {
-                    self.config.couplers[name].transmons: get_static_energies(
+                    self.couplers[name].transmons: get_static_energies(
                         self._get_parked_energies(name)
                     )
                     for name in static
@@ -219,8 +243,8 @@ class TwinChip:
     def _get_resonator(self, name: str) -> DressedResonator:
         """Gets a transmon's resonator as the transmon and its couplers' currents leave it, a
         coupler whose flux line plays as it is between its pulses."""
-        resonator, transmon = self.config.resonators[name], self.config.transmons[name]
-        parked = [n for n, c in self.config.couplers.items() if name in c.transmons]
+        resonator, transmon = self.resonators[name], self.transmons[name]
+        parked = [n for n, c in self.couplers.items() if name in c.transmons]
         if not parked:
             return get_dressed_resonator(resonator, transmon, transmon)
         couplers = [self._get_parked_coupler(coupler, name) for coupler in parked]
@@ -229,9 +253,9 @@ class TwinChip:
 
     def _get_parked_coupler(self, name: str, transmon: str) -> ParkedCoupler:
         """Gets a parked coupler as the resonator of one of its transmons meets it."""
-        coupler = self.config.couplers[name]
+        coupler = self.couplers[name]
         side = coupler.transmons.index(transmon)
-        other = self.config.transmons[coupler.transmons[1 - side]]
+        other = self.transmons[coupler.transmons[1 - side]]
         frequency, offset_frequency = (
             float(get_coupler_frequency(coupler, flux))
             for flux in (self._get_flux(name), coupler.flux_offset)
@@ -247,13 +271,13 @@ class TwinChip:
 
     def _get_shifted(self, name: str, parked: Sequence[str]) -> Transmon:
         """Gets a transmon as the parked couplers' currents move it from its flux offsets."""
-        transmon = self.config.transmons[name]
+        transmon = self.transmons[name]
         frequency, second = (
             transmon.frequency,
             2 * transmon.frequency + transmon.anharmonicity,
         )
         for coupler in parked:
-            config = self.config.couplers[coupler]
+            config = self.couplers[coupler]
             flux = self._get_flux(coupler)
             if name not in config.transmons or flux == config.flux_offset:
                 continue
@@ -269,17 +293,17 @@ class TwinChip:
 
     def _get_parked_energies(self, name: str, flux: float | None = None) -> np.ndarray:
         """Gets a parked coupler's transmons' energies, at its flux or another."""
-        coupler = self.config.couplers[name]
+        coupler = self.couplers[name]
         flux = self._get_flux(name) if flux is None else flux
         energies = self._parked.get((name, flux))
         if energies is None:
-            first, second = (self.config.transmons[t] for t in coupler.transmons)
+            first, second = (self.transmons[t] for t in coupler.transmons)
             energies = get_parked_energies(first, second, coupler, flux)
             self._parked[(name, flux)] = energies
         return energies
 
     def _get_flux(self, name: str) -> float:
-        coupler = self.config.couplers[name]
+        coupler = self.couplers[name]
         return coupler.flux_offset + coupler.flux_per_current * self.get_current(name)
 
 

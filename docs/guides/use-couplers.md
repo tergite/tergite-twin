@@ -10,17 +10,21 @@ The bias current comes from an SPI rack. The wiring gives the coupler an output 
 
 ```toml
 [biases.c]
+component = "spi_rack"
 module = 2
 dac = 1
 ```
 
-Give the twin the rack, `spi_rack=SpiRackConfig()`, and connect to it. You get a `TwinSpiRack`, which is
-qblox-instruments' `SpiRack`:
+Make the rack on the chip and give it to the twin beside the cluster. Once the twin starts, it is qblox-instruments'
+`SpiRack`, to which you add the module as on a real one:
 
 ```python
-rack = twin.connect_spi_rack()
-rack.add_spi_module(2, "S4g")
-rack.module2.dac1.current(0.5e-3)  # in amperes
+rack = TwinSpiRack(chip, modules={2: "S4g"})
+twin = TergiteTwin(components={"cluster": cluster, "spi_rack": rack}, wiring=wiring)
+
+with twin:
+    rack.add_spi_module(2, "S4g")
+    rack.module2.dac1.current(0.5e-3)  # in amperes
 ```
 
 A test that is not about the rack can set the current without it: `twin.set_current("c", 0.5e-3)`.
@@ -28,14 +32,14 @@ A test that is not about the rack can set the current without it: `twin.set_curr
 The driver is Qblox's own and only the DACs under it are simulated, so your code meets what it would on a rack:
 
 - A current goes down to a step of its output's range, 0.19 µA from -25 to 25 mA, and stops at the range's ends.
-- A ramp takes its time. Give `SpiRackConfig` `should_ramp_at_once=True` in tests that should not wait for it.
+- A ramp takes its time. Make the rack with `should_ramp_at_once=True` in tests that should not wait for it.
 - `span` moves a current that is not zero, as the driver sets the new range with the code of the old one: 2 mA in
   `range_max_bi` becomes 1 mA in `range_min_bi`. Take a current to zero before you change its range.
-- The currents outlast the driver: connect to the rack again and you find them.
+- The currents stay on when the twin stops: start it again and you find them.
 
 After a rack is switched on, the first `span("range_min_bi")` is known to take an output to its lowest current, which heats
-the fridge. `SpiRackConfig(is_restarted=True)` gives a rack that does, its outputs starting at 0 A in the range from 0 to
-50 mA, to see whether your code guards against it.
+the fridge. A rack made with `is_restarted=True` does, as its outputs start at 0 A in the range from 0 to
+50 mA. Use it to see whether your code guards against this.
 
 The coupler's flux is `flux_offset + flux_per_current × current`. Moving it shifts the frequencies of its transmons,
 most of all near a crossing:
@@ -59,7 +63,7 @@ mixer that brings the output down by `mixer_frequency`:
 
 ```toml
 [fluxes.c]
-port = { slot = 3, index = 0 }
+port = { component = "cluster", slot = 3, index = 0 }
 mixer_frequency = 4.4e9
 ```
 
@@ -77,5 +81,5 @@ A parked coupler still gives two driven transmons a static ZZ. Without it they a
 makes single-qubit tests simpler:
 
 ```python
-twin = TergiteTwin(chip, cluster, wiring, should_simulate_static_zz=False)
+chip = TwinChip(**parameters, should_simulate_static_zz=False)
 ```

@@ -23,8 +23,8 @@ from quantify_scheduler.operations import Measure, Reset, SquarePulse
 from scipy.optimize import curve_fit
 
 from tergite_twin import TergiteTwin
-from tergite_twin.chip import ChipConfig, Resonator, Transmon
-from tergite_twin.instruments import ClusterConfig, TwinCluster
+from tergite_twin.chip import Resonator, Transmon, TwinChip
+from tergite_twin.instruments import TwinCluster
 from tergite_twin.wiring import Feedline, Port, Wiring
 
 HARDWARE_CONFIG_FILE = Path(__file__).parent / "hardware_config.json"
@@ -34,15 +34,11 @@ SHOTS = 300
 
 def main() -> None:
     """Sweeps the drive's amplitude and prints the one that turns the transmon half a turn."""
-    twin = TergiteTwin(
-        chip=get_chip(),
-        cluster=ClusterConfig(modules={1: "QCM_RF", 2: "QRM_RF"}),
-        wiring=get_wiring(),
-        seed=0,
-    )
+    cluster = TwinCluster(chip=get_chip(), modules={1: "QCM_RF", 2: "QRM_RF"})
     amplitudes = np.linspace(0.0, 1.0, 21)
 
-    readings = run_schedule(twin.connect_cluster(), get_device(), get_rabi(amplitudes))
+    with TergiteTwin(components={"cluster": cluster}, wiring=get_wiring(), seed=0):
+        readings = run_schedule(cluster, get_device(), get_rabi(amplitudes))
     signal = abs(readings - readings[0])
 
     for amplitude, value in zip(amplitudes, signal, strict=True):
@@ -50,9 +46,9 @@ def main() -> None:
     print(f"pi pulse at an amplitude of {fit_pi_amplitude(amplitudes, signal):.3f}")
 
 
-def get_chip() -> ChipConfig:
+def get_chip() -> TwinChip:
     """Gets a chip of one transmon, which a resonant drive of amplitude 1 turns at 40 MHz."""
-    return ChipConfig(
+    return TwinChip(
         transmons={
             "q0": Transmon(
                 frequency=4.0e9,
@@ -77,9 +73,9 @@ def get_chip() -> ChipConfig:
 
 def get_wiring() -> Wiring:
     """Gets q0's drive line on module 1 and its feedline on module 2, 100 ns long."""
-    readout = Port(slot=2, index=0)
+    readout = Port(component="cluster", slot=2, index=0)
     return Wiring(
-        drives={"q0": Port(slot=1, index=0)},
+        drives={"q0": Port(component="cluster", slot=1, index=0)},
         feedlines=(
             Feedline(
                 transmons=("q0",), source=readout, sink=readout, delay=100, noise=1e-3

@@ -12,7 +12,7 @@
 """A cluster's sequencers: what their programs send out and acquire, knowing nothing of a chip."""
 
 from tergite_twin.sequencer.q1 import Program, parse_program, run_program
-from tergite_twin.sequencer.run import AcquiredBins, ClusterRun, Connector
+from tergite_twin.sequencer.run import AcquiredBins, Connector, SequencerRun
 from tergite_twin.sequencer.setup import ModuleSetup, SequencerSetup
 from tergite_twin.sequencer.timeline import (
     Acquisition,
@@ -25,7 +25,7 @@ from tergite_twin.sequencer.timeline import (
 __all__ = [
     "AcquiredBins",
     "Acquisition",
-    "ClusterRun",
+    "SequencerRun",
     "Connector",
     "ModuleSetup",
     "Play",

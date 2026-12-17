@@ -9,14 +9,15 @@
 # Any modifications or derivative works of this code must retain this
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
-"""The cables between the cluster and the chip, as they are laid.
+"""The cables between a twin's components and its chip, as they are laid.
 
 It is written apart from the compiler's hardware configuration, on purpose: a hardware
 configuration that names the wrong output then drives the wrong line, as it would in the lab.
 """
 
 import math
-from typing import Self
+from collections import Counter
+from typing import Literal, NamedTuple, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -26,12 +27,20 @@ class Port(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
+    component: str = Field(
+        description="The cluster's name among the twin's components."
+    )
     slot: int = Field(ge=1, description="The module's slot in the cluster.")
     index: int = Field(ge=0, description="The output's or input's index on the module.")
     gain: float = Field(
         default=0.0,
         description="The cable's gain in dB, attenuators and amplifiers together.",
     )
+
+    @property
+    def address(self) -> tuple[int, int]:
+        """The slot and the index on it."""
+        return self.slot, self.index
 
     @property
     def amplitude_gain(self) -> float:
@@ -79,12 +88,27 @@ class BiasLine(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
+    component: str = Field(description="The rack's name among the twin's components.")
     module: int = Field(ge=0, description="The module's address in the rack.")
-    dac: int = Field(ge=0, lt=4, description="The output's index on the module.")
+    dac: int = Field(ge=0, description="The output's index on the module.")
+
+    @property
+    def address(self) -> tuple[int, int]:
+        """The module's address and the output's index on it."""
+        return self.module, self.dac
+
+
+class Cable(NamedTuple):
+    """A cable from a component's connector to a line of the chip."""
+
+    line: str
+    component: str
+    connector: Literal["output", "input", "bias output"]
+    address: tuple[int, int]
 
 
 class Wiring(BaseModel):
-    """How a cluster, and the SPI rack beside it, are wired to a chip."""
+    """How the clusters and SPI racks of a twin are wired to its chip."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -118,19 +142,53 @@ class Wiring(BaseModel):
         return self
 
     @model_validator(mode="after")
-    def check_biases(self) -> Self:
-        """Requires an output of the SPI rack to bias one coupler at most.
+    def check_connectors(self) -> Self:
+        """Requires one cable at most on an input, and on an output of an SPI rack.
+
+        An RF output may be split between lines.
 
         Returns:
             The wiring.
 
         Raises:
-            ValueError: Two couplers take the current of one output.
+            ValueError: Two feedlines share an input, or two couplers an output of a rack.
         """
-        lines = list(self.biases.values())
-        shared = sorted(
-            name for name, line in self.biases.items() if lines.count(line) > 1
-        )
-        if shared:
-            raise ValueError(f"the couplers {shared} share an output of the SPI rack")
+        counts = Counter(cable[1:] for cable in self.get_cables())
+        for cable in self.get_cables():
+            if cable.connector != "output" and counts[cable[1:]] > 1:
+                raise ValueError(
+                    f"{cable.line} shares {cable.connector} {cable.address} of "
+                    f"{cable.component} with another line"
+                )
         return self
+
+    def get_cables(self) -> list[Cable]:
+        """Gets every cable.
+
+        Returns:
+            The cables, each with what it goes to, named for an error's message.
+        """
+        cables = [
+            Cable(f"the drive line of {name}", port.component, "output", port.address)
+            for name, port in self.drives.items()
+        ]
+        for line in self.feedlines:
+            name = f"the feedline of {', '.join(line.transmons)}"
+            cables += [
+                Cable(name, line.source.component, "output", line.source.address),
+                Cable(name, line.sink.component, "input", line.sink.address),
+            ]
+        cables += [
+            Cable(
+                f"the flux line of {name}",
+                line.port.component,
+                "output",
+                line.port.address,
+            )
+            for name, line in self.fluxes.items()
+        ]
+        cables += [
+            Cable(f"the bias of {name}", line.component, "bias output", line.address)
+            for name, line in self.biases.items()
+        ]
+        return cables

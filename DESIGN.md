@@ -5,16 +5,16 @@ where each kind of code lives. How to test it and the code conventions are in [C
 
 ## What it is
 
-A Python library (3.12, 3.13) that stands in for a Qblox cluster and the chip behind it. The qcodes driver of
+A Python library (3.12, 3.13) that stands in for Qblox clusters, SPI racks and the chip behind them. The qcodes driver of
 qblox-instruments (0.14 with quantify-scheduler, 1.3 with qblox-scheduler) talks to it as to hardware, so everything
 above the instrument runs as it would in the lab.
 
 | Part | Path | Role |
 | --- | --- | --- |
-| Twin | `tergite_twin/twin.py` | `TergiteTwin`: the chip, the cluster and the SPI rack of their configurations, wired together; connects drivers to the instruments, and in a run takes the cluster's tones to the chip's lines and the feedlines' back to its inputs |
-| Wiring | `tergite_twin/wiring.py` | which output drives which transmon, which output and mixer drive which coupler's flux line, which output of the SPI rack biases which coupler, and each feedline's output, input, cable gains, noise and time of flight, written apart from the compiler's hardware configuration |
+| Twin | `tergite_twin/twin.py` | `TergiteTwin`: the components wired to one chip; checks the wiring against them, starts and stops them, and in a run takes the clusters' tones to the chip's lines and the feedlines' back to the inputs |
+| Wiring | `tergite_twin/wiring.py` | which component's output drives which transmon, which output and mixer drive which coupler's flux line, which output of an SPI rack biases which coupler, and each feedline's output, input, cable gains, noise and time of flight, written apart from the compiler's hardware configuration |
 | Signals | `tergite_twin/signals.py` | what passes between the instruments and the chip, as plain data: a tone, a shot that repeats, and what a feedline does to a tone |
-| Chip | `tergite_twin/chip/twin_chip.py` | `TwinChip`: the currents through its couplers, the cells its transmons form, the levels its readings find, and its feedlines |
+| Chip | `tergite_twin/chip/twin_chip.py` | `TwinChip`, of its true parameters: the currents through its couplers, the cells its transmons form, the levels its readings find, and its feedlines |
 | Chip's parameters | `tergite_twin/chip/config.py` | the true parameters of the chip's transmons, resonators and couplers |
 | Cells | `tergite_twin/chip/cell.py` | transmons and the couplers between them, three levels each, in a frame turning at the cell's frequency: the Lindblad superoperators of idling and drive tones, flux pulses played on the state, and readings in the dressed basis; a transmon's configured frequency is kept as its dressed one by fitting its bare one |
 | Evolution | `tergite_twin/chip/evolution.py` | the pulses on a cell's drive and flux lines, played on it from its ground state through a whole run, each reading dephasing it |
@@ -25,8 +25,8 @@ above the instrument runs as it would in the lab.
 | Setups | `tergite_twin/sequencer/setup.py` | what a module and its sequencers hold as a run starts: programs, waveforms, weights, NCO, gains, offsets, LO frequencies, attenuations and channel map |
 | Outputs | `tergite_twin/sequencer/output.py` | a sequencer's output sample by sample from its timeline: gains, offsets, waveforms and NCO, and the tones it makes at its output's LO |
 | Acquisitions | `tergite_twin/sequencer/acquisition.py` | the tones that come back to an input, delayed, downconverted, demodulated and integrated as an acquisition does |
-| Runs | `tergite_twin/sequencer/run.py` | the started sequencers of a cluster together: the repeats they share, the tones on each output, and each acquisition accumulated into its bin with noise |
-| Instruments' parts | `tergite_twin/instruments/config.py` | a cluster's modules, and how an SPI rack behaves |
+| Runs | `tergite_twin/sequencer/run.py` | the started sequencers of every cluster together: the repeats they share, the tones on each output, and each acquisition accumulated into its bin with noise |
+| Components | `tergite_twin/instruments/component.py` | `TwinComponent`, what every component has: its chip, its outputs and inputs, and how it opens as a qcodes instrument when its twin starts and closes when it stops, to start again |
 | Modules | `tergite_twin/instruments/module.py` | a module's SCPI transport: keeps what the driver uploads, assembles programs with qblox-instruments' assembler in a temporary directory, and answers an acquisition's read with the run's bins |
 | Cluster | `tergite_twin/instruments/cluster.py` | `TwinCluster`, qblox-instruments' `Cluster` with twin modules: at the first acquisition read after a start, it has the twin play every started sequencer together |
 | DACs | `tergite_twin/instruments/dacs.py` | the SPI rack's DAC chips: the range and code each output holds, which outlast the rack's driver, and the SPI messages that set them |
@@ -36,11 +36,14 @@ above the instrument runs as it would in the lab.
 The import layers are `signals`, `wiring` < `chip`, `sequencer` < `instruments` < `twin`, and qblox-instruments is
 imported in `instruments/` only. `tests/test_styleguide.py` checks both.
 
+Another kind of component is a `TwinComponent` with its own outputs and inputs, which the wiring check covers as it is. One
+whose programs are not Q1 also needs `TergiteTwin.run_started` to take what it plays.
+
 ## How a run plays on the chip
 
 The driver arms and starts sequencers as on hardware; a sequencer that was not armed does not run. Nothing plays
-until the first acquisition is read after a start: then every started sequencer, on every module, runs together on
-the chip, and each acquisition's bins are replaced with the run's, as raw sums the driver scales and averages.
+until the first acquisition is read after a start: then every started sequencer, on every module of every
+cluster, runs together on the chip from one common start, and each acquisition's bins are replaced with the run's, as raw sums the driver scales and averages.
 
 Each sequencer's program runs on its own to a timeline. A loop over shots runs three of them. If the registers,
 gains and frequency are the same after each, all but the registers that only count acquisitions into their bins, the
@@ -70,7 +73,7 @@ phase the NCO accumulates, and the sequencer's output adds or subtracts it by th
 A coupler whose flux line plays in a run joins its transmons into one cell, and the cell's levels are drawn
 together. A parked coupler, whose line does not play, is left out of the cells as a mode: it shifts its transmons'
 frequencies as its current moves it from its flux offset, where their configured frequencies are their
-dressed ones, and, unless the twin is told not to, joins two driven transmons into a cell with its static ZZ.
+dressed ones, and, unless the chip is told not to, joins two driven transmons into a cell with its static ZZ.
 It moves its transmons' resonators too, from the dips configured at its flux offset: a little through the transmon's
 frequency, and by an avoided crossing where its own frequency passes theirs. Every other transmon is a cell of its
 own: one that is not driven stays in its ground state. In a cell, drive tones that overlap on distinct transmons are

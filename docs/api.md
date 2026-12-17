@@ -5,13 +5,15 @@
 ```{eval-rst}
 .. autoclass:: tergite_twin.TergiteTwin
    :class-doc-from: both
-   :members: connect_cluster, connect_spi_rack, set_current, get_current, chip
+   :members: start, stop, set_current, get_current
 ```
 
 ## The chip
 
 ```{eval-rst}
-.. autoclass:: tergite_twin.chip.ChipConfig
+.. autoclass:: tergite_twin.chip.TwinChip
+   :class-doc-from: both
+   :members: transmons, resonators, couplers
 .. autoclass:: tergite_twin.chip.Transmon
 .. autoclass:: tergite_twin.chip.Resonator
 .. autoclass:: tergite_twin.chip.Coupler
@@ -24,20 +26,21 @@
 .. autoclass:: tergite_twin.wiring.Port
 .. autoclass:: tergite_twin.wiring.Feedline
 .. autoclass:: tergite_twin.wiring.FluxLine
+.. autoclass:: tergite_twin.wiring.BiasLine
 ```
 
 ## The cluster
 
 ```{eval-rst}
-.. autoclass:: tergite_twin.instruments.ClusterConfig
 .. autoclass:: tergite_twin.instruments.TwinCluster
+   :class-doc-from: both
 ```
 
 ## The SPI rack
 
 ```{eval-rst}
-.. autoclass:: tergite_twin.instruments.SpiRackConfig
 .. autoclass:: tergite_twin.instruments.TwinSpiRack
+   :class-doc-from: both
 ```
 
 ## Errors

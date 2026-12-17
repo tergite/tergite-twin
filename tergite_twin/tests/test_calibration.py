@@ -21,7 +21,7 @@ import numpy as np
 import pytest
 from qcodes import Instrument
 
-from tergite_twin.chip import ChipConfig
+from tergite_twin.chip import TwinChip
 from tergite_twin.chip.cell import get_parked_energies
 from tergite_twin.chip.flux import get_coupler_frequency
 from tergite_twin.tests.utils.calibration import (
@@ -44,12 +44,14 @@ from tergite_twin.tests.utils.calibration import (
     refine_transmon,
 )
 from tergite_twin.tests.utils.compiler import drag, get_parameter, set_parameters
-from tergite_twin.tests.utils.cz import get_coupled_chip
-from tergite_twin.tests.utils.scheduler import (
-    get_coupled_device,
+from tergite_twin.tests.utils.cz import (
+    RACK_NAME,
+    get_coupled_chip,
     get_coupled_twin,
 )
+from tergite_twin.tests.utils.scheduler import TIME_OF_FLIGHT, get_coupled_device
 from tergite_twin.tests.utils.spi_rack import get_dac
+from tergite_twin.tests.utils.transmon import CLUSTER_NAME
 
 # the coupler's flux without a current, as a stray field leaves it, and what an ampere adds
 STRAY_FLUX = 0.2
@@ -78,8 +80,9 @@ pytestmark = pytest.mark.slow
 def bench(tmp_path, monkeypatch):
     """The driver's assembler writes into the working directory"""
     monkeypatch.chdir(tmp_path)
-    twin = get_coupled_twin(get_biased_chip())
-    yield Bench(twin, twin.connect_cluster(), get_coupled_device(LO_OFFSET))
+    with get_coupled_twin(get_biased_chip(), delay=TIME_OF_FLIGHT) as twin:
+        cluster = twin.components[CLUSTER_NAME]
+        yield Bench(twin, cluster, get_coupled_device(LO_OFFSET))
     Instrument.close_all()
 
 
@@ -126,7 +129,7 @@ def test_a_sweep_of_the_couplers_current_finds_where_it_crosses_a_resonator(
         bench.twin.chip.couplers["c"],
         bench.twin.chip.resonators[name],
     )
-    dac = get_dac(bench.twin.connect_spi_rack())
+    dac = get_dac(bench.twin.components[RACK_NAME])
 
     crossing = find_resonator_crossing(bench, name, dac, RESONATOR_CURRENTS)
 
@@ -136,12 +139,11 @@ def test_a_sweep_of_the_couplers_current_finds_where_it_crosses_a_resonator(
     )
 
 
-def get_biased_chip() -> ChipConfig:
+def get_biased_chip() -> TwinChip:
     """Gets the coupled chip with its coupler off where it is to be parked, and a bias to move it."""
-    chip = get_coupled_chip()
-    bias = {"flux_offset": STRAY_FLUX, "flux_per_current": FLUX_PER_CURRENT}
-    coupler = chip.couplers["c"].model_copy(update=bias)
-    return chip.model_copy(update={"couplers": {"c": coupler}})
+    return get_coupled_chip(
+        {"flux_offset": STRAY_FLUX, "flux_per_current": FLUX_PER_CURRENT}
+    )
 
 
 def set_rough_guesses(bench: Bench) -> None:
@@ -191,7 +193,7 @@ def calibrate_transmon(bench: Bench, name: str) -> float:
     return find_t1(bench, name)
 
 
-def get_true_frequencies(chip: ChipConfig, flux: float) -> dict[str, float]:
+def get_true_frequencies(chip: TwinChip, flux: float) -> dict[str, float]:
     """Gets each transmon's frequency, in Hz, as the coupler parked at a flux leaves it."""
     first, second = (chip.transmons[name] for name in PAIR)
     energies = get_parked_energies(first, second, chip.couplers["c"], flux)

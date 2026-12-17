@@ -18,7 +18,6 @@ import numpy as np
 import pytest
 
 from tergite_twin import TergiteTwin
-from tergite_twin.chip import ChipConfig
 from tergite_twin.exc import TwinError
 from tergite_twin.sequencer import (
     AcquiredBins,
@@ -29,30 +28,28 @@ from tergite_twin.sequencer import (
     run_program,
 )
 from tergite_twin.tests.utils.cz import (
-    get_coupled_chip,
-    get_coupled_wiring,
+    get_coupled_twin,
     get_cz_modules,
 )
 from tergite_twin.tests.utils.transmon import (
     DRIVE_SLOT,
     PI_LENGTH,
     READOUT_LO,
-    READOUT_SLOT,
     RESONATOR_FREQUENCY,
     SHOT_PERIOD,
     TRANSMON_FREQUENCY,
-    get_chip,
     get_modules,
     get_modules_of_two_loops,
     get_twin,
     get_wiring,
+    run_modules,
 )
 
 
 def read(amplitude: float, shots: int = 1, **kwargs) -> np.ndarray:
     """Gets the mean integration of each bin."""
-    twin = get_twin(get_chip(), get_wiring(), seed=0)
-    acquired = twin.run(get_modules(amplitude, shots, **kwargs))[(READOUT_SLOT, 0)][0]
+    twin = get_twin()
+    acquired = run_modules(twin, get_modules(amplitude, shots, **kwargs))
     return acquired.values / acquired.counts
 
 
@@ -77,9 +74,9 @@ def test_a_drive_off_resonance_does_not_excite():
 
 
 def test_shots_accumulate_into_their_bins_in_turn():
-    twin = get_twin(get_chip(), get_wiring(), seed=0)
+    twin = get_twin()
 
-    acquired = twin.run(get_modules(0.0, shots=6, bins=3))[(READOUT_SLOT, 0)][0]
+    acquired = run_modules(twin, get_modules(0.0, shots=6, bins=3))
 
     assert acquired.counts.tolist() == [2, 2, 2]
 
@@ -91,17 +88,17 @@ def test_the_readout_tone_far_from_the_resonator_passes_through():
 
 
 def test_a_feedline_noise_spreads_the_shots():
-    twin = get_twin(get_chip(), get_wiring(noise=0.01), seed=0)
+    twin = get_twin(get_wiring(noise=0.01))
 
-    acquired = twin.run(get_modules(0.0, shots=4, bins=4))[(READOUT_SLOT, 0)][0]
+    acquired = run_modules(twin, get_modules(0.0, shots=4, bins=4))
 
     assert np.std(acquired.values) > 0
 
 
 def test_an_acquisition_misses_what_is_still_in_flight():
-    twin = get_twin(get_chip(), get_wiring(delay=200), seed=0)
+    twin = get_twin(get_wiring(delay=200))
 
-    acquired = twin.run(get_modules(0.0))[(READOUT_SLOT, 0)][0]
+    acquired = run_modules(twin, get_modules(0.0))
 
     assert abs(acquired.values[0]) == pytest.approx(0.8 * abs(read(0.0)[0]), rel=1e-2)
 
@@ -110,17 +107,16 @@ def test_repeated_readouts_integrate_as_each_does_alone(monkeypatch):
     modules = get_modules(
         0.5, shots=8, bins=8, readout_frequency=RESONATOR_FREQUENCY + 1e6
     )
-    repeated = get_twin(get_chip(), get_wiring(delay=40), seed=0).run(modules)
+    repeated = run_modules(get_twin(get_wiring(delay=40)), modules)
     monkeypatch.setattr(
         run,
         "get_integration",
         lambda *args: acquisition.get_integration(*args[:5]),
     )
 
-    alone = get_twin(get_chip(), get_wiring(delay=40), seed=0).run(modules)
+    alone = run_modules(get_twin(get_wiring(delay=40)), modules)
 
-    key = (READOUT_SLOT, 0)
-    np.testing.assert_allclose(repeated[key][0].values, alone[key][0].values, rtol=1e-9)
+    np.testing.assert_allclose(repeated.values, alone.values, rtol=1e-9)
 
 
 @pytest.mark.parametrize("input_offset", [0.0, 1e3])
@@ -132,7 +128,7 @@ def test_repeated_shots_acquire_what_they_do_when_each_is_run(
     modules[1] = dataclasses.replace(
         modules[1], input_frequencies={0: READOUT_LO + input_offset}
     )
-    get_one = partial(get_twin, get_chip(), get_wiring(noise=1e-3, delay=40), seed=0)
+    get_one = partial(get_twin, get_wiring(noise=1e-3, delay=40))
 
     repeated, alone = run_with_and_without_folding(monkeypatch, get_one, modules)
 
@@ -142,7 +138,7 @@ def test_repeated_shots_acquire_what_they_do_when_each_is_run(
 
 def test_repeated_shots_of_a_cz_acquire_what_they_do_when_each_is_run(monkeypatch):
     """Each shot's flux pulse starts at another phase of its carrier"""
-    get_one = partial(get_twin, get_coupled_chip(), get_coupled_wiring(), seed=0)
+    get_one = get_coupled_twin
 
     repeated, alone = run_with_and_without_folding(
         monkeypatch, get_one, get_cz_modules(shots=40)
@@ -157,7 +153,7 @@ def test_loops_of_shots_after_one_another_acquire_what_they_do_when_each_is_run(
     """As bragi-quantum's, each of its own pulse, which one sequencer plays and another waits
     through, and which a time of flight and a relaxation that outlast a shot tie to the last"""
     modules = get_modules_of_two_loops(shots=40)
-    get_one = partial(get_twin, get_chip(), get_wiring(noise=1e-3, delay=40), seed=0)
+    get_one = partial(get_twin, get_wiring(noise=1e-3, delay=40))
 
     repeated, alone = run_with_and_without_folding(monkeypatch, get_one, modules)
 
@@ -185,11 +181,10 @@ def test_a_repeat_one_sequencer_lacks_is_run_shot_by_shot(monkeypatch):
     modules[0] = dataclasses.replace(
         modules[0], sequencers=(dataclasses.replace(drive, program=swept),)
     )
-    key = (READOUT_SLOT, 0)
 
-    got = get_twin(get_chip(), get_wiring(), seed=0).run(modules)[key][0]
+    got = run_modules(get_twin(), modules)
     monkeypatch.setattr(run, "run_program", lambda *args, **_: run_program(*args))
-    expected = get_twin(get_chip(), get_wiring(), seed=0).run(modules)[key][0]
+    expected = run_modules(get_twin(), modules)
 
     np.testing.assert_array_equal(got.values, expected.values)
 
@@ -200,10 +195,9 @@ def run_with_and_without_folding(
     """Runs the modules on a twin, then on another like it that runs every shot."""
     programs = [s.program for module in modules for s in module.sequencers]
     assert all(run_program(program, should_fold=True).repeats for program in programs)
-    key = (READOUT_SLOT, 0)
-    repeated = get_one().run(modules)[key][0]
+    repeated = run_modules(get_one(), modules)
     monkeypatch.setattr(run, "run_program", lambda *args, **_: run_program(*args))
-    return repeated, get_one().run(modules)[key][0]
+    return repeated, run_modules(get_one(), modules)
 
 
 def test_an_acquisition_into_a_bin_it_was_not_given_is_refused():
@@ -213,33 +207,16 @@ def test_an_acquisition_into_a_bin_it_was_not_given_is_refused():
     modules[1] = dataclasses.replace(readout, sequencers=(starved,))
 
     with pytest.raises(TwinError, match="bin 1"):
-        get_twin(get_chip(), get_wiring(), seed=0).run(modules)
-
-
-def test_a_wiring_naming_a_missing_transmon_is_refused():
-    wiring = get_wiring().model_copy(
-        update={"drives": {"q9": get_wiring().drives["q0"]}}
-    )
-
-    with pytest.raises(TwinError, match="q9"):
-        get_twin(get_chip(), wiring)
+        run_modules(get_twin(), modules)
 
 
 def test_a_drive_module_on_another_slot_drives_nothing():
     modules = get_modules(1.0)
     modules[0] = dataclasses.replace(modules[0], slot=DRIVE_SLOT + 5)
-    twin = get_twin(get_chip(), get_wiring(), seed=0)
+    twin = get_twin()
 
-    acquired = twin.run(modules)[(READOUT_SLOT, 0)][0]
+    acquired = run_modules(twin, modules)
 
     assert acquired.values[0] == pytest.approx(
         read(0.0)[0] * acquired.counts[0], rel=1e-2
     )
-
-
-def test_a_wiring_naming_a_coupler_the_chip_lacks_is_refused():
-    coupled = get_coupled_chip()
-    chip = ChipConfig(transmons=coupled.transmons, resonators=coupled.resonators)
-
-    with pytest.raises(TwinError, match="couplers"):
-        get_twin(chip, get_coupled_wiring())

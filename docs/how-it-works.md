@@ -14,13 +14,13 @@ your program ── compiler ── qcodes driver        unchanged
                             qcodes driver ── your program
 ```
 
-A `TwinSpiRack` beside the cluster sends each coupler a steady current. `TergiteTwin` holds them all, and carries what
-passes between them.
+A `TwinSpiRack` sends each coupler a steady current. `TergiteTwin` is the whole setup: it starts and stops its clusters
+and racks, and carries what passes between them and the chip.
 
 ## From a program to a signal
 
 The driver talks to the twin with the commands it sends hardware. At the first acquisition you read after a start, every
-started sequencer runs, on all modules together. Each runs its Q1 program instruction by instruction, which gives the
+started sequencer runs, on all modules of every cluster together, from one common start. Each runs its Q1 program instruction by instruction, which gives the
 time, gain, offset, NCO frequency and phase of everything it plays. A signal's frequency is its module's LO plus its
 sequencer's NCO.
 

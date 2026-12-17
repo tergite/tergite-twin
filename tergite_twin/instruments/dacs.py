@@ -11,11 +11,11 @@
 # that they have been altered from the originals.
 """The DACs of an SPI rack's S4g modules, which keep their currents when the rack's driver closes."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 
 from tergite_twin.exc import TwinError
-from tergite_twin.wiring import BiasLine
+from tergite_twin.instruments.component import Address
 
 # the codes an output's DAC tells apart
 CODES = 2**18
@@ -23,7 +23,8 @@ CODES = 2**18
 # amperes, by the code of the range
 RANGES = {0: (0.0, 50e-3), 2: (-50e-3, 100e-3), 4: (-25e-3, 50e-3)}
 _NARROW, _WIDE = 4, 2
-_MODULES, _DACS = 16, 4
+# the outputs of an S4g module
+DACS = 4
 # the commands of the S4g's DAC chips, LTC2758s, that its driver sends
 _WRITE_SPAN, _WRITE_CODE, _UPDATE = 0b0010, 0b0011, 0b0100
 _WRITE_SPAN_AND_UPDATE, _WRITE_CODE_AND_UPDATE = 0b0110, 0b0111
@@ -73,52 +74,53 @@ class SpiRackDacs:
     """The DAC chips of the rack's S4g modules, as the modules' driver talks to them over SPI."""
 
     def __init__(
-        self, send_current: Callable[[BiasLine, float], None], is_restarted: bool
+        self,
+        outputs: Collection[Address],
+        send_current: Callable[[Address, float], None],
+        is_restarted: bool,
     ) -> None:
         """Makes the chips.
 
         Args:
+            outputs: The modules' outputs.
             send_current: Takes an output's current, in amperes, each time one is put on it.
-            is_restarted: Whether the rack was just switched on, as `SpiRackConfig` has it.
+            is_restarted: Whether the rack was just switched on, as `TwinSpiRack` has it.
         """
         self._send_current = send_current
         self._outputs = {
-            BiasLine(module=module, dac=dac): DacOutput(span=0, code=0)
-            if is_restarted
-            else DacOutput()
-            for module in range(_MODULES)
-            for dac in range(_DACS)
+            output: DacOutput(span=0, code=0) if is_restarted else DacOutput()
+            for output in outputs
         }
 
-    def set_current(self, line: BiasLine, current: float) -> None:
+    def set_current(self, output: Address, current: float) -> None:
         """Puts a current on an output without its driver, at the step nearest to it.
 
         Args:
-            line: The output.
+            output: The output.
             current: The current, in amperes.
         """
-        self._outputs[line].set_current(current)
+        self._outputs[output].set_current(current)
 
     def write_data(
         self, module: int, chip: int, _mode: int, _speed: int, data: bytearray
     ) -> None:
         """Takes a command that writes an output's range or code, or puts them on the output."""
-        command, line = _get_command(module, chip, data)
-        output = self._outputs[line]
+        command, address = _get_command(module, chip, data)
+        output = self._outputs[address]
         if command in (_WRITE_SPAN, _WRITE_SPAN_AND_UPDATE):
             output.next_span = data[2]
         elif command in (_WRITE_CODE, _WRITE_CODE_AND_UPDATE):
             output.next_code = data[1] << 10 | data[2] << 2 | data[3] >> 6
         if command in (_UPDATE, _WRITE_SPAN_AND_UPDATE, _WRITE_CODE_AND_UPDATE):
             output.update()
-            self._send_current(line, output.current)
+            self._send_current(address, output.current)
 
     def read_data(
         self, module: int, chip: int, _mode: int, _speed: int, data: bytearray
     ) -> list[int]:
         """Answers with the range or the code an output holds, not those written to come."""
-        command, line = _get_command(module, chip, data)
-        output = self._outputs[line]
+        command, address = _get_command(module, chip, data)
+        output = self._outputs[address]
         if command == _READ_SPAN:
             return [0, 0, output.span, 0]
         if command == _READ_CODE:
@@ -127,8 +129,8 @@ class SpiRackDacs:
         raise TwinError(f"the twin's S4g answers no command {command:#06b}")
 
 
-def _get_command(module: int, chip: int, data: bytearray) -> tuple[int, BiasLine]:
+def _get_command(module: int, chip: int, data: bytearray) -> tuple[int, Address]:
     """Gets what a message to a module's DAC chip asks, and the output it asks it of."""
     # each chip has two DACs, and the module's outputs are wired to them in this order
     dac = {7: 0, 6: 1, 3: 2, 2: 3}[2 * chip + (data[0] >> 1 & 1)]
-    return data[0] >> 4, BiasLine(module=module, dac=dac)
+    return data[0] >> 4, (module, dac)

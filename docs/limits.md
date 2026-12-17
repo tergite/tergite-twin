@@ -8,7 +8,6 @@ the readings differ from the hardware's without a word, so check the second tabl
 | What | Detail |
 | --- | --- |
 | Other modules | it plays QCM, QCM-RF, QRM and QRM-RF, and an SPI rack's S4g |
-| A second cluster on the chip | a twin has one, so nothing models two clusters' shared clock and trigger |
 | Conditional playback | `set_cond` must be off; there is no active reset |
 | Some instructions | `acquire_ttl`, and any other it does not run |
 | Two tones at once on a line | such as drives of two transitions that overlap |
@@ -21,6 +20,7 @@ the readings differ from the hardware's without a word, so check the second tabl
 | What | On the twin |
 | --- | --- |
 | Program length | a QRM's sequencer holds 12,288 instructions, but the twin runs up to a QCM's 16,384 on it |
+| Several clusters | they always share a clock and start together, even if your settings give them no common clock or trigger |
 | Output switches | a marker that would leave an RF output off is ignored |
 | Mixer corrections | ignored, as every mixer is ideal: no LO leakage, no image |
 | Thresholded acquisitions | always 0; threshold the integrated values yourself |

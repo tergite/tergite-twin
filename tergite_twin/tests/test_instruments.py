@@ -14,10 +14,10 @@ import asyncio
 
 import numpy as np
 import pytest
-from pydantic import ValidationError
 from qcodes import Instrument
 
-from tergite_twin.instruments import ClusterConfig
+from tergite_twin.exc import TwinError
+from tergite_twin.instruments import TwinCluster
 from tergite_twin.tests.utils.compiler import (
     ClockResource,
     Measure,
@@ -31,20 +31,22 @@ from tergite_twin.tests.utils.compiler import (
 from tergite_twin.tests.utils.cz import (
     CZ_FREQUENCY,
     MIXER_FREQUENCY,
-    get_coupled_chip,
+    get_coupled_twin,
     get_cz_envelope,
 )
 from tergite_twin.tests.utils.scheduler import (
-    MODULES,
+    TIME_OF_FLIGHT,
     get_cluster,
     get_coupled_device,
-    get_coupled_twin,
     get_device,
     run_schedule,
 )
 from tergite_twin.tests.utils.transmon import (
+    CLUSTER_NAME,
+    MODULES,
     PI_LENGTH,
     RESONATOR_FREQUENCY,
+    get_chip,
 )
 
 pytestmark = pytest.mark.slow
@@ -164,31 +166,25 @@ def test_a_program_the_assembler_rejects_is_refused_as_on_hardware(
 
 
 def test_a_module_the_twin_cannot_play_is_refused():
-    with pytest.raises(ValidationError, match="modules.3"):
-        ClusterConfig(modules={3: "QTM"})
+    with pytest.raises(TwinError, match="QTM, in slot 3"):
+        TwinCluster(get_chip(), {3: "QTM"})
 
 
-def test_a_cluster_connected_again_drives_the_same_chip():
-    twin = get_coupled_twin(get_coupled_chip())
-    twin.set_current("c", 1e-3)
-    twin.connect_cluster().close()
-
-    twin.connect_cluster()
-
-    assert twin.get_current("c") == 1e-3
-
-
-def test_a_twin_keeps_one_event_loop_open_for_each_connection_in_use(monkeypatch):
+def test_a_cluster_keeps_one_event_loop_open_for_each_connection_until_it_closes(
+    monkeypatch,
+):
     loops = []
     make_loop = asyncio.new_event_loop
     monkeypatch.setattr(
         asyncio, "new_event_loop", lambda: loops.append(make_loop()) or loops[-1]
     )
 
-    get_cluster()
+    cluster = get_cluster()
 
     # the cluster's and its modules'; the driver before 1.x makes none
     assert sum(not loop.is_closed() for loop in loops) <= 1 + len(MODULES)
+    cluster.close()
+    assert all(loop.is_closed() for loop in loops)
 
 
 def get_conditional_ramsey(phases: np.ndarray, shots: int) -> Schedule:
@@ -240,8 +236,11 @@ def test_a_compiled_cz_flips_the_target_fringe_when_the_control_is_excited(
     monkeypatch.chdir(tmp_path)
     phases = np.linspace(0.0, 360.0, 8, endpoint=False)
 
+    twin = get_coupled_twin(delay=TIME_OF_FLIGHT)
+    twin.start()
+
     readings = run_schedule(
-        get_coupled_twin(get_coupled_chip()).connect_cluster(),
+        twin.components[CLUSTER_NAME],
         get_coupled_device(),
         get_conditional_ramsey(phases, shots=200),
     )

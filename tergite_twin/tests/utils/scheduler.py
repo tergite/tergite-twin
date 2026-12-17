@@ -13,9 +13,7 @@
 
 import numpy as np
 
-from tergite_twin import TergiteTwin
-from tergite_twin.chip import ChipConfig
-from tergite_twin.instruments import ClusterConfig, SpiRackConfig, TwinCluster
+from tergite_twin.instruments import TwinCluster
 from tergite_twin.tests.utils.compiler import (
     HARDWARE_CONFIG_TYPE,
     BasicTransmonElement,
@@ -32,25 +30,19 @@ from tergite_twin.tests.utils.cz import (
     FLUX_SLOT,
     TARGET_FREQUENCY,
     TARGET_RESONATOR,
-    get_coupled_wiring,
 )
 from tergite_twin.tests.utils.transmon import (
+    CLUSTER_NAME,
     DRIVE_LO,
     DRIVE_SLOT,
     READOUT_LO,
     READOUT_SLOT,
     RESONATOR_FREQUENCY,
     TRANSMON_FREQUENCY,
-    get_chip,
+    get_twin,
     get_wiring,
 )
 
-CLUSTER_NAME = "cluster"
-MODULES = {
-    DRIVE_SLOT: "QCM_RF",
-    READOUT_SLOT: "QRM_RF",
-}
-COUPLED_MODULES = MODULES | {FLUX_SLOT: "QCM_RF"}
 TIME_OF_FLIGHT = 100
 FLUX_LO = 3.9e9
 READOUT_PARAMETERS = {
@@ -62,7 +54,7 @@ READOUT_PARAMETERS = {
 
 
 def get_cluster(phase_direction: str = "behind") -> TwinCluster:
-    """Gets a twin cluster driving the one-transmon chip of `tests.utils.transmon`.
+    """Gets a started twin cluster driving the one-transmon chip of `tests.utils.transmon`.
 
     Args:
         phase_direction: The transmon's, as `Transmon` takes it.
@@ -70,13 +62,9 @@ def get_cluster(phase_direction: str = "behind") -> TwinCluster:
     Returns:
         The cluster.
     """
-    twin = TergiteTwin(
-        get_chip(phase_direction),
-        ClusterConfig(name=CLUSTER_NAME, modules=MODULES),
-        get_wiring(delay=TIME_OF_FLIGHT),
-        seed=0,
-    )
-    return twin.connect_cluster()
+    twin = get_twin(get_wiring(delay=TIME_OF_FLIGHT), phase_direction=phase_direction)
+    twin.start()
+    return twin.components[CLUSTER_NAME]
 
 
 def get_device(drive_output: int = 0) -> QuantumDevice:
@@ -130,17 +118,6 @@ def get_device(drive_output: int = 0) -> QuantumDevice:
     }
     set_parameters(device, {"hardware_config": hardware_config})
     return device
-
-
-def get_coupled_twin(chip: ChipConfig) -> TergiteTwin:
-    """Gets a twin of a chip wired as the coupled chip of `tests.utils.cz` is."""
-    return TergiteTwin(
-        chip,
-        ClusterConfig(name=CLUSTER_NAME, modules=COUPLED_MODULES),
-        get_coupled_wiring(delay=TIME_OF_FLIGHT),
-        SpiRackConfig(),
-        seed=0,
-    )
 
 
 def get_coupled_device(drive_lo_offset: float = -100e6) -> QuantumDevice:

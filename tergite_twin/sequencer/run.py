@@ -9,7 +9,7 @@
 # Any modifications or derivative works of this code must retain this
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
-"""A run of a cluster's sequencers: what they send out of its outputs, and acquire from its inputs."""
+"""A run of the clusters' sequencers: what they send out of the outputs, and acquire from the inputs."""
 
 import math
 from collections.abc import Callable, Collection, Hashable, Mapping, Sequence
@@ -31,8 +31,8 @@ from tergite_twin.sequencer.setup import ModuleSetup
 from tergite_twin.sequencer.timeline import Acquisition, get_common_repeats
 from tergite_twin.signals import Repeat, Tone, Transmission
 
-# a module's slot and, on it, a sequencer's index
-SequencerKey = tuple[int, int]
+# a cluster's name, a module's slot in it and, on that, a sequencer's index
+SequencerKey = tuple[str, int, int]
 # how near the readings of two shots are, relative to them, for a run's to be taken as alike
 STEADY_READING = 1e-9
 
@@ -48,13 +48,14 @@ class AcquiredBins:
 class Connector(NamedTuple):
     """An output or input on a module's front, and the factor by which its cable scales an amplitude."""
 
+    cluster: str
     slot: int
     index: int
     scale: float = 1.0
 
 
-class ClusterRun:
-    """A run of the cluster's started sequencers together, from their start.
+class SequencerRun:
+    """A run of the started sequencers of every cluster together, from their common start.
 
     Attributes:
         repeats: The shots that the sequencers repeat together, whose repeats their outputs
@@ -63,29 +64,35 @@ class ClusterRun:
     """
 
     def __init__(
-        self, modules: Sequence[ModuleSetup], ahead: Collection[Connector] = ()
+        self,
+        modules: Mapping[str, Sequence[ModuleSetup]],
+        ahead: Collection[Connector] = (),
     ) -> None:
         """Runs the sequencers' programs.
 
         Args:
-            modules: The modules, each with the sequencers that run.
+            modules: Each cluster's modules, by its name, each with the sequencers that run.
             ahead: The outputs whose line's carrier runs ahead by a set phase, not behind.
 
         Raises:
             TwinError: The twin cannot run a program.
         """
-        self._modules = {module.slot: module for module in modules}
-        self._ahead = {(output.slot, output.index) for output in ahead}
+        self._modules = {
+            (cluster, module.slot): module
+            for cluster, setups in modules.items()
+            for module in setups
+        }
+        self._ahead = {output[:3] for output in ahead}
         self._timelines = {
-            (module.slot, sequencer.index): run_program(
+            (*place, sequencer.index): run_program(
                 sequencer.program, sequencer.nco_frequency, should_fold=True
             )
-            for module in modules
+            for place, module in self._modules.items()
             for sequencer in module.sequencers
         }
         self.repeats = get_common_repeats(self._timelines.values())
         self._outputs = self._get_outputs()
-        self.bins = _get_empty_bins(modules)
+        self.bins = _get_empty_bins(self._modules)
 
     def expand_repeats(self, kept: Collection[Repeat]) -> None:
         """Adds to the outputs what their repeats left out.
@@ -127,7 +134,7 @@ class ClusterRun:
         Returns:
             The receiver.
         """
-        module = self._modules.get(sink.slot, ModuleSetup(sink.slot, ()))
+        module = self._modules.get(sink[:2], ModuleSetup(sink.slot, ()))
         attenuation = module.input_attenuations.get(sink.index, 0.0)
         receiving = Sink(
             lo_frequency=module.input_frequencies.get(sink.index, 0.0),
@@ -138,7 +145,7 @@ class ClusterRun:
         acquirers = {
             key: sequencer
             for key, sequencer in self._outputs.items()
-            if key[0] == sink.slot and sink.index in sequencer.sequencer.inputs
+            if key[:2] == sink[:2] and sink.index in sequencer.sequencer.inputs
         }
         return Receiver(self._get_sources(source), receiving, acquirers, self.bins)
 
@@ -157,24 +164,24 @@ class ClusterRun:
     def _get_outputs(self) -> dict[SequencerKey, SequencerOutput]:
         """Gets what each sequencer outputs over its timeline, which keeps the repeats alone."""
         return {
-            (slot, sequencer.index): SequencerOutput(
+            (*place, sequencer.index): SequencerOutput(
                 sequencer,
-                self._timelines[(slot, sequencer.index)].expand(self.repeats),
-                any((slot, index) in self._ahead for index in sequencer.outputs),
+                self._timelines[(*place, sequencer.index)].expand(self.repeats),
+                any((*place, index) in self._ahead for index in sequencer.outputs),
             )
-            for slot, module in self._modules.items()
+            for place, module in self._modules.items()
             for sequencer in module.sequencers
         }
 
     def _get_sources(self, output: Connector) -> list[Source]:
         """Gets the sequencers that drive an output."""
-        module = self._modules.get(output.slot)
+        module = self._modules.get(output[:2])
         if module is None:
             return []
         attenuation = module.output_attenuations.get(output.index, 0.0)
         return [
             Source(
-                self._outputs[(module.slot, sequencer.index)],
+                self._outputs[(*output[:2], sequencer.index)],
                 module.output_frequencies.get(output.index, 0.0),
                 output.scale * _from_decibels(-attenuation),
             )
@@ -184,7 +191,7 @@ class ClusterRun:
 
 
 class Receiver:
-    """An input of the cluster, and the sequencers that acquire the tones that come back to it."""
+    """An input of a cluster, and the sequencers that acquire the tones that come back to it."""
 
     def __init__(
         self,
@@ -297,16 +304,16 @@ class Receiver:
 
 
 def _get_empty_bins(
-    modules: Sequence[ModuleSetup],
+    modules: Mapping[tuple[str, int], ModuleSetup],
 ) -> dict[SequencerKey, dict[int, AcquiredBins]]:
     return {
-        (module.slot, sequencer.index): {
+        (*place, sequencer.index): {
             index: AcquiredBins(
                 np.zeros(count, dtype=complex), np.zeros(count, dtype=np.int64)
             )
             for index, count in sequencer.bin_counts.items()
         }
-        for module in modules
+        for place, module in modules.items()
         for sequencer in module.sequencers
         if sequencer.bin_counts
     }
@@ -325,7 +332,7 @@ def _add_to_bin(
     acquired = bins.get(key, {}).get(acquisition.acquisition)
     if acquired is None or not 0 <= acquisition.bin < len(acquired.counts):
         raise TwinError(
-            f"sequencer {key[1]} of slot {key[0]} acquires into bin {acquisition.bin} of "
+            f"sequencer {key[2]} of slot {key[1]} of {key[0]} acquires into bin {acquisition.bin} of "
             f"acquisition {acquisition.acquisition}, which it was not given"
         )
     acquired.values[acquisition.bin] += value

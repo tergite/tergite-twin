@@ -23,8 +23,8 @@ from quantify_scheduler.instrument_coordinator.components.qblox import ClusterCo
 from quantify_scheduler.operations import SquarePulse
 
 from tergite_twin import TergiteTwin
-from tergite_twin.chip import ChipConfig
-from tergite_twin.instruments import ClusterConfig, SpiRackConfig
+from tergite_twin.chip import TwinChip
+from tergite_twin.instruments import TwinCluster, TwinSpiRack
 from tergite_twin.wiring import Wiring
 
 FOLDER = Path(__file__).parent
@@ -36,17 +36,18 @@ class Pair:
     """Transmons q0 and q1 and the coupler c between them, behind a cluster and an SPI rack."""
 
     def __init__(self) -> None:
-        chip = ChipConfig(**tomllib.loads((FOLDER / "chip.toml").read_text()))
+        chip = TwinChip(**tomllib.loads((FOLDER / "chip.toml").read_text()))
         wiring = Wiring(**tomllib.loads((FOLDER / "wiring.toml").read_text()))
-        twin = TergiteTwin(
-            chip=chip,
-            cluster=ClusterConfig(modules={1: "QCM_RF", 2: "QRM_RF", 3: "QCM_RF"}),
-            spi_rack=SpiRackConfig(),
+        self.cluster = TwinCluster(
+            chip, modules={1: "QCM_RF", 2: "QRM_RF", 3: "QCM_RF"}
+        )
+        self.spi_rack = TwinSpiRack(chip, modules={2: "S4g"})
+        self.twin = TergiteTwin(
+            components={"cluster": self.cluster, "spi_rack": self.spi_rack},
             wiring=wiring,
             seed=0,
         )
-        self.cluster = twin.connect_cluster()
-        self.spi_rack = twin.connect_spi_rack()
+        self.twin.start()
         self.spi_rack.add_spi_module(2, "S4g")
         self.device = get_device()
         self._component = ClusterComponent(self.cluster)

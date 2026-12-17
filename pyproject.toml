@@ -130,9 +130,8 @@ ignore-docstrings = true
 ignore_decorators = ["@pytest.fixture", "@*_validator", "@computed_field"]
 # Tests take fixtures by name and never use some of them
 exclude = ["*/tests/*"]
-# The dummy transport calls its SCPI handlers by name, from its table of commands; the
-# twin's user connects to its instruments
-ignore_names = ["_set_sequencer_program", "connect_cluster", "connect_spi_rack"]
+# The dummy transport calls its SCPI handlers by name, from its table of commands
+ignore_names = ["_set_sequencer_program"]
 
 [tool.pytest.ini_options]
 testpaths = ["tergite_twin"]

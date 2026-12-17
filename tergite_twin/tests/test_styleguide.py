@@ -237,7 +237,7 @@ FORBIDDEN_IMPORTS = {
     "tergite_twin/wiring.py": ("signals", "chip", "sequencer", "instruments", "twin"),
     "tergite_twin/chip": ("wiring", "sequencer", "instruments", "twin"),
     "tergite_twin/sequencer": ("wiring", "chip", "instruments", "twin"),
-    "tergite_twin/instruments": ("chip", "twin"),
+    "tergite_twin/instruments": ("wiring", "twin"),
 }
 # each package that may import these, and only it; the twin never imports the compiler it tests
 CONFINED_IMPORTS = {
