@@ -15,16 +15,20 @@ import time
 
 import pytest
 from pydantic import ValidationError
-from qblox_instruments.qcodes_drivers.spi_rack_modules import D5aModule, S4gModule
+from qblox_instruments.qcodes_drivers.spi_rack_modules import (
+    D5aModule,
+    S4gDacChannel,
+    S4gModule,
+)
 from qcodes import Instrument, validators
 
 from tergite_twin.exc import TwinError
 from tergite_twin.instruments import TwinSpiRack
 from tergite_twin.lab import Lab
-from tergite_twin.tests.utils.cz import get_coupled_chip, get_coupled_wiring
+from tergite_twin.tests.utils.cz import BIAS, get_coupled_chip, get_coupled_wiring
+from tergite_twin.tests.utils.spi_rack import get_dac
 from tergite_twin.wiring import BiasLine, Wiring
 
-MODULE, DAC = 2, 1
 # of an output in the range from -25 to 25 mA
 STEP = 50e-3 / 2**18
 
@@ -37,14 +41,11 @@ def close_instruments():
 
 @pytest.fixture
 def lab() -> Lab:
-    """A lab whose coupler takes the current of the rack's DAC"""
-    return Lab(
-        get_coupled_chip(), get_biased_wiring(c=BiasLine(module=MODULE, dac=DAC))
-    )
+    return Lab(get_coupled_chip(), get_coupled_wiring())
 
 
 def test_a_ramp_takes_its_time_to_reach_the_coupler_its_output_biases(lab):
-    dac = get_ramping_dac(TwinSpiRack("rack", lab), DAC)
+    dac = get_ramping_dac(TwinSpiRack("rack", lab))
     dac.ramp_rate(1e-3)
 
     start = time.monotonic()
@@ -59,7 +60,7 @@ def test_a_ramp_takes_its_time_to_reach_the_coupler_its_output_biases(lab):
 
 
 def test_a_ramp_ends_at_once_if_the_rack_is_told_so(lab):
-    dac = get_ramping_dac(TwinSpiRack("rack", lab, should_ramp_at_once=True), DAC)
+    dac = get_ramping_dac(TwinSpiRack("rack", lab, should_ramp_at_once=True))
 
     dac.current(1e-3)
 
@@ -69,7 +70,7 @@ def test_a_ramp_ends_at_once_if_the_rack_is_told_so(lab):
 
 def test_a_closed_rack_stops_its_ramps_where_they_are(lab):
     rack = TwinSpiRack("rack", lab)
-    get_ramping_dac(rack, DAC).current(1e-3)
+    get_ramping_dac(rack).current(1e-3)
     time.sleep(0.1)
 
     rack.close()
@@ -81,7 +82,7 @@ def test_a_closed_rack_stops_its_ramps_where_they_are(lab):
 
 
 def test_a_current_goes_down_to_a_step_of_its_range(lab):
-    dac = get_dac(TwinSpiRack("rack", lab), DAC)
+    dac = get_dac(TwinSpiRack("rack", lab))
     current = 1234.5 * STEP
 
     dac.current(current)
@@ -100,7 +101,7 @@ def test_a_current_goes_down_to_a_step_of_its_range(lab):
     ],
 )
 def test_a_current_stops_at_the_ends_of_its_range(lab, span, current, expected):
-    dac = get_dac(TwinSpiRack("rack", lab), DAC)
+    dac = get_dac(TwinSpiRack("rack", lab))
     dac.span(span)
 
     dac.current(current)
@@ -110,7 +111,7 @@ def test_a_current_stops_at_the_ends_of_its_range(lab, span, current, expected):
 
 def test_a_change_of_range_moves_a_current_that_is_not_zero(lab):
     """The driver scales the current by the range the output had, as that is what it reads"""
-    dac = get_dac(TwinSpiRack("rack", lab), DAC)
+    dac = get_dac(TwinSpiRack("rack", lab))
     dac.span("range_max_bi")
     dac.current(2e-3)
 
@@ -121,7 +122,7 @@ def test_a_change_of_range_moves_a_current_that_is_not_zero(lab):
 
 def test_the_first_negative_range_of_a_restarted_rack_takes_its_lowest_current(lab):
     lab.set_current("c", 1e-3)
-    dac = get_dac(TwinSpiRack("rack", lab, is_restarted=True), DAC)
+    dac = get_dac(TwinSpiRack("rack", lab, is_restarted=True))
     restarted = lab.get_current("c")
 
     dac.span("range_min_bi")
@@ -131,7 +132,7 @@ def test_the_first_negative_range_of_a_restarted_rack_takes_its_lowest_current(l
 
 
 def test_an_output_that_biases_no_coupler_moves_none(lab):
-    dac = get_dac(TwinSpiRack("rack", lab), DAC + 1)
+    dac = get_dac(TwinSpiRack("rack", lab), BIAS.dac + 1)
 
     dac.current(1e-3)
 
@@ -141,13 +142,13 @@ def test_an_output_that_biases_no_coupler_moves_none(lab):
 
 def test_a_rack_opened_again_finds_its_outputs_as_it_was_closed_with_them(lab):
     rack = TwinSpiRack("rack", lab)
-    dac = get_dac(rack, DAC)
+    dac = get_dac(rack)
     dac.span("range_max_bi")
     dac.current(1e-3)
     left = lab.get_current("c")
     rack.close()
 
-    dac = get_dac(TwinSpiRack("rack", lab), DAC)
+    dac = get_dac(TwinSpiRack("rack", lab))
 
     assert dac.span() == "range_max_bi"
     assert dac.current() == left == lab.get_current("c")
@@ -157,7 +158,7 @@ def test_a_rack_opened_again_finds_its_outputs_as_it_was_closed_with_them(lab):
 def test_a_rack_finds_the_current_set_on_the_lab_and_leaves_it(lab, current):
     lab.set_current("c", current)
 
-    dac = get_dac(TwinSpiRack("rack", lab), DAC)
+    dac = get_dac(TwinSpiRack("rack", lab))
 
     assert dac.current() == pytest.approx(current, abs=STEP)
     assert lab.get_current("c") == current
@@ -167,7 +168,7 @@ def test_a_rack_finds_the_current_set_on_the_lab_and_leaves_it(lab, current):
 def test_a_rack_takes_its_currents_to_zero(lab, should_add_again):
     lab.set_current("c", 1e-3)
     rack = TwinSpiRack("rack", lab)
-    rack.add_spi_module(MODULE, S4gModule, reset_currents=should_add_again)
+    rack.add_spi_module(BIAS.module, S4gModule, reset_currents=should_add_again)
 
     if not should_add_again:
         rack.set_dacs_zero()
@@ -176,7 +177,7 @@ def test_a_rack_takes_its_currents_to_zero(lab, should_add_again):
 
 
 def test_a_current_outside_the_dacs_limits_is_refused_and_leaves_the_coupler(lab):
-    dac = get_ramping_dac(TwinSpiRack("rack", lab), DAC)
+    dac = get_ramping_dac(TwinSpiRack("rack", lab))
 
     with pytest.raises(ValueError, match="invalid"):
         dac.current(5e-3)
@@ -187,19 +188,17 @@ def test_a_current_outside_the_dacs_limits_is_refused_and_leaves_the_coupler(lab
 @pytest.mark.parametrize("module_type", ["D5a", D5aModule])
 def test_a_module_that_is_no_current_source_is_refused(lab, module_type):
     with pytest.raises(TwinError, match="only the S4g"):
-        TwinSpiRack("rack", lab).add_spi_module(MODULE, module_type)
+        TwinSpiRack("rack", lab).add_spi_module(BIAS.module, module_type)
 
 
 def test_two_couplers_on_one_output_are_refused():
-    line = BiasLine(module=MODULE, dac=DAC)
-
     with pytest.raises(ValidationError, match="share an output"):
-        get_biased_wiring(c=line, d=line)
+        get_biased_wiring(c=BIAS, d=BIAS)
 
 
 def test_a_bias_of_a_coupler_the_chip_lacks_is_refused():
     with pytest.raises(TwinError, match="couplers"):
-        Lab(get_coupled_chip(), get_biased_wiring(d=BiasLine(module=MODULE, dac=DAC)))
+        Lab(get_coupled_chip(), get_biased_wiring(d=BIAS))
 
 
 def get_biased_wiring(**biases: BiasLine) -> Wiring:
@@ -207,15 +206,9 @@ def get_biased_wiring(**biases: BiasLine) -> Wiring:
     return Wiring(**(dict(get_coupled_wiring()) | {"biases": biases}))
 
 
-def get_dac(rack: TwinSpiRack, dac: int):
-    """Gets an output of the rack's module, as the driver leaves one."""
-    rack.add_spi_module(MODULE, "S4g")
-    return rack.instrument_modules[f"module{MODULE}"].instrument_modules[f"dac{dac}"]
-
-
-def get_ramping_dac(rack: TwinSpiRack, dac: int):
+def get_ramping_dac(rack: TwinSpiRack) -> S4gDacChannel:
     """Gets an output of the rack's module set up as the calibrators set theirs up."""
-    channel = get_dac(rack, dac)
+    channel = get_dac(rack)
     channel.span("range_min_bi")
     channel.current.vals = validators.Numbers(min_value=-3.1e-3, max_value=3.1e-3)
     channel.ramping_enabled(True)
@@ -224,7 +217,7 @@ def get_ramping_dac(rack: TwinSpiRack, dac: int):
     return channel
 
 
-def wait_for_ramp(dac) -> None:
+def wait_for_ramp(dac: S4gDacChannel) -> None:
     """Waits until an output's ramp ends."""
     while dac.is_ramping():
         time.sleep(0.01)

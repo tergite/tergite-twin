@@ -20,6 +20,7 @@ from itertools import product
 from typing import NamedTuple
 
 import numpy as np
+from qblox_instruments.qcodes_drivers.spi_rack_modules import S4gDacChannel
 from scipy.optimize import curve_fit
 
 from tergite_twin.instruments import TwinCluster
@@ -108,15 +109,26 @@ def find_resonator(bench: Bench, name: str) -> float:
     return frequencies[np.argmin(abs(readings))]
 
 
-def find_resonator_crossing(bench: Bench, name: str, currents: np.ndarray) -> float:
+def find_resonator_crossing(
+    bench: Bench, name: str, dac: S4gDacChannel, currents: np.ndarray
+) -> float:
     """Finds the coupler's bias current at which it crosses a transmon's resonator.
 
     The coupler pushes the dip up from below it and down from above it, so the dip jumps down
     between the two currents on either side of the crossing.
+
+    Args:
+        bench: The bench.
+        name: The transmon.
+        dac: The output of the SPI rack that biases the coupler.
+        currents: The currents to look at, in amperes, rising.
+
+    Returns:
+        The current, in amperes.
     """
     dips = []
     for current in currents:
-        bench.lab.set_current("c", current)
+        dac.current(current)
         dips.append(find_resonator(bench, name))
     index = np.argmin(np.diff(dips))
     return float(np.mean(currents[index : index + 2]))

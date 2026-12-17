@@ -24,6 +24,7 @@ from qcodes import Instrument
 from tergite_twin.chip import ChipConfig
 from tergite_twin.chip.cell import get_parked_energies
 from tergite_twin.chip.flux import get_coupler_frequency
+from tergite_twin.instruments import TwinSpiRack
 from tergite_twin.tests.utils.calibration import (
     CONTROL,
     PAIR,
@@ -50,6 +51,7 @@ from tergite_twin.tests.utils.scheduler import (
     get_coupled_device,
     get_coupled_lab,
 )
+from tergite_twin.tests.utils.spi_rack import get_dac
 
 # the coupler's flux without a current, as a stray field leaves it, and what an ampere adds
 STRAY_FLUX = 0.2
@@ -123,8 +125,9 @@ def test_a_sweep_of_the_couplers_current_finds_where_it_crosses_a_resonator(
     bench, name
 ):
     coupler, resonator = bench.lab.chip.couplers["c"], bench.lab.chip.resonators[name]
+    dac = get_dac(TwinSpiRack("rack", bench.lab))
 
-    crossing = find_resonator_crossing(bench, name, RESONATOR_CURRENTS)
+    crossing = find_resonator_crossing(bench, name, dac, RESONATOR_CURRENTS)
 
     flux = STRAY_FLUX + FLUX_PER_CURRENT * crossing
     assert get_coupler_frequency(coupler, flux) == pytest.approx(

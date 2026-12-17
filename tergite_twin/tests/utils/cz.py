@@ -25,7 +25,7 @@ from tergite_twin.tests.utils.lab import (
     SHOT_PERIOD,
     get_modules,
 )
-from tergite_twin.wiring import Feedline, FluxLine, Port, Wiring
+from tergite_twin.wiring import BiasLine, Feedline, FluxLine, Port, Wiring
 
 CONTROL_FREQUENCY = 4.8e9
 TARGET_FREQUENCY = 4.2e9
@@ -38,6 +38,7 @@ CZ_FREQUENCY = 368.25e6
 CZ_DURATION = 416
 CZ_RAMP = 20
 FLUX_SLOT = 3
+BIAS = BiasLine(module=2, dac=1)
 MIXER_FREQUENCY = 4.4e9
 FLUX_LO = 4.65e9
 
@@ -90,7 +91,8 @@ def get_coupled_chip() -> ChipConfig:
 
 def get_coupled_wiring(delay: int = 0) -> Wiring:
     """Gets the coupled chip's drive lines on the drive module's two outputs, its feedline on the
-    readout module, and the coupler's flux line on the flux module's first output."""
+    readout module, the coupler's flux line on the flux module's first output, and its bias on an
+    output of the SPI rack."""
     return Wiring(
         drives={
             "q0": Port(slot=DRIVE_SLOT, index=0),
@@ -109,6 +111,7 @@ def get_coupled_wiring(delay: int = 0) -> Wiring:
                 port=Port(slot=FLUX_SLOT, index=0), mixer_frequency=MIXER_FREQUENCY
             )
         },
+        biases={"c": BIAS},
     )
 
 
