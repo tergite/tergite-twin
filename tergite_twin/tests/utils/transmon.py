@@ -15,13 +15,23 @@ import dataclasses
 
 import numpy as np
 
-from tergite_twin.chip import ChipConfig, Resonator, Transmon
-from tergite_twin.control import parse_program
-from tergite_twin.control.setup import ModuleSetup, SequencerSetup
+from tergite_twin import TergiteTwin
+from tergite_twin.chip import PhaseDirection, Resonator, Transmon, TwinChip
+from tergite_twin.instruments import ModuleType, TwinCluster
+from tergite_twin.sequencer import (
+    AcquiredBins,
+    ModuleSetup,
+    SequencerSetup,
+    parse_program,
+)
 from tergite_twin.wiring import Feedline, Port, Wiring
 
+CLUSTER_NAME = "cluster"
 DRIVE_SLOT = 1
 READOUT_SLOT = 2
+MODULES: dict[int, ModuleType] = {DRIVE_SLOT: "QCM_RF", READOUT_SLOT: "QRM_RF"}
+# the sequencer that reads in every program here
+READER = (CLUSTER_NAME, READOUT_SLOT, 0)
 TRANSMON_FREQUENCY = 4.0e9
 DRIVE_LO = 3.9e9
 RESONATOR_FREQUENCY = 6.5e9
@@ -33,9 +43,9 @@ SHOT_PERIOD = 300_000
 INTEGRATION = 1000
 
 
-def get_chip(phase_direction: str = "behind") -> ChipConfig:
+def get_chip(phase_direction: PhaseDirection = "behind") -> TwinChip:
     """Gets a chip of one transmon, q0, of the phase direction, and its resonator."""
-    return ChipConfig(
+    return TwinChip(
         transmons={
             "q0": Transmon(
                 frequency=TRANSMON_FREQUENCY,
@@ -62,17 +72,41 @@ def get_chip(phase_direction: str = "behind") -> ChipConfig:
 def get_wiring(noise: float = 0.0, delay: int = 0) -> Wiring:
     """Gets q0's drive line on the drive module and its feedline on the readout module."""
     return Wiring(
-        drives={"q0": Port(slot=DRIVE_SLOT, index=0)},
+        drives={"q0": Port(component=CLUSTER_NAME, slot=DRIVE_SLOT, index=0)},
         feedlines=(
             Feedline(
                 transmons=("q0",),
-                source=Port(slot=READOUT_SLOT, index=0),
-                sink=Port(slot=READOUT_SLOT, index=0),
+                source=Port(component=CLUSTER_NAME, slot=READOUT_SLOT, index=0),
+                sink=Port(component=CLUSTER_NAME, slot=READOUT_SLOT, index=0),
                 noise=noise,
                 delay=delay,
             ),
         ),
     )
+
+
+def get_twin(
+    wiring: Wiring | None = None,
+    seed: int | None = 0,
+    phase_direction: PhaseDirection = "behind",
+) -> TergiteTwin:
+    """Gets a twin of the chip and a cluster of the drive and the readout module.
+
+    Args:
+        wiring: Their wiring; that of `get_wiring` if None.
+        seed: The twin's seed.
+        phase_direction: The transmon's, as `Transmon` takes it.
+
+    Returns:
+        The twin.
+    """
+    cluster = TwinCluster(get_chip(phase_direction), MODULES)
+    return TergiteTwin({CLUSTER_NAME: cluster}, wiring or get_wiring(), seed=seed)
+
+
+def run_modules(twin: TergiteTwin, modules: list[ModuleSetup]) -> AcquiredBins:
+    """Runs modules of the cluster, and gets what the reading sequencer acquired."""
+    return twin.run({CLUSTER_NAME: modules})[READER][0]
 
 
 def get_modules(

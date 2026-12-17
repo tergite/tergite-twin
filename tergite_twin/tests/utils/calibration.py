@@ -23,8 +23,8 @@ import numpy as np
 from qblox_instruments.qcodes_drivers.spi_rack_modules import S4gDacChannel
 from scipy.optimize import curve_fit
 
+from tergite_twin import TergiteTwin
 from tergite_twin.instruments import TwinCluster
-from tergite_twin.lab import Lab
 from tergite_twin.tests.utils.compiler import (
     X90,
     ClockResource,
@@ -80,15 +80,15 @@ class Bench:
     """A chip behind its twin cluster, and what its calibration has found.
 
     Attributes:
-        lab: The lab, for the coupler's bias current, which no cluster sets.
-        cluster: The twin cluster on the lab.
+        twin: The twin, for the coupler's bias current, which no cluster sets.
+        cluster: The twin cluster of the twin.
         device: The device, with each transmon's frequencies, pulses and readout.
         discriminators: Where each transmon reads in |0> and in |1>.
         cz: The CZ's flux pulse.
         local_phases: The phase shift, in degrees, each transmon takes after the CZ.
     """
 
-    lab: Lab
+    twin: TergiteTwin
     cluster: TwinCluster
     device: QuantumDevice
     discriminators: dict[str, Discriminator] = field(default_factory=dict)
@@ -144,7 +144,7 @@ def find_crossings(bench: Bench, currents: np.ndarray) -> np.ndarray:
     guess = get_parameter(bench.device.get_element(CONTROL), "clock_freqs.f01")
     pushes = []
     for current in currents:
-        bench.lab.set_current("c", current)
+        bench.twin.set_current("c", current)
         pushes.append(find_transmon(bench, CONTROL, 60e6, amplitude=0.2) - guess)
     inverses = 1 / np.array(pushes)
     crossings = []

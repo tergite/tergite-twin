@@ -130,9 +130,10 @@ runs `--update` and commits the shorter baseline; no commit adds to it.
 
 `tergite_twin/tests/test_styleguide.py` checks the rules below that a parser can see and the linters cannot: verbs,
 booleans, file order, banners, the licence header, `__all__`, type hints, the import layers
-(`chip`, `control`, `wiring` < `lab` < `instruments`) and qblox-instruments imported in `instruments` only. Its baseline is
-`tests/fixtures/styleguide_baseline.txt`, which only shrinks. A new verb is added to its `VERBS` in review, never
-to the baseline.
+(`signals`, `wiring` < `chip`, `sequencer` < `instruments` < `twin`) and qblox-instruments imported in `instruments`
+only.
+Its baseline is `tests/fixtures/styleguide_baseline.txt`, which only shrinks. A new verb is added to its `VERBS` in
+review, never to the baseline.
 
 ### Before a merge request
 
@@ -156,7 +157,7 @@ detail below it.
    then private helpers in the order they are first called.
 3. **A comment that labels a phase is a missing function.**
 4. **Data is a struct; state gets a class.** A chip's parameters, a wiring or a sequencer's program is a Pydantic
-   model, frozen dataclass or named tuple. The lab and the instrument transports are classes. A class that holds
+   model, frozen dataclass or named tuple. The twin, its chip and the instrument transports are classes. A class that holds
    only what its single method needs is a function.
 5. **Stateless behaviour is a module-level function**, taking explicit arguments. No inheritance used only to share
    behaviour, no ABC with one implementation.
@@ -165,7 +166,7 @@ detail below it.
    globals that outlives the call, no write into the working directory or the installed package. Errors are
    `TwinError`s from `exc.py`.
 8. **One home per kind of thing.** qblox-instruments is imported in `instruments/` only; the chip's physics in
-   `chip/`, knowing nothing of instruments; the sequencers' language in `control/`, knowing nothing of the chip;
+   `chip/`, knowing nothing of instruments; what the sequencers do in `sequencer/`, knowing nothing of the chip;
    shared test helpers in `tests/utils/`.
 9. **Physics constants are named once**, at the top of the module that owns them.
 10. **A reputable library beats our own code.** Write our own only where no library does the job, or where getting

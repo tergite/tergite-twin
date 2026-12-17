@@ -9,23 +9,28 @@
 # Any modifications or derivative works of this code must retain this
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
-"""The sequencers' side of the instruments: their programs and what running them does, knowing nothing of a chip."""
+"""A cluster's sequencers: what their programs send out and acquire, knowing nothing of a chip."""
 
-from tergite_twin.control.q1 import Program, parse_program, run_program
-from tergite_twin.control.timeline import (
+from tergite_twin.sequencer.q1 import Program, parse_program, run_program
+from tergite_twin.sequencer.run import AcquiredBins, Connector, SequencerRun
+from tergite_twin.sequencer.setup import ModuleSetup, SequencerSetup
+from tergite_twin.sequencer.timeline import (
     Acquisition,
     Play,
-    Repeat,
     Timeline,
     Update,
     get_common_repeats,
 )
 
 __all__ = [
+    "AcquiredBins",
     "Acquisition",
+    "SequencerRun",
+    "Connector",
+    "ModuleSetup",
     "Play",
     "Program",
-    "Repeat",
+    "SequencerSetup",
     "Timeline",
     "Update",
     "get_common_repeats",

@@ -7,6 +7,21 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+### Added
+
+- [BREAKING] Added `TergiteTwin`, which takes named components, each a `TwinCluster` or a `TwinSpiRack` made on a `TwinChip`,
+  and the wiring between them, and starts and stops them; it replaces `Lab`, which was no part of a real setup
+- [BREAKING] Added `TwinChip`, which takes a chip's true parameters in place of `ChipConfig`
+- Added several clusters and SPI racks on one chip, played together from a common start; a chip could have one of each
+- Added errors, as the twin is made, for a wiring to a component, module, output or input that is not there, or of two
+  feedlines to one input; a drive from such an output played nothing, without a word
+
+### Changed
+
+- [BREAKING] Changed `Port` and `BiasLine` to name the component they are on
+- [BREAKING] Renamed the package `tergite_twin.control` to `tergite_twin.sequencer`, and moved what was in
+  `tergite_twin.lab` to the chip, the sequencer or the instrument that does it
+
 ## [2026.12.2] - 2026-12-17
 
 ### Added

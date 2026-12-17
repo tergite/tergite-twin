@@ -9,18 +9,18 @@
 # Any modifications or derivative works of this code must retain this
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
-"""A feedline's readout: the tones through its resonators, and what an acquisition integrates of them."""
+"""What a sequencer's acquisition integrates of the tones that reach its input."""
 
 import math
-from collections.abc import Hashable, Mapping
+from collections.abc import Hashable
 from dataclasses import dataclass
 
 import numpy as np
 
-from tergite_twin.chip.resonator import DressedResonator, get_transmission
-from tergite_twin.control import Acquisition
 from tergite_twin.exc import TwinError
-from tergite_twin.lab.signals import SequencerOutput
+from tergite_twin.sequencer.output import SequencerOutput
+from tergite_twin.sequencer.timeline import Acquisition
+from tergite_twin.signals import Transmission
 
 # the integration over which a feedline's noise is defined, in ns
 NOISE_INTEGRATION = 1000
@@ -49,20 +49,17 @@ def get_integration(
     acquirer: SequencerOutput,
     acquisition: Acquisition,
     sources: list[Source],
-    resonators: Mapping[str, DressedResonator],
-    levels: Mapping[str, int],
+    transmission: Transmission,
     sink: Sink,
     kept: dict[Hashable, tuple[float, ...]] | None = None,
 ) -> complex:
-    """Gets what an acquisition integrates, its transmons in the levels, without noise.
+    """Gets what an acquisition integrates, without noise.
 
     Args:
         acquirer: The acquiring sequencer's output, whose NCO demodulates.
         acquisition: The acquisition.
         sources: The sequencers driving the feedline.
-        resonators: The resonators on the feedline, as their couplers dress them, by
-            transmon name.
-        levels: Each of those transmons' level.
+        transmission: What the feedline does to their tones.
         sink: The input the feedline reaches.
         kept: What the run's earlier acquisitions integrated, kept for those that repeat
             them; each acquisition is integrated sample by sample if None.
@@ -75,15 +72,12 @@ def get_integration(
     stop = start + len(weights[0])
     if kept is not None:
         value = _get_kept_integration(
-            acquirer, acquisition, weights, sources, resonators, levels, sink, kept
+            acquirer, acquisition, weights, sources, transmission, sink, kept
         )
         if value is not None:
             return value
     received = sum(
-        (
-            _get_received(source, start, stop, resonators, levels, sink)
-            for source in sources
-        ),
+        (_get_received(source, start, stop, transmission, sink) for source in sources),
         start=np.zeros(stop - start, dtype=complex),
     )
     if acquirer.sequencer.is_demodulated:
@@ -138,8 +132,7 @@ def _get_kept_integration(
     acquisition: Acquisition,
     weights: tuple[np.ndarray, np.ndarray],
     sources: list[Source],
-    resonators: Mapping[str, DressedResonator],
-    levels: Mapping[str, int],
+    transmission: Transmission,
     sink: Sink,
     kept: dict[Hashable, tuple[float, ...]],
 ) -> complex | None:
@@ -167,8 +160,7 @@ def _get_kept_integration(
             (start - sink.delay, stop - sink.delay),
             (sent[0], acquired[0]),
             (acquirer, acquisition, weights),
-            resonators,
-            levels,
+            transmission,
             sink,
             kept,
         )
@@ -200,8 +192,7 @@ def _get_sums(
     stretch: tuple[int, int],
     frequencies: tuple[float, float],
     acquiring: tuple[SequencerOutput, Acquisition, tuple[np.ndarray, np.ndarray]],
-    resonators: Mapping[str, DressedResonator],
-    levels: Mapping[str, int],
+    transmission: Transmission,
     sink: Sink,
     kept: dict[Hashable, tuple[float, ...]],
 ) -> tuple[float, ...]:
@@ -213,13 +204,13 @@ def _get_sums(
         id(acquirer),
         acquisition.weights,
         source.output.get_baseband_key(*stretch),
-        tuple(levels[name] for name in resonators),
+        transmission.key,
         frequencies,
     )
     sums = kept.get(key)
     if sums is None:
         pattern = _get_pattern(
-            source, *stretch, frequencies[0] - frequencies[1], resonators, levels, sink
+            source, *stretch, frequencies[0] - frequencies[1], transmission, sink
         )
         sums = tuple(
             float(np.dot(weight, part))
@@ -235,8 +226,7 @@ def _get_pattern(
     start: int,
     stop: int,
     detuning: float,
-    resonators: Mapping[str, DressedResonator],
-    levels: Mapping[str, int],
+    transmission: Transmission,
     sink: Sink,
 ) -> np.ndarray:
     """Gets what a source's stretch puts on the input, demodulated, but for the phases its
@@ -248,19 +238,18 @@ def _get_pattern(
         source.output.get_nco(start)[0] if source.output.sequencer.is_modulated else 0.0
     )
     frequencies = np.full(stop - start, frequency)
-    transmission = _get_transmission(resonators, levels, frequencies, np.abs(sent))
+    passed = transmission.get_factors(frequencies, np.abs(sent))
     beat = 2 * math.pi * (source.lo_frequency - sink.lo_frequency) * 1e-9
     ramp = np.exp(1j * (2 * math.pi * detuning * 1e-9 + beat) * np.arange(stop - start))
     lag = math.fmod(source.lo_frequency * sink.delay * 1e-9, 1.0)
-    return transmission * sent * sink.scale * ramp * np.exp(-2j * math.pi * lag)
+    return passed * sent * sink.scale * ramp * np.exp(-2j * math.pi * lag)
 
 
 def _get_received(
     source: Source,
     start: int,
     stop: int,
-    resonators: Mapping[str, DressedResonator],
-    levels: Mapping[str, int],
+    transmission: Transmission,
     sink: Sink,
 ) -> np.ndarray:
     """Gets what a source's tone puts on the input, relative to the input's LO."""
@@ -271,23 +260,8 @@ def _get_received(
     frequencies = source.output.get_frequencies(
         sent_start, sent_stop, source.lo_frequency
     )
-    transmission = _get_transmission(resonators, levels, frequencies, np.abs(sent))
+    passed = transmission.get_factors(frequencies, np.abs(sent))
     beat = 2 * math.pi * (source.lo_frequency - sink.lo_frequency) * 1e-9
     shift = np.exp(1j * beat * np.arange(start, stop)) if beat else 1.0
     lag = math.fmod(source.lo_frequency * sink.delay * 1e-9, 1.0)
-    return transmission * sent * sink.scale * shift * np.exp(-2j * math.pi * lag)
-
-
-def _get_transmission(
-    resonators: Mapping[str, DressedResonator],
-    levels: Mapping[str, int],
-    frequencies: np.ndarray,
-    amplitudes: np.ndarray,
-) -> np.ndarray:
-    """Gets the feedline's transmission past all its resonators, sample by sample."""
-    transmission = np.ones(len(frequencies), dtype=complex)
-    for name, resonator in resonators.items():
-        transmission *= get_transmission(
-            resonator, frequencies, levels[name], amplitudes
-        )
-    return transmission
+    return passed * sent * sink.scale * shift * np.exp(-2j * math.pi * lag)

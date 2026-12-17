@@ -12,7 +12,7 @@
 """A twin of a cluster's module, behind the SCPI commands the qcodes driver sends it.
 
 It keeps what the driver uploads as the hardware does, and answers an acquisition's read with
-what the lab measured, running the sequencers started since the last run first.
+what the cluster acquired, running the sequencers started since the last run first.
 """
 
 import json
@@ -22,14 +22,18 @@ import sys
 import tempfile
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Literal
 
 import numpy as np
 import qblox_instruments
 from qblox_instruments import ClusterType
 
-from tergite_twin.control import parse_program
-from tergite_twin.control.setup import ModuleSetup, SequencerSetup
-from tergite_twin.lab import AcquiredBins
+from tergite_twin.sequencer import (
+    AcquiredBins,
+    ModuleSetup,
+    SequencerSetup,
+    parse_program,
+)
 
 try:
     from qblox_instruments.ieee488_2 import ModuleDummyTransport
@@ -43,7 +47,7 @@ _ASSEMBLERS = Path(qblox_instruments.__file__).parent / "assemblers"
 
 
 class TwinModuleTransport(ModuleDummyTransport):
-    """A module's transport that keeps its programs and returns the lab's acquisitions."""
+    """A module's transport that keeps its programs and returns the twin's acquisitions."""
 
     def __init__(
         self,
@@ -56,7 +60,7 @@ class TwinModuleTransport(ModuleDummyTransport):
         Args:
             module_type: The module's type.
             slot: Its slot in the cluster.
-            run_pending: Runs every module's started sequencers on the lab, if any are.
+            run_pending: Runs every module's started sequencers, if any are.
         """
         super().__init__(module_type)
         self.slot = slot
@@ -81,8 +85,8 @@ class TwinModuleTransport(ModuleDummyTransport):
             sequencers=sequencers,
             output_frequencies=lo_frequencies,
             input_frequencies=lo_frequencies if self.is_qrm_type else {},
-            output_attenuations=self._get_attenuations("out", "out_att"),
-            input_attenuations=self._get_attenuations("in", "in_att"),
+            output_attenuations=self._get_attenuations("out"),
+            input_attenuations=self._get_attenuations("in"),
         )
 
     def write_bins(self, sequencer: int, bins: Mapping[int, AcquiredBins]) -> None:
@@ -199,11 +203,12 @@ class TwinModuleTransport(ModuleDummyTransport):
             if port.startswith("out") and "lo_freq" in settings
         }
 
-    def _get_attenuations(self, prefix: str, field: str) -> dict[int, float]:
+    def _get_attenuations(self, side: Literal["out", "in"]) -> dict[int, float]:
+        field = f"{side}_att"
         return {
-            int(port[len(prefix) :]): float(settings[field])
+            int(port[len(side) :]): float(settings[field])
             for port, settings in self._port_cfg.items()
-            if port.startswith(prefix) and field in settings
+            if port.startswith(side) and field in settings
         }
 
 

@@ -22,10 +22,10 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
-from typing import NamedTuple
+from typing import Literal, NamedTuple
 
-from tergite_twin.control.timeline import Acquisition, Play, Repeat, Timeline, Update
 from tergite_twin.exc import TwinError
+from tergite_twin.sequencer.timeline import Acquisition, Play, Repeat, Timeline, Update
 
 REGISTER_COUNT = 64
 REGISTER_MASK = 2**32 - 1
@@ -39,9 +39,10 @@ MAX_EXECUTED_INSTRUCTIONS = 50_000_000
 # state than the others, and two more tell how far each moves on the phases and bins of the last
 TELLING_PASSES = 3
 
-REGISTER = "register"
-IMMEDIATE = "immediate"
-LABEL = "label"
+OperandKind = Literal["register", "immediate", "label"]
+REGISTER: OperandKind = "register"
+IMMEDIATE: OperandKind = "immediate"
+LABEL: OperandKind = "label"
 
 # what each jump on the flags of the last calculation tells of the numbers it compared
 _FLAG_JUMPS: Mapping[str, Callable[["Flags"], bool]] = MappingProxyType(
@@ -74,7 +75,7 @@ _LABEL_REFERENCE = re.compile(r"^@([A-Za-z_]\w*)$")
 class Operand:
     """An argument of an instruction: a register's number, an immediate value or an instruction's index."""
 
-    kind: str
+    kind: OperandKind
     value: int
 
 

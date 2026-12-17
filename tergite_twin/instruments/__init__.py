@@ -11,7 +11,8 @@
 # that they have been altered from the originals.
 """The instruments: twins that qblox-instruments' driver talks to as to hardware."""
 
-from tergite_twin.instruments.cluster import TwinCluster
-from tergite_twin.instruments.spi_rack import TwinSpiRack
+from tergite_twin.instruments.cluster import ModuleType, TwinCluster
+from tergite_twin.instruments.component import TwinComponent
+from tergite_twin.instruments.spi_rack import SpiModuleType, TwinSpiRack
 
-__all__ = ["TwinCluster", "TwinSpiRack"]
+__all__ = ["ModuleType", "SpiModuleType", "TwinCluster", "TwinComponent", "TwinSpiRack"]

@@ -15,11 +15,10 @@ Nothing here needs a compiler: whatever talks to a `qblox_instruments.Cluster` c
 """
 
 import numpy as np
-from qblox_instruments import ClusterType
 
-from tergite_twin.chip import ChipConfig, Resonator, Transmon
+from tergite_twin import TergiteTwin
+from tergite_twin.chip import Resonator, Transmon, TwinChip
 from tergite_twin.instruments import TwinCluster
-from tergite_twin.lab import Lab
 from tergite_twin.wiring import Feedline, Port, Wiring
 
 READOUT_SLOT = 2
@@ -35,23 +34,19 @@ STEPS_PER_HERTZ = 4
 
 def main() -> None:
     """Sweeps the readout tone over the resonator and prints where its dip is."""
-    cluster = TwinCluster(
-        "cluster",
-        Lab(get_chip(), get_wiring(), seed=0),
-        {READOUT_SLOT: ClusterType.CLUSTER_QRM_RF},
-    )
+    cluster = TwinCluster(chip=get_chip(), modules={READOUT_SLOT: "QRM_RF"})
     frequencies = RESONATOR_FREQUENCY + np.linspace(-SPAN / 2, SPAN / 2, POINTS)
 
-    transmission = measure_transmission(cluster, frequencies)
+    with TergiteTwin(components={"cluster": cluster}, wiring=get_wiring(), seed=0):
+        transmission = measure_transmission(cluster, frequencies)
 
     dip = frequencies[np.argmin(abs(transmission))]
     print(f"resonator found at {dip / 1e9:.5f} GHz")
-    cluster.close()
 
 
-def get_chip() -> ChipConfig:
+def get_chip() -> TwinChip:
     """Gets a chip of one transmon and its resonator."""
-    return ChipConfig(
+    return TwinChip(
         transmons={
             "q0": Transmon(
                 frequency=4.0e9,
@@ -76,7 +71,7 @@ def get_chip() -> ChipConfig:
 
 def get_wiring() -> Wiring:
     """Gets the readout module's output and input on the chip's feedline; nothing drives q0."""
-    port = Port(slot=READOUT_SLOT, index=0)
+    port = Port(component="cluster", slot=READOUT_SLOT, index=0)
     return Wiring(
         drives={},
         feedlines=(Feedline(transmons=("q0",), source=port, sink=port, noise=1e-4),),

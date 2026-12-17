@@ -15,12 +15,16 @@ import dataclasses
 
 import numpy as np
 
-from tergite_twin.chip import ChipConfig, Coupler, Resonator, Transmon
-from tergite_twin.control import parse_program
-from tergite_twin.control.setup import ModuleSetup
-from tergite_twin.tests.utils.lab import (
+from tergite_twin import TergiteTwin
+from tergite_twin.chip import Coupler, Resonator, Transmon, TwinChip
+from tergite_twin.instruments import ModuleType, TwinCluster, TwinSpiRack
+from tergite_twin.sequencer import parse_program
+from tergite_twin.sequencer.setup import ModuleSetup
+from tergite_twin.tests.utils.transmon import (
+    CLUSTER_NAME,
     DRIVE_LO,
     DRIVE_SLOT,
+    MODULES,
     READOUT_SLOT,
     SHOT_PERIOD,
     get_modules,
@@ -38,14 +42,27 @@ CZ_FREQUENCY = 368.25e6
 CZ_DURATION = 416
 CZ_RAMP = 20
 FLUX_SLOT = 3
-BIAS = BiasLine(module=2, dac=1)
+COUPLED_MODULES: dict[int, ModuleType] = {**MODULES, FLUX_SLOT: "QCM_RF"}
+RACK_NAME = "spi_rack"
+BIAS = BiasLine(component=RACK_NAME, module=2, dac=1)
 MIXER_FREQUENCY = 4.4e9
 FLUX_LO = 4.65e9
 
 
-def get_coupled_chip() -> ChipConfig:
-    """Gets a chip of transmons q0 and q1 and the coupler c between them, parked off its sweet spot."""
-    return ChipConfig(
+def get_coupled_chip(
+    bias: dict[str, float] | None = None, should_simulate_static_zz: bool = True
+) -> TwinChip:
+    """Gets a chip of transmons q0 and q1 and the coupler c between them, parked off its sweet spot.
+
+    Args:
+        bias: The coupler's `flux_offset` and `flux_per_current`, where they are not its own.
+        should_simulate_static_zz: As `TwinChip` takes it.
+
+    Returns:
+        The chip.
+    """
+    bias = {"flux_offset": 0.25} | (bias or {})
+    return TwinChip(
         transmons={
             "q0": Transmon(
                 frequency=CONTROL_FREQUENCY,
@@ -82,10 +99,11 @@ def get_coupled_chip() -> ChipConfig:
                 couplings=(50e6, 50e6),
                 t1=10e-6,
                 t2=5e-6,
-                flux_offset=0.25,
                 flux_per_amplitude=0.25,
+                **bias,
             )
         },
+        should_simulate_static_zz=should_simulate_static_zz,
     )
 
 
@@ -95,23 +113,49 @@ def get_coupled_wiring(delay: int = 0) -> Wiring:
     output of the SPI rack."""
     return Wiring(
         drives={
-            "q0": Port(slot=DRIVE_SLOT, index=0),
-            "q1": Port(slot=DRIVE_SLOT, index=1),
+            "q0": Port(component=CLUSTER_NAME, slot=DRIVE_SLOT, index=0),
+            "q1": Port(component=CLUSTER_NAME, slot=DRIVE_SLOT, index=1),
         },
         feedlines=(
             Feedline(
                 transmons=("q0", "q1"),
-                source=Port(slot=READOUT_SLOT, index=0),
-                sink=Port(slot=READOUT_SLOT, index=0),
+                source=Port(component=CLUSTER_NAME, slot=READOUT_SLOT, index=0),
+                sink=Port(component=CLUSTER_NAME, slot=READOUT_SLOT, index=0),
                 delay=delay,
             ),
         ),
         fluxes={
             "c": FluxLine(
-                port=Port(slot=FLUX_SLOT, index=0), mixer_frequency=MIXER_FREQUENCY
+                port=Port(component=CLUSTER_NAME, slot=FLUX_SLOT, index=0),
+                mixer_frequency=MIXER_FREQUENCY,
             )
         },
         biases={"c": BIAS},
+    )
+
+
+def get_coupled_twin(
+    chip: TwinChip | None = None, delay: int = 0, seed: int | None = 0, **options: bool
+) -> TergiteTwin:
+    """Gets a twin of the coupled chip, or of one that is wired as it is, its cluster and SPI rack.
+
+    Args:
+        chip: The chip.
+        delay: The feedline's time of flight, in ns.
+        seed: The twin's seed.
+        options: The rack's, as `TwinSpiRack` takes them.
+
+    Returns:
+        The twin.
+    """
+    chip = chip or get_coupled_chip()
+    return TergiteTwin(
+        {
+            CLUSTER_NAME: TwinCluster(chip, COUPLED_MODULES),
+            RACK_NAME: TwinSpiRack(chip, {BIAS.module: "S4g"}, **options),
+        },
+        get_coupled_wiring(delay),
+        seed=seed,
     )
 
 

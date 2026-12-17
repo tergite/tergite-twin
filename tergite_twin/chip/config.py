@@ -23,6 +23,9 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+# where a drive's carrier goes by a positive phase shift
+PhaseDirection = Literal["ahead", "behind"]
+
 
 class Transmon(BaseModel):
     """A fixed-frequency transmon, as it is, not as its calibration finds it."""
@@ -44,7 +47,7 @@ class Transmon(BaseModel):
     )
     t1: float = Field(gt=0, description="The relaxation time, in seconds.")
     t2: float = Field(gt=0, description="The dephasing time, in seconds.")
-    phase_direction: Literal["ahead", "behind"] = Field(
+    phase_direction: PhaseDirection = Field(
         default="behind",
         description="Where its drive's carrier goes by a positive phase shift: ahead, as "
         "Qblox documents, or behind, as quantify-scheduler's `Rz` needs.",

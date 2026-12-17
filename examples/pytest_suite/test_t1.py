@@ -15,15 +15,14 @@ import json
 from pathlib import Path
 
 import pytest
-from qblox_instruments import ClusterType
 from qcodes import Instrument
 from quantify_scheduler import QuantumDevice
 from quantify_scheduler.device_under_test.transmon_element import BasicTransmonElement
 from t1 import measure_t1
 
-from tergite_twin.chip import ChipConfig, Resonator, Transmon
+from tergite_twin import TergiteTwin
+from tergite_twin.chip import Resonator, Transmon, TwinChip
 from tergite_twin.instruments import TwinCluster
-from tergite_twin.lab import Lab
 from tergite_twin.wiring import Feedline, Port, Wiring
 
 HARDWARE_CONFIG_FILE = Path(__file__).parent / "hardware_config.json"
@@ -31,7 +30,7 @@ HARDWARE_CONFIG_FILE = Path(__file__).parent / "hardware_config.json"
 
 @pytest.fixture(autouse=True)
 def close_instruments():
-    """qcodes refuses a second instrument of the same name"""
+    """qcodes refuses a second instrument of a name, as each test's device and compiler have"""
     yield
     Instrument.close_all()
 
@@ -56,21 +55,23 @@ def device() -> QuantumDevice:
 
 @pytest.mark.parametrize("t1", [20e-6, 50e-6])
 def test_t1_is_the_chips(device, t1):
-    cluster = get_cluster(t1=t1)
+    with get_twin(t1=t1) as twin:
+        found = measure_t1(twin.components["cluster"], device, "q0")
 
-    assert measure_t1(cluster, device, "q0") == pytest.approx(t1, rel=0.2)
+    assert found == pytest.approx(t1, rel=0.2)
 
 
 def test_a_drive_cabled_to_the_wrong_output_is_reported(device):
-    cluster = get_cluster(drive_output=1)
+    with (
+        get_twin(drive_output=1) as twin,
+        pytest.raises(ValueError, match="was it excited"),
+    ):
+        measure_t1(twin.components["cluster"], device, "q0")
 
-    with pytest.raises(ValueError, match="was it excited"):
-        measure_t1(cluster, device, "q0")
 
-
-def get_cluster(t1: float = 50e-6, drive_output: int = 0) -> TwinCluster:
+def get_twin(t1: float = 50e-6, drive_output: int = 0) -> TergiteTwin:
     """Gets a twin of one transmon, with its T1 and the output its drive line is cabled to."""
-    chip = ChipConfig(
+    chip = TwinChip(
         transmons={
             "q0": Transmon(
                 frequency=4.0e9,
@@ -91,17 +92,14 @@ def get_cluster(t1: float = 50e-6, drive_output: int = 0) -> TwinCluster:
             )
         },
     )
-    readout = Port(slot=2, index=0)
+    readout = Port(component="cluster", slot=2, index=0)
     wiring = Wiring(
-        drives={"q0": Port(slot=1, index=drive_output)},
+        drives={"q0": Port(component="cluster", slot=1, index=drive_output)},
         feedlines=(
             Feedline(
                 transmons=("q0",), source=readout, sink=readout, delay=100, noise=1e-3
             ),
         ),
     )
-    return TwinCluster(
-        "cluster",
-        Lab(chip, wiring, seed=0),
-        {1: ClusterType.CLUSTER_QCM_RF, 2: ClusterType.CLUSTER_QRM_RF},
-    )
+    cluster = TwinCluster(chip, modules={1: "QCM_RF", 2: "QRM_RF"})
+    return TergiteTwin({"cluster": cluster}, wiring, seed=0)

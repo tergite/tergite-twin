@@ -13,5 +13,4 @@ an amplitude of 1 / (2 × 40 MHz × 20 ns) = 0.625:
 pi pulse at an amplitude of 0.632
 ```
 
-Try this: in `get_wiring`, cable the drive to `Port(slot=1, index=1)`. Only noise is left of the
-oscillation, as the compiler still sends the pulses to output 0.
+Try this: in `get_wiring`, move the drive's cable to `index=1`. Only noise is left of the oscillation, as the compiler still sends the pulses to output 0.

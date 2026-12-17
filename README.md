@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/tergite/tergite-twin/actions/workflows/ci.yml/badge.svg)
 
-A digital twin of a superconducting quantum chip and the Qblox cluster that drives it.
+A digital twin of a superconducting quantum chip and the Qblox instruments that drive it.
 
 The twin stands where the hardware stands. A program compiles its schedules with quantify-scheduler or qblox-scheduler
 as for a real cluster, and the qcodes driver sends the cluster what it would send the hardware: Q1 programs, waveforms, NCO and
@@ -33,18 +33,16 @@ It needs Python 3.12 or 3.13, and qblox-instruments 0.14, with quantify-schedule
 
 ## Usage
 
-Describe the chip and how the cluster is wired to it, and make a cluster on them. Hand it to your
+Make the chip and the cluster that drives it, and say how they are cabled. While the twin runs, hand the cluster to your
 scheduler's instrument coordinator, or to anything else that drives a `qblox_instruments.Cluster`.
 
 ```python
-from qblox_instruments import ClusterType
-
-from tergite_twin.chip import ChipConfig, Resonator, Transmon
+from tergite_twin import TergiteTwin
+from tergite_twin.chip import Resonator, Transmon, TwinChip
 from tergite_twin.instruments import TwinCluster
-from tergite_twin.lab import Lab
 from tergite_twin.wiring import Feedline, Port, Wiring
 
-chip = ChipConfig(
+chip = TwinChip(
     transmons={
         "q0": Transmon(
             frequency=4.0e9, anharmonicity=-200e6, rabi_frequency=25e6, t1=50e-6, t2=40e-6
@@ -61,29 +59,29 @@ chip = ChipConfig(
         )
     },
 )
-wiring = Wiring(
-    drives={"q0": Port(slot=1, index=0)},
-    feedlines=(
-        Feedline(
-            transmons=("q0",),
-            source=Port(slot=2, index=0),
-            sink=Port(slot=2, index=0),
-            delay=100,
-        ),
+cluster = TwinCluster(chip=chip, modules={1: "QCM_RF", 2: "QRM_RF"})
+readout = Port(component="cluster", slot=2, index=0)
+twin = TergiteTwin(
+    components={"cluster": cluster},
+    wiring=Wiring(
+        drives={"q0": Port(component="cluster", slot=1, index=0)},
+        feedlines=[Feedline(transmons=["q0"], source=readout, sink=readout, delay=100)],
     ),
 )
-cluster = TwinCluster(
-    "cluster",
-    Lab(chip, wiring, seed=0),
-    {1: ClusterType.CLUSTER_QCM_RF, 2: ClusterType.CLUSTER_QRM_RF},
-)
+
+with twin:
+    cluster.module1.out0_lo_freq(3.9e9)  # as on a real cluster
 ```
 
-The wiring is the lab's, not the compiler's: a hardware configuration that sends a drive to the wrong output drives
+A chip can have several clusters, and SPI racks that bias its couplers. The twin refuses a wiring that names a component,
+an output or an input that is not there.
+
+The wiring is the chip's, not the compiler's: a hardware configuration that sends a drive to the wrong output drives
 nothing, as it would on hardware.
 
 The [examples](./examples) play schedules on such a cluster: a Rabi oscillation, a coupled pair's CZ, a hand-written Q1
-program and a test suite. The [limits](./docs/limits.md) say what the twin leaves out.
+program and a test suite. The coupled pair's coupler is biased through a twin of an SPI rack. The
+[limits](./docs/limits.md) say what the twin leaves out.
 
 ## Contribution Guidelines
 

@@ -12,6 +12,7 @@ Cases where the hardware would fail or differ and the twin says nothing.
 - [ ] Refuse a program longer than a readout module's sequencer holds: 12,288 instructions on a QRM, where the assembler
       stops only at a QCM's 16,384.
 - [ ] Follow the markers that switch an RF output on, so that a program that leaves it off plays nothing.
+- [ ] Refuse to play clusters together that have no shared reference clock or external trigger set.
 - [ ] Return thresholded acquisitions, which are always 0 now.
 - [ ] Return scope acquisitions, which time-of-flight measurements read.
 
@@ -25,6 +26,7 @@ Cases where the hardware would fail or differ and the twin says nothing.
 - [ ] Bias couplers from the SPI rack's D5a, the voltage source that qblox-instruments drives beside the S4g, through a
       resistance that the wiring gives. The rack's other modules stay out, as the twin focuses on what Qblox's own driver
       runs.
+- [ ] Take other components than Qblox's, such as a cluster from another maker.
 - [ ] Support qblox-instruments 1.4, whose driver connects its modules in yet another way.
 - [ ] Move the examples and the tutorial to qblox-scheduler, once tergite-backend has left quantify-scheduler.
 

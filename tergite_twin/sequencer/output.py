@@ -22,8 +22,9 @@ from typing import NamedTuple
 
 import numpy as np
 
-from tergite_twin.control import Timeline
-from tergite_twin.control.setup import SequencerSetup
+from tergite_twin.sequencer.setup import SequencerSetup
+from tergite_twin.sequencer.timeline import Timeline
+from tergite_twin.signals import Tone, get_turns
 
 # stretches whose baseband a sequencer keeps, so that a run's repeated shots build it once
 KEPT_BASEBANDS = 4096
@@ -309,6 +310,42 @@ class SequencerOutput:
             is_playing = is_played & (elapsed < lengths)
             waves[is_playing, path] = self._bank[(starts + elapsed)[is_playing]]
         return waves
+
+
+def get_tones(output: SequencerOutput, lo_frequency: float, scale: float) -> list[Tone]:
+    """Gets the tones a sequencer sends down an RF output.
+
+    Args:
+        output: The sequencer's output over its run.
+        lo_frequency: The output's LO frequency, in Hz.
+        scale: The amplitude at the chip of a full-scale sample.
+
+    Returns:
+        Its tones, each with its phase in turns at its start.
+    """
+    tones = []
+    # the scaled envelope of each baseband, which equal stretches share
+    scaled: dict[int, tuple[np.ndarray, np.ndarray]] = {}
+    for start, stop in output.get_active_intervals():
+        for segment in output.get_segments(start, stop):
+            baseband = output.get_baseband(segment.start, segment.stop)
+            kept = scaled.get(id(baseband))
+            if kept is None or kept[0] is not baseband:
+                kept = (baseband, baseband * scale)
+                scaled[id(baseband)] = kept
+            envelope = kept[1]
+            if not envelope.any():
+                continue
+            nco_frequency, nco_phase = (
+                (segment.nco_frequency, segment.nco_phase)
+                if output.sequencer.is_modulated
+                else (0.0, 0.0)
+            )
+            phase = nco_phase / (2 * math.pi) + get_turns(lo_frequency, segment.start)
+            tones.append(
+                Tone(segment.start, envelope, lo_frequency + nco_frequency, phase)
+            )
+    return tones
 
 
 def _get_bank(sequencer: SequencerSetup) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

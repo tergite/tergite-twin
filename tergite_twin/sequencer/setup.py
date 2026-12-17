@@ -17,7 +17,7 @@ from types import MappingProxyType
 
 import numpy as np
 
-from tergite_twin.control.q1 import Program
+from tergite_twin.sequencer.q1 import Program
 
 
 @dataclass(frozen=True)
