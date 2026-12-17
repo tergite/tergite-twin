@@ -23,9 +23,8 @@ Cases where the hardware would fail or differ and the twin says nothing.
 - [ ] Play two transmons and their coupler faster: of the six minutes tergite-tuner's recalibration of a coupled pair
       takes, most go to the exponentials of each new pulse, and to shots whose drives' phases move on against each other.
 - [ ] Bias couplers from the SPI rack's D5a, the voltage source that qblox-instruments drives beside the S4g, through a
-      resistance that the wiring gives.
-- [ ] Take the SPI rack's other modules, such as the B2b, D5b and S5k, which qblox-instruments has no driver of but the
-      `spirack` package does.
+      resistance that the wiring gives. The rack's other modules stay out, as the twin focuses on what Qblox's own driver
+      runs.
 - [ ] Support qblox-instruments 1.4, whose driver connects its modules in yet another way.
 - [ ] Move the examples and the tutorial to qblox-scheduler, once tergite-backend has left quantify-scheduler.
 
