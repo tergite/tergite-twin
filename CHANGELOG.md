@@ -7,6 +7,11 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed runs with the OpenBLAS of numpy's and scipy's Linux wheels by keeping BLAS to one thread during a run, after which
+  the host's setting returns; its thread per core fought over the twin's small matrices, and runs took several times as long
+
 ## [2026.12.3] - 2026-12-17
 
 ### Added

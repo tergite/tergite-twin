@@ -44,6 +44,8 @@ dependencies = [
     "qblox-instruments>=0.14.2,<1.4,!=0.15.*,!=0.16.*,!=0.17.*,!=1.0.*,!=1.1.*,!=1.2.*",
     # tergite-backend's 0.49 up; 0.57 drops the qcodes.instrument.base that 0.14.2 imports
     "qcodes>=0.49,<0.57",
+    # older ones do not know the OpenBLAS in numpy's and scipy's wheels, and limit nothing
+    "threadpoolctl>=3.5",
 ]
 
 [dependency-groups]
