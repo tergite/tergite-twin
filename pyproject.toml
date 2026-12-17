@@ -16,7 +16,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tergite-twin"
-version = "2026.12.2"
+version = "2026.12.3"
 description = "A digital twin of a superconducting quantum chip and the Qblox cluster that drives it"
 readme = "README.md"
 license = "Apache-2.0"

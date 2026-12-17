@@ -7,6 +7,8 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+## [2026.12.3] - 2026-12-17
+
 ### Added
 
 - [BREAKING] Added `TergiteTwin`, which takes named components, each a `TwinCluster` or a `TwinSpiRack` made on a `TwinChip`,
