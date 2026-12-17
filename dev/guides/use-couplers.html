@@ -493,6 +493,35 @@ line plays a two-qubit gate. The code here is from the
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">lab</span><span class="o">.</span><span class="n">set_current</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="mf">0.5e-3</span><span class="p">)</span>  <span class="c1"># in amperes</span>
 </pre></div>
 </div>
+<p>Code that drives the rack itself can have a twin of it. Give the coupler an output of one of the rack’s S4g modules in
+the wiring:</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[biases.c]</span>
+<span class="n">module</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
+<span class="n">dac</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+</pre></div>
+</div>
+<p>Then pass your code a <code class="docutils literal notranslate"><span class="pre">TwinSpiRack</span></code>, qblox-instruments’ <code class="docutils literal notranslate"><span class="pre">SpiRack</span></code> on the same lab as the <code class="docutils literal notranslate"><span class="pre">TwinCluster</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">tergite_twin.instruments</span><span class="w"> </span><span class="kn">import</span> <span class="n">TwinSpiRack</span>
+
+<span class="n">rack</span> <span class="o">=</span> <span class="n">TwinSpiRack</span><span class="p">(</span><span class="s2">"spi_rack"</span><span class="p">,</span> <span class="n">lab</span><span class="p">)</span>
+<span class="n">rack</span><span class="o">.</span><span class="n">add_spi_module</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="s2">"S4g"</span><span class="p">)</span>
+<span class="n">rack</span><span class="o">.</span><span class="n">module2</span><span class="o">.</span><span class="n">dac1</span><span class="o">.</span><span class="n">current</span><span class="p">(</span><span class="mf">0.5e-3</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The driver is Qblox’s own and only the DACs under it are simulated, so your code meets what it would on a rack:</p>
+<ul class="simple">
+<li><p>A current goes down to a step of its output’s range, 0.19 µA from -25 to 25 mA, and stops at the range’s ends.</p></li>
+<li><p>A ramp takes its time. Pass <code class="docutils literal notranslate"><span class="pre">should_ramp_at_once=True</span></code> in tests that should not wait for it.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">span</span></code> moves a current that is not zero, as the driver sets the new range with the code of the old one: 2 mA in
+<code class="docutils literal notranslate"><span class="pre">range_max_bi</span></code> becomes 1 mA in <code class="docutils literal notranslate"><span class="pre">range_min_bi</span></code>. Take a current to zero before you change its range.</p></li>
+<li><p>The currents outlast the driver: a rack opened later on the same lab finds them.</p></li>
+</ul>
+<p>After a rack is switched on, the first <code class="docutils literal notranslate"><span class="pre">span(&quot;range_min_bi&quot;)</span></code> is known to take an output to its lowest current, which heats
+the fridge. Pass <code class="docutils literal notranslate"><span class="pre">is_restarted=True</span></code> for a rack that does, its outputs starting at 0 A in the range from 0 to 50 mA, to
+see whether your code guards against it:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">rack</span> <span class="o">=</span> <span class="n">TwinSpiRack</span><span class="p">(</span><span class="s2">"spi_rack"</span><span class="p">,</span> <span class="n">lab</span><span class="p">,</span> <span class="n">is_restarted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
 <p>The coupler’s flux is <code class="docutils literal notranslate"><span class="pre">flux_offset</span> <span class="pre">+</span> <span class="pre">flux_per_current</span> <span class="pre">×</span> <span class="pre">current</span></code>. Moving it shifts the frequencies of its transmons,
 most of all near a crossing:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span> 0.50 mA: q0 moves by   -2.3 MHz
@@ -501,6 +530,10 @@ most of all near a crossing:</p>
  1.25 mA: q0 moves by    7.4 MHz
 </pre></div>
 </div>
+<p>A transmon’s resonator follows the current as well. Its dip stays within some ten kHz, until the coupler’s own
+frequency passes it: the two exchange photons through the transmon, so the dip splits in two and jumps. A sweep of the
+current with resonator spectroscopy at each step finds that current. The example’s coupler passes q1’s resonator near
+-1.19 mA and q0’s near -0.82 mA.</p>
 </section>
 <section id="play-a-cz">
 <h2>Play a CZ<a class="headerlink" href="#play-a-cz" title="Link to this heading">#</a></h2>

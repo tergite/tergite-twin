@@ -469,7 +469,7 @@ the readings differ from the hardware’s without a word, so check the second ta
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Other modules</p></td>
-<td><p>it plays QCM, QCM-RF, QRM and QRM-RF</p></td>
+<td><p>it plays QCM, QCM-RF, QRM and QRM-RF, and an SPI rack’s S4g</p></td>
 </tr>
 <tr class="row-odd"><td><p>Conditional playback</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">set_cond</span></code> must be off; there is no active reset</p></td>
@@ -517,13 +517,16 @@ the readings differ from the hardware’s without a word, so check the second ta
 <tr class="row-even"><td><p>Scope acquisitions</p></td>
 <td><p>not recorded</p></td>
 </tr>
-<tr class="row-odd"><td><p>Crosstalk</p></td>
+<tr class="row-odd"><td><p>Resonators during a flux pulse</p></td>
+<td><p>each stays where its coupler’s DC current leaves it</p></td>
+</tr>
+<tr class="row-even"><td><p>Crosstalk</p></td>
 <td><p>none, between drive lines or flux lines</p></td>
 </tr>
-<tr class="row-even"><td><p>Drift and flux noise</p></td>
+<tr class="row-odd"><td><p>Drift and flux noise</p></td>
 <td><p>none; T1, T2 and frequencies are constant</p></td>
 </tr>
-<tr class="row-odd"><td><p>Temperature</p></td>
+<tr class="row-even"><td><p>Temperature</p></td>
 <td><p>a run starts in |0⟩ and transmons relax to it</p></td>
 </tr>
 </tbody>

@@ -12,6 +12,41 @@ The bias current comes from outside the cluster, such as an SPI rack, so set it 
 lab.set_current("c", 0.5e-3)  # in amperes
 ```
 
+Code that drives the rack itself can have a twin of it. Give the coupler an output of one of the rack's S4g modules in
+the wiring:
+
+```toml
+[biases.c]
+module = 2
+dac = 1
+```
+
+Then pass your code a `TwinSpiRack`, qblox-instruments' `SpiRack` on the same lab as the `TwinCluster`:
+
+```python
+from tergite_twin.instruments import TwinSpiRack
+
+rack = TwinSpiRack("spi_rack", lab)
+rack.add_spi_module(2, "S4g")
+rack.module2.dac1.current(0.5e-3)
+```
+
+The driver is Qblox's own and only the DACs under it are simulated, so your code meets what it would on a rack:
+
+- A current goes down to a step of its output's range, 0.19 µA from -25 to 25 mA, and stops at the range's ends.
+- A ramp takes its time. Pass `should_ramp_at_once=True` in tests that should not wait for it.
+- `span` moves a current that is not zero, as the driver sets the new range with the code of the old one: 2 mA in
+  `range_max_bi` becomes 1 mA in `range_min_bi`. Take a current to zero before you change its range.
+- The currents outlast the driver: a rack opened later on the same lab finds them.
+
+After a rack is switched on, the first `span("range_min_bi")` is known to take an output to its lowest current, which heats
+the fridge. Pass `is_restarted=True` for a rack that does, its outputs starting at 0 A in the range from 0 to 50 mA, to
+see whether your code guards against it:
+
+```python
+rack = TwinSpiRack("spi_rack", lab, is_restarted=True)
+```
+
 The coupler's flux is `flux_offset + flux_per_current × current`. Moving it shifts the frequencies of its transmons,
 most of all near a crossing:
 
@@ -21,6 +56,11 @@ most of all near a crossing:
  1.00 mA: q0 moves by   23.5 MHz
  1.25 mA: q0 moves by    7.4 MHz
 ```
+
+A transmon's resonator follows the current as well. Its dip stays within some ten kHz, until the coupler's own
+frequency passes it: the two exchange photons through the transmon, so the dip splits in two and jumps. A sweep of the
+current with resonator spectroscopy at each step finds that current. The example's coupler passes q1's resonator near
+-1.19 mA and q0's near -0.82 mA.
 
 ## Play a CZ
 
