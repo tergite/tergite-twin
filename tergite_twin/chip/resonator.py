@@ -92,7 +92,7 @@ def get_dressed_resonator(
     The resonator couples to its transmon alone, as strongly as its dip's distance from its bare
     frequency says, so a coupler reaches it through that transmon: it moves the transmon's
     frequency, and crosses the resonator with the product of both couplings over their detuning.
-    With every coupler at its flux offset, the dips are where the chip has them.
+    A coupler at its flux offset changes nothing, as the chip has the resonator as it leaves it.
 
     Args:
         resonator: The resonator.
@@ -113,6 +113,8 @@ def get_dressed_resonator(
     moved_dips = _get_moved_dips(resonator, transmon, moved)
     crossings = []
     for coupler in couplers:
+        if coupler.frequency == coupler.offset_frequency:
+            continue
         ratio = coupler.coupling / coupling
         offset_frequencies = _get_pushed_frequencies(
             coupler, coupler.offset_frequency, transmon

@@ -64,22 +64,28 @@ def test_a_coupler_crossing_the_resonator_splits_its_dip(frequency, level, toler
         )
 
 
-def test_the_dips_are_the_chips_own_with_the_coupler_at_its_flux_offset():
-    chips = get_chip_resonator()
-
-    dips = [find_dips(get_resonator(OFFSET_FREQUENCY), n)[0] for n in range(3)]
-
-    expected = [chips.frequency + n * chips.dispersive_shift for n in range(3)]
-    assert dips == pytest.approx(expected, abs=200)
-
-
-@pytest.mark.parametrize("strength", [0.1, 0.5, 1.0, 2.0])
-def test_a_coupler_at_its_flux_offset_leaves_the_response_to_a_strong_tone(strength):
+@pytest.mark.parametrize("strength", [WEAK, 0.5, 2.0])
+@pytest.mark.parametrize("level", [0, 1, 2])
+def test_a_coupler_at_its_flux_offset_leaves_the_chips_own_response(strength, level):
     chips = get_chip_resonator()
     amplitudes = np.full(len(SCAN), strength * chips.critical_amplitude)
 
     transmission = get_transmission(
-        get_resonator(OFFSET_FREQUENCY), SCAN, 1, amplitudes
+        get_resonator(OFFSET_FREQUENCY), SCAN, level, amplitudes
+    )
+
+    expected = get_transmission(chips, SCAN, level, amplitudes)
+    assert transmission == pytest.approx(expected, abs=1e-9)
+
+
+@pytest.mark.parametrize("strength", [0.1, 0.5, 1.0, 2.0])
+def test_a_coupler_just_off_its_flux_offset_hardly_moves_the_response(strength):
+    """Its push is in the chip's dips at every strength of the tone"""
+    chips = get_chip_resonator()
+    amplitudes = np.full(len(SCAN), strength * chips.critical_amplitude)
+
+    transmission = get_transmission(
+        get_resonator(OFFSET_FREQUENCY + 1e3), SCAN, 1, amplitudes
     )
 
     expected = get_transmission(chips, SCAN, 1, amplitudes)
