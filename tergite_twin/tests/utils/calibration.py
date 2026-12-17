@@ -108,6 +108,20 @@ def find_resonator(bench: Bench, name: str) -> float:
     return frequencies[np.argmin(abs(readings))]
 
 
+def find_resonator_crossing(bench: Bench, name: str, currents: np.ndarray) -> float:
+    """Finds the coupler's bias current at which it crosses a transmon's resonator.
+
+    The coupler pushes the dip up from below it and down from above it, so the dip jumps down
+    between the two currents on either side of the crossing.
+    """
+    dips = []
+    for current in currents:
+        bench.lab.set_current("c", current)
+        dips.append(find_resonator(bench, name))
+    index = np.argmin(np.diff(dips))
+    return float(np.mean(currents[index : index + 2]))
+
+
 def find_crossings(bench: Bench, currents: np.ndarray) -> np.ndarray:
     """Finds the coupler's bias currents at which it crosses the control.
 

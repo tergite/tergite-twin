@@ -22,6 +22,11 @@ most of all near a crossing:
  1.25 mA: q0 moves by    7.4 MHz
 ```
 
+A transmon's resonator follows the current as well. Its dip stays within some ten kHz, until the coupler's own
+frequency passes it: the two exchange photons through the transmon, so the dip splits in two and jumps. A sweep of the
+current with resonator spectroscopy at each step finds that current. The example's coupler passes q1's resonator near
+-1.19 mA and q0's near -0.82 mA.
+
 ## Play a CZ
 
 Give the coupler a flux line in the wiring. An RF module cannot play the few hundred MHz a CZ needs, so the line has a

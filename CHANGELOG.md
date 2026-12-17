@@ -7,6 +7,11 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+### Added
+
+- Added how a coupler's DC current moves its transmons' readout resonators, their dips splitting where the coupler
+  crosses them; they stayed still, so a resonator spectroscopy swept over the current found no crossing
+
 ## [2026.12.1] - 2026-12-16
 
 ### Added
