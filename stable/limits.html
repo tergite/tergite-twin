@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=86653950"></script>
+    <script src="_static/documentation_options.js?v=b19db33a"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -47,7 +47,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://tergite.github.io/tergite-twin/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.2';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -60,7 +60,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.1" />
+  <meta name="docsearch:version" content="2026.12.2" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -469,7 +469,7 @@ the readings differ from the hardware’s without a word, so check the second ta
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Other modules</p></td>
-<td><p>it plays QCM, QCM-RF, QRM and QRM-RF</p></td>
+<td><p>it plays QCM, QCM-RF, QRM and QRM-RF, and an SPI rack’s S4g</p></td>
 </tr>
 <tr class="row-odd"><td><p>Conditional playback</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">set_cond</span></code> must be off; there is no active reset</p></td>
@@ -517,13 +517,16 @@ the readings differ from the hardware’s without a word, so check the second ta
 <tr class="row-even"><td><p>Scope acquisitions</p></td>
 <td><p>not recorded</p></td>
 </tr>
-<tr class="row-odd"><td><p>Crosstalk</p></td>
+<tr class="row-odd"><td><p>Resonators during a flux pulse</p></td>
+<td><p>each stays where its coupler’s DC current leaves it</p></td>
+</tr>
+<tr class="row-even"><td><p>Crosstalk</p></td>
 <td><p>none, between drive lines or flux lines</p></td>
 </tr>
-<tr class="row-even"><td><p>Drift and flux noise</p></td>
+<tr class="row-odd"><td><p>Drift and flux noise</p></td>
 <td><p>none; T1, T2 and frequencies are constant</p></td>
 </tr>
-<tr class="row-odd"><td><p>Temperature</p></td>
+<tr class="row-even"><td><p>Temperature</p></td>
 <td><p>a run starts in |0⟩ and transmons relax to it</p></td>
 </tr>
 </tbody>
@@ -536,7 +539,7 @@ the readings differ from the hardware’s without a word, so check the second ta
 shot only of a loop whose shots differ by more than when they play and which bins they acquire into, such as one that
 sweeps an amplitude from shot to shot. What takes long is the first play of each pulse, a coupler’s flux pulses above
 all: a sweep of many of them takes longer than their shots.</p>
-<p>The <a class="extlink-source reference external" href="https://github.com/tergite/tergite-twin/blob/v2026.12.1/ROADMAP.md">roadmap</a> says which of these are planned.</p>
+<p>The <a class="extlink-source reference external" href="https://github.com/tergite/tergite-twin/blob/v2026.12.2/ROADMAP.md">roadmap</a> says which of these are planned.</p>
 </section>
 <section id="versions">
 <h2>Versions<a class="headerlink" href="#versions" title="Link to this heading">#</a></h2>

@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=86653950"></script>
+    <script src="_static/documentation_options.js?v=b19db33a"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -47,7 +47,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://tergite.github.io/tergite-twin/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.2';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -60,7 +60,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.1" />
+  <meta name="docsearch:version" content="2026.12.2" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -540,13 +540,14 @@ grows stronger.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="tergite_twin.wiring.Wiring">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.wiring.</span></span><span class="sig-name descname"><span class="pre">Wiring</span></span><a class="headerlink" href="#tergite_twin.wiring.Wiring" title="Link to this definition">#</a></dt>
-<dd><p>How a cluster is wired to a chip.</p>
+<dd><p>How a cluster, and the SPI rack beside it, are wired to a chip.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>drives</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><a class="reference internal" href="#tergite_twin.wiring.Port" title="tergite_twin.wiring.Port"><em>Port</em></a><em>]</em>) – The output that drives each transmon’s drive line, by transmon name.</p></li>
 <li><p><strong>feedlines</strong> (<em>tuple</em><em>[</em><a class="reference internal" href="#tergite_twin.wiring.Feedline" title="tergite_twin.wiring.Feedline"><em>Feedline</em></a><em>, </em><em>...</em><em>]</em>)</p></li>
 <li><p><strong>fluxes</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><a class="reference internal" href="#tergite_twin.wiring.FluxLine" title="tergite_twin.wiring.FluxLine"><em>FluxLine</em></a><em>]</em>) – The flux line of each coupler, by coupler name. Optional.</p></li>
+<li><p><strong>biases</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><em>BiasLine</em><em>]</em>) – The DC bias of each coupler, by coupler name. Optional.</p></li>
 </ul>
 </dd>
 </dl>
@@ -624,6 +625,7 @@ the parked coupler between them, which plays them together.</p></li>
 <dt class="sig sig-object py" id="tergite_twin.lab.Lab.set_current">
 <span class="sig-name descname"><span class="pre">set_current</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">coupler</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">current</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tergite_twin.lab.Lab.set_current" title="Link to this definition">#</a></dt>
 <dd><p>Sets the DC current through a coupler’s flux bias, which moves its flux.</p>
+<p>Its frequency moves with it, and so do those of its transmons and their resonators.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -633,6 +635,26 @@ the parked coupler between them, which plays them together.</p></li>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="#tergite_twin.exc.TwinError" title="tergite_twin.exc.TwinError"><strong>TwinError</strong></a> – The chip has no such coupler.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tergite_twin.lab.Lab.get_current">
+<span class="sig-name descname"><span class="pre">get_current</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">coupler</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tergite_twin.lab.Lab.get_current" title="Link to this definition">#</a></dt>
+<dd><p>Gets the DC current through a coupler’s flux bias.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>coupler</strong> (<em>str</em>) – The coupler’s name.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The current, in amperes; none flows until one is set.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#tergite_twin.exc.TwinError" title="tergite_twin.exc.TwinError"><strong>TwinError</strong></a> – The chip has no such coupler.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>float</p>
 </dd>
 </dl>
 </dd></dl>
@@ -659,6 +681,35 @@ drives it: the instrument coordinator, the compiler’s settings and programs, t
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="#tergite_twin.exc.TwinError" title="tergite_twin.exc.TwinError"><strong>TwinError</strong></a> – A module is not one the twin can play.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="the-spi-rack">
+<h2>The SPI rack<a class="headerlink" href="#the-spi-rack" title="Link to this heading">#</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="tergite_twin.instruments.TwinSpiRack">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.instruments.</span></span><span class="sig-name descname"><span class="pre">TwinSpiRack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tergite_twin.instruments.TwinSpiRack" title="Link to this definition">#</a></dt>
+<dd><p>An SPI rack whose S4g modules bias the couplers of a lab’s chip, as its wiring says.</p>
+<p>It is qblox-instruments’ <cite>SpiRack</cite> and <cite>S4gModule</cite> on simulated DACs, so whatever drives a
+rack drives it, and meets what it would on one: a current goes down to a step of its range
+and stops at the range’s ends, a ramp takes its time, and a change of range moves a current
+that is not zero. The outputs are the lab’s: a rack that is closed leaves their currents, and
+one opened after it finds them. An output that biases no coupler moves nothing.</p>
+<p>Makes the rack, without a module until one is added.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>name</strong> – The instrument’s name, unique among qcodes instruments.</p></li>
+<li><p><strong>lab</strong> – The chip whose couplers it biases, and its wiring.</p></li>
+<li><p><strong>should_ramp_at_once</strong> – Whether a ramp ends as it starts, so that tests need not wait
+for it.</p></li>
+<li><p><strong>is_restarted</strong> – Whether the rack was just switched on, which takes every output to 0 A
+in the range from 0 to 50 mA. The first change to a range with negative currents
+then takes an output to that range’s lowest. An output otherwise starts at 0 A in
+the range from -25 to 25 mA, as calibrators leave it.</p></li>
+</ul>
 </dd>
 </dl>
 </dd></dl>
@@ -739,12 +790,17 @@ drives it: the instrument coordinator, the compiler’s settings and programs, t
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-lab">The lab</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.lab.Lab"><code class="docutils literal notranslate"><span class="pre">Lab</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.lab.Lab.set_current"><code class="docutils literal notranslate"><span class="pre">Lab.set_current()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.lab.Lab.get_current"><code class="docutils literal notranslate"><span class="pre">Lab.get_current()</span></code></a></li>
 </ul>
 </li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-cluster">The cluster</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.instruments.TwinCluster"><code class="docutils literal notranslate"><span class="pre">TwinCluster</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-spi-rack">The SPI rack</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.instruments.TwinSpiRack"><code class="docutils literal notranslate"><span class="pre">TwinSpiRack</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#errors">Errors</a><ul class="nav section-nav flex-column">

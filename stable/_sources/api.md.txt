@@ -23,13 +23,20 @@
 ```{eval-rst}
 .. autoclass:: tergite_twin.lab.Lab
    :class-doc-from: both
-   :members: set_current
+   :members: set_current, get_current
 ```
 
 ## The cluster
 
 ```{eval-rst}
 .. autoclass:: tergite_twin.instruments.TwinCluster
+   :class-doc-from: both
+```
+
+## The SPI rack
+
+```{eval-rst}
+.. autoclass:: tergite_twin.instruments.TwinSpiRack
    :class-doc-from: both
 ```
 
