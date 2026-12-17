@@ -23,6 +23,7 @@ from qcodes import Instrument
 
 from tergite_twin.chip import ChipConfig
 from tergite_twin.chip.cell import get_parked_energies
+from tergite_twin.chip.flux import get_coupler_frequency
 from tergite_twin.tests.utils.calibration import (
     CONTROL,
     PAIR,
@@ -34,6 +35,7 @@ from tergite_twin.tests.utils.calibration import (
     find_local_phase,
     find_pi_amplitude,
     find_resonator,
+    find_resonator_crossing,
     find_t1,
     find_transmon,
     measure_bell_parities,
@@ -56,6 +58,8 @@ FLUX_PER_CURRENT = 100.0
 PARKED_FLUX = 0.25
 # over more than a flux quantum, from one crossing of the control to the third
 CURRENTS = np.arange(-6.6e-3, 5.4e-3, 0.25e-3)
+# over the coupler's crossings of both resonators, at which it is far from both transmons
+RESONATOR_CURRENTS = np.arange(-0.9e-3, 0.0, 0.025e-3)
 READOUT_ERRORS = {CONTROL: 1.3e6, TARGET: -1.1e6}
 FREQUENCY_ERRORS = {CONTROL: -7e6, TARGET: 6e6}
 # the drive LO above the qubit, as the simulated devices of tergite-backend have it
@@ -112,6 +116,20 @@ def test_a_coupled_pair_is_calibrated_from_rough_guesses_to_a_bell_state(bench):
     bench.local_phases = {name: find_local_phase(bench, name) for name in PAIR}
     parities = measure_bell_parities(bench, BASES)
     assert parities == pytest.approx([get_bell_parity(b) for b in BASES], abs=0.25)
+
+
+@pytest.mark.parametrize("name", PAIR)
+def test_a_sweep_of_the_couplers_current_finds_where_it_crosses_a_resonator(
+    bench, name
+):
+    coupler, resonator = bench.lab.chip.couplers["c"], bench.lab.chip.resonators[name]
+
+    crossing = find_resonator_crossing(bench, name, RESONATOR_CURRENTS)
+
+    flux = STRAY_FLUX + FLUX_PER_CURRENT * crossing
+    assert get_coupler_frequency(coupler, flux) == pytest.approx(
+        resonator.frequency, abs=15e6
+    )
 
 
 def get_biased_chip() -> ChipConfig:

@@ -19,6 +19,12 @@ import numpy as np
 
 from tergite_twin.chip.cell import Cell, get_parked_energies, get_static_energies
 from tergite_twin.chip.config import ChipConfig, Coupler, Transmon
+from tergite_twin.chip.flux import get_coupler_frequency
+from tergite_twin.chip.resonator import (
+    DressedResonator,
+    ParkedCoupler,
+    get_dressed_resonator,
+)
 from tergite_twin.control import (
     Acquisition,
     Repeat,
@@ -90,6 +96,8 @@ class Lab:
 
     def set_current(self, coupler: str, current: float) -> None:
         """Sets the DC current through a coupler's flux bias, which moves its flux.
+
+        Its frequency moves with it, and so do those of its transmons and their resonators.
 
         Args:
             coupler: The coupler's name.
@@ -220,7 +228,7 @@ class Lab:
         """Gets what integrates a feedline's acquisitions, keeping what they share."""
         sources = _get_sources(feedline.source, modules, outputs)
         sink = _get_sink(feedline, modules)
-        resonators = {name: self.chip.resonators[name] for name in feedline.transmons}
+        resonators = {name: self._get_resonator(name) for name in feedline.transmons}
         kept: dict[Hashable, tuple[float, ...]] = {}
         values: dict[Hashable, complex] = {}
 
@@ -340,6 +348,35 @@ class Lab:
             )
             self._cells[key] = cell
         return cell
+
+    def _get_resonator(self, name: str) -> DressedResonator:
+        """Gets a transmon's resonator as the transmon and its couplers' currents leave it, a
+        coupler whose flux line plays as it is between its pulses."""
+        resonator, transmon = self.chip.resonators[name], self.chip.transmons[name]
+        parked = [n for n, c in self.chip.couplers.items() if name in c.transmons]
+        if not parked:
+            return get_dressed_resonator(resonator, transmon, transmon)
+        couplers = [self._get_parked_coupler(coupler, name) for coupler in parked]
+        moved = self._get_shifted(name, parked)
+        return get_dressed_resonator(resonator, transmon, moved, couplers)
+
+    def _get_parked_coupler(self, name: str, transmon: str) -> ParkedCoupler:
+        """Gets a parked coupler as the resonator of one of its transmons meets it."""
+        coupler = self.chip.couplers[name]
+        side = coupler.transmons.index(transmon)
+        other = self.chip.transmons[coupler.transmons[1 - side]]
+        frequency, offset_frequency = (
+            float(get_coupler_frequency(coupler, flux))
+            for flux in (self._get_flux(name), coupler.flux_offset)
+        )
+        return ParkedCoupler(
+            frequency=frequency,
+            offset_frequency=offset_frequency,
+            coupling=coupler.couplings[side],
+            other_coupling=coupler.couplings[1 - side],
+            other_frequency=other.frequency,
+            linewidth=1 / (2 * math.pi * coupler.t2) if coupler.t2 else 0.0,
+        )
 
     def _get_shifted(self, name: str, parked: Sequence[str]) -> Transmon:
         """Gets a transmon as the parked couplers' currents move it from its flux offsets."""

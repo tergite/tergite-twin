@@ -18,8 +18,9 @@ Cases where the hardware would fail or differ and the twin says nothing.
 ## Play more programs
 
 - [ ] Play conditionally on an acquisition (`set_cond` and the latches), for active reset.
-- [ ] Stand in for the SPI rack that biases the couplers, so that tergite-tuner's coupler spectroscopy nodes run on the
-      twin; a test calls `Lab.set_current` now.
+- [ ] Stand in for the SPI rack that biases the couplers with a `TwinSpiRack`, an instrument beside `TwinCluster` on the
+      same lab, so that bragi-quantum's and tergite-autocalibration's sweeps of a coupler's current run on the twin; a
+      caller passes their currents to `Lab.set_current` now.
 - [ ] Play two tones that overlap on one line, such as drives of both transitions of a transmon.
 - [ ] Play a flux pulse while a transmon of its cell is driven.
 - [ ] Play two transmons and their coupler faster: of the six minutes tergite-tuner's recalibration of a coupled pair

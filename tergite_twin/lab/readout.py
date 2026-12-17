@@ -17,8 +17,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from tergite_twin.chip.config import Resonator
-from tergite_twin.chip.resonator import get_transmission
+from tergite_twin.chip.resonator import DressedResonator, get_transmission
 from tergite_twin.control import Acquisition
 from tergite_twin.exc import TwinError
 from tergite_twin.lab.signals import SequencerOutput
@@ -50,7 +49,7 @@ def get_integration(
     acquirer: SequencerOutput,
     acquisition: Acquisition,
     sources: list[Source],
-    resonators: Mapping[str, Resonator],
+    resonators: Mapping[str, DressedResonator],
     levels: Mapping[str, int],
     sink: Sink,
     kept: dict[Hashable, tuple[float, ...]] | None = None,
@@ -61,7 +60,8 @@ def get_integration(
         acquirer: The acquiring sequencer's output, whose NCO demodulates.
         acquisition: The acquisition.
         sources: The sequencers driving the feedline.
-        resonators: The resonators on the feedline, by transmon name.
+        resonators: The resonators on the feedline, as their couplers dress them, by
+            transmon name.
         levels: Each of those transmons' level.
         sink: The input the feedline reaches.
         kept: What the run's earlier acquisitions integrated, kept for those that repeat
@@ -138,7 +138,7 @@ def _get_kept_integration(
     acquisition: Acquisition,
     weights: tuple[np.ndarray, np.ndarray],
     sources: list[Source],
-    resonators: Mapping[str, Resonator],
+    resonators: Mapping[str, DressedResonator],
     levels: Mapping[str, int],
     sink: Sink,
     kept: dict[Hashable, tuple[float, ...]],
@@ -200,7 +200,7 @@ def _get_sums(
     stretch: tuple[int, int],
     frequencies: tuple[float, float],
     acquiring: tuple[SequencerOutput, Acquisition, tuple[np.ndarray, np.ndarray]],
-    resonators: Mapping[str, Resonator],
+    resonators: Mapping[str, DressedResonator],
     levels: Mapping[str, int],
     sink: Sink,
     kept: dict[Hashable, tuple[float, ...]],
@@ -235,7 +235,7 @@ def _get_pattern(
     start: int,
     stop: int,
     detuning: float,
-    resonators: Mapping[str, Resonator],
+    resonators: Mapping[str, DressedResonator],
     levels: Mapping[str, int],
     sink: Sink,
 ) -> np.ndarray:
@@ -259,7 +259,7 @@ def _get_received(
     source: Source,
     start: int,
     stop: int,
-    resonators: Mapping[str, Resonator],
+    resonators: Mapping[str, DressedResonator],
     levels: Mapping[str, int],
     sink: Sink,
 ) -> np.ndarray:
@@ -279,7 +279,7 @@ def _get_received(
 
 
 def _get_transmission(
-    resonators: Mapping[str, Resonator],
+    resonators: Mapping[str, DressedResonator],
     levels: Mapping[str, int],
     frequencies: np.ndarray,
     amplitudes: np.ndarray,
