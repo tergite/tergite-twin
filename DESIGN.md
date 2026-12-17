@@ -18,13 +18,15 @@ above the instrument runs as it would in the lab.
 | Cells | `tergite_twin/chip/cell.py` | transmons and the couplers between them, three levels each, in a frame turning at the cell's frequency: the Lindblad superoperators of idling and drive tones, flux pulses played on the state, and readings in the dressed basis; a transmon's configured frequency is kept as its dressed one by fitting its bare one |
 | Flux | `tergite_twin/chip/flux.py` | a coupler's frequency at a flux, as a transmon's of its SQUID's Josephson energy, and a flux pulse's unitaries, its steps short enough to follow its carrier |
 | Resonators | `tergite_twin/chip/resonator.py` | a hanger's transmission, its dip moved by its transmon's level, split by a coupler that crosses it through the transmon, and pulled to its bare frequency by a strong tone |
-| Wiring | `tergite_twin/wiring.py` | which output drives which transmon, which output and mixer drive which coupler's flux line, and each feedline's output, input, cable gains, noise and time of flight, written apart from the compiler's hardware configuration |
+| Wiring | `tergite_twin/wiring.py` | which output drives which transmon, which output and mixer drive which coupler's flux line, which output of the SPI rack biases which coupler, and each feedline's output, input, cable gains, noise and time of flight, written apart from the compiler's hardware configuration |
 | Outputs | `tergite_twin/lab/signals.py` | a sequencer's output sample by sample from its timeline: gains, offsets, waveforms and NCO |
 | Drive lines | `tergite_twin/lab/drive.py` | the tones on a cell's drive and flux lines, played on it from its ground state through a whole run, each reading dephasing it |
 | Readout | `tergite_twin/lab/readout.py` | the readout tones through the feedline's resonators, delayed, downconverted, demodulated and integrated as an acquisition does |
 | Lab | `tergite_twin/lab/lab.py` | runs the modules' sequencers together, groups the transmons into cells, draws each shot's levels and accumulates each acquisition into its bin with noise |
 | Modules | `tergite_twin/instruments/module.py` | a module's SCPI transport: keeps what the driver uploads, assembles programs with qblox-instruments' assembler in a temporary directory, and answers an acquisition's read with the lab's bins |
 | Cluster | `tergite_twin/instruments/cluster.py` | `TwinCluster`, qblox-instruments' `Cluster` with twin modules: at the first acquisition read after a start, it runs every started sequencer together on the lab |
+| Bias outputs | `tergite_twin/lab/bias.py` | the range and code each output of the SPI rack holds, kept by the lab as they outlast the rack's driver |
+| SPI rack | `tergite_twin/instruments/spi_rack.py` | `TwinSpiRack`, qblox-instruments' `SpiRack` and S4g module, whose SPI messages reach simulated DACs; their outputs' currents are those the lab's couplers take |
 | Errors | `tergite_twin/exc.py` | `TwinError` |
 
 The import layers are `chip`, `control`, `wiring` < `lab` < `instruments`, and qblox-instruments is imported in

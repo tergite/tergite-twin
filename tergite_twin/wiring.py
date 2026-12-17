@@ -74,8 +74,17 @@ class FluxLine(BaseModel):
     )
 
 
+class BiasLine(BaseModel):
+    """A coupler's DC bias: the output of an SPI rack's S4g module whose current it takes."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    module: int = Field(ge=0, description="The module's address in the rack.")
+    dac: int = Field(ge=0, lt=4, description="The output's index on the module.")
+
+
 class Wiring(BaseModel):
-    """How a cluster is wired to a chip."""
+    """How a cluster, and the SPI rack beside it, are wired to a chip."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -86,6 +95,10 @@ class Wiring(BaseModel):
     fluxes: dict[str, FluxLine] = Field(
         default_factory=dict,
         description="The flux line of each coupler, by coupler name.",
+    )
+    biases: dict[str, BiasLine] = Field(
+        default_factory=dict,
+        description="The DC bias of each coupler, by coupler name.",
     )
 
     @model_validator(mode="after")
@@ -102,4 +115,22 @@ class Wiring(BaseModel):
         repeated = sorted({t for t in transmons if transmons.count(t) > 1})
         if repeated:
             raise ValueError(f"the transmons {repeated} hang on more than one feedline")
+        return self
+
+    @model_validator(mode="after")
+    def check_biases(self) -> Self:
+        """Requires an output of the SPI rack to bias one coupler at most.
+
+        Returns:
+            The wiring.
+
+        Raises:
+            ValueError: Two couplers take the current of one output.
+        """
+        lines = list(self.biases.values())
+        shared = sorted(
+            name for name, line in self.biases.items() if lines.count(line) > 1
+        )
+        if shared:
+            raise ValueError(f"the couplers {shared} share an output of the SPI rack")
         return self

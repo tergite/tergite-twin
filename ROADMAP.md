@@ -18,13 +18,13 @@ Cases where the hardware would fail or differ and the twin says nothing.
 ## Play more programs
 
 - [ ] Play conditionally on an acquisition (`set_cond` and the latches), for active reset.
-- [ ] Stand in for the SPI rack that biases the couplers with a `TwinSpiRack`, an instrument beside `TwinCluster` on the
-      same lab, so that bragi-quantum's and tergite-autocalibration's sweeps of a coupler's current run on the twin; a
-      caller passes their currents to `Lab.set_current` now.
 - [ ] Play two tones that overlap on one line, such as drives of both transitions of a transmon.
 - [ ] Play a flux pulse while a transmon of its cell is driven.
 - [ ] Play two transmons and their coupler faster: of the six minutes tergite-tuner's recalibration of a coupled pair
       takes, most go to the exponentials of each new pulse, and to shots whose drives' phases move on against each other.
+- [ ] Bias couplers from the SPI rack's D5a, the voltage source that qblox-instruments drives beside the S4g, through a
+      resistance that the wiring gives. The rack's other modules stay out, as the twin focuses on what Qblox's own driver
+      runs.
 - [ ] Support qblox-instruments 1.4, whose driver connects its modules in yet another way.
 - [ ] Move the examples and the tutorial to qblox-scheduler, once tergite-backend has left quantify-scheduler.
 

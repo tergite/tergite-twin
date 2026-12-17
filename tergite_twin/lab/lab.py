@@ -34,6 +34,7 @@ from tergite_twin.control import (
 )
 from tergite_twin.control.setup import ModuleSetup, SequencerSetup
 from tergite_twin.exc import TwinError
+from tergite_twin.lab.bias import BiasOutput
 from tergite_twin.lab.drive import (
     Pulse,
     Tone,
@@ -43,7 +44,7 @@ from tergite_twin.lab.drive import (
 )
 from tergite_twin.lab.readout import Sink, Source, get_integration, get_noise_deviation
 from tergite_twin.lab.signals import SequencerOutput
-from tergite_twin.wiring import Feedline, Port, Wiring
+from tergite_twin.wiring import BiasLine, Feedline, Port, Wiring
 
 SequencerKey = tuple[int, int]
 # readings of each transmon, by the time they read it
@@ -90,6 +91,8 @@ class Lab:
         self.wiring = wiring
         self.should_simulate_static_zz = should_simulate_static_zz
         self._rng = np.random.default_rng(seed)
+        # what the SPI rack's outputs hold, whether or not a driver of it is open
+        self.bias_outputs: dict[BiasLine, BiasOutput] = {}
         self._currents: dict[str, float] = {}
         self._cells: dict[tuple[tuple[str, ...], ...], Cell] = {}
         self._parked: dict[tuple[str, float], np.ndarray] = {}
@@ -109,7 +112,24 @@ class Lab:
         if coupler not in self.chip.couplers:
             raise TwinError(f"the chip has no coupler {coupler}")
         self._currents[coupler] = current
-        self._cells.clear()
+        # not cleared, as a ramp sets currents while a run adds the cells of the last one
+        self._cells = {}
+
+    def get_current(self, coupler: str) -> float:
+        """Gets the DC current through a coupler's flux bias.
+
+        Args:
+            coupler: The coupler's name.
+
+        Returns:
+            The current, in amperes; none flows until one is set.
+
+        Raises:
+            TwinError: The chip has no such coupler.
+        """
+        if coupler not in self.chip.couplers:
+            raise TwinError(f"the chip has no coupler {coupler}")
+        return self._currents.get(coupler, 0.0)
 
     def run(
         self, modules: Sequence[ModuleSetup]
@@ -333,7 +353,8 @@ class Lab:
         static = tuple(name for name in couplers if name not in active)
         parked = tuple(name for name in self.chip.couplers if name not in active)
         key = (transmons, modes, static, parked)
-        cell = self._cells.get(key)
+        cells = self._cells
+        cell = cells.get(key)
         if cell is None:
             cell = Cell(
                 {name: self._get_shifted(name, parked) for name in transmons},
@@ -346,7 +367,7 @@ class Lab:
                     for name in static
                 },
             )
-            self._cells[key] = cell
+            cells[key] = cell
         return cell
 
     def _get_resonator(self, name: str) -> DressedResonator:
@@ -413,9 +434,7 @@ class Lab:
 
     def _get_flux(self, name: str) -> float:
         coupler = self.chip.couplers[name]
-        return coupler.flux_offset + coupler.flux_per_current * self._currents.get(
-            name, 0.0
-        )
+        return coupler.flux_offset + coupler.flux_per_current * self.get_current(name)
 
     def _get_line_pulses(
         self,
@@ -441,7 +460,7 @@ def _check_wiring(chip: ChipConfig, wiring: Wiring) -> None:
     unknown = sorted(named - set(chip.transmons))
     if unknown:
         raise TwinError(f"the wiring names transmons {unknown} the chip lacks")
-    unknown = sorted(set(wiring.fluxes) - set(chip.couplers))
+    unknown = sorted((set(wiring.fluxes) | set(wiring.biases)) - set(chip.couplers))
     if unknown:
         raise TwinError(f"the wiring names couplers {unknown} the chip lacks")
 

@@ -12,5 +12,6 @@
 """The instruments: twins that qblox-instruments' driver talks to as to hardware."""
 
 from tergite_twin.instruments.cluster import TwinCluster
+from tergite_twin.instruments.spi_rack import TwinSpiRack
 
-__all__ = ["TwinCluster"]
+__all__ = ["TwinCluster", "TwinSpiRack"]

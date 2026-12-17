@@ -7,7 +7,7 @@ the readings differ from the hardware's without a word, so check the second tabl
 
 | What | Detail |
 | --- | --- |
-| Other modules | it plays QCM, QCM-RF, QRM and QRM-RF |
+| Other modules | it plays QCM, QCM-RF, QRM and QRM-RF, and an SPI rack's S4g |
 | Conditional playback | `set_cond` must be off; there is no active reset |
 | Some instructions | `acquire_ttl`, and any other it does not run |
 | Two tones at once on a line | such as drives of two transitions that overlap |
