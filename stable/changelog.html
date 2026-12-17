@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=15e53723"></script>
+    <script src="_static/documentation_options.js?v=de6ca7ee"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -47,7 +47,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://tergite.github.io/tergite-twin/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.3';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.4';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -59,7 +59,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.3" />
+  <meta name="docsearch:version" content="2026.12.4" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -463,7 +463,17 @@ and this project follows versions of format <code class="docutils literal notran
 <h2>[Unreleased]<a class="headerlink" href="#unreleased" title="Link to this heading">#</a></h2>
 </section>
 <section id="id1">
-<span id="2026123---2026-12-17"></span><h2>[2026.12.3] - 2026-12-17<a class="headerlink" href="#id1" title="Link to this heading">#</a></h2>
+<span id="2026124---2026-12-17"></span><h2>[2026.12.4] - 2026-12-17<a class="headerlink" href="#id1" title="Link to this heading">#</a></h2>
+<section id="fixed">
+<h3>Fixed<a class="headerlink" href="#fixed" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>Fixed runs with the OpenBLAS of numpy’s and scipy’s Linux wheels by keeping BLAS to one thread during a run, after which
+the host’s setting returns; its thread per core fought over the twin’s small matrices, and runs took several times as long</p></li>
+</ul>
+</section>
+</section>
+<section id="id2">
+<span id="2026123---2026-12-17"></span><h2>[2026.12.3] - 2026-12-17<a class="headerlink" href="#id2" title="Link to this heading">#</a></h2>
 <section id="added">
 <h3>Added<a class="headerlink" href="#added" title="Link to this heading">#</a></h3>
 <ul class="simple">
@@ -484,10 +494,10 @@ feedlines to one input; a drive from such an output played nothing, without a wo
 </ul>
 </section>
 </section>
-<section id="id2">
-<span id="2026122---2026-12-17"></span><h2>[2026.12.2] - 2026-12-17<a class="headerlink" href="#id2" title="Link to this heading">#</a></h2>
 <section id="id3">
-<span id="added-1"></span><h3>Added<a class="headerlink" href="#id3" title="Link to this heading">#</a></h3>
+<span id="2026122---2026-12-17"></span><h2>[2026.12.2] - 2026-12-17<a class="headerlink" href="#id3" title="Link to this heading">#</a></h2>
+<section id="id4">
+<span id="added-1"></span><h3>Added<a class="headerlink" href="#id4" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Added <code class="docutils literal notranslate"><span class="pre">TwinSpiRack</span></code>, qblox-instruments’ <code class="docutils literal notranslate"><span class="pre">SpiRack</span></code> with S4g modules on simulated DACs, whose ranges, steps and ramps are
 a real one’s, and <code class="docutils literal notranslate"><span class="pre">Wiring.biases</span></code>, which output of it biases each coupler; code that sweeps a coupler’s current through
@@ -497,10 +507,10 @@ crosses them; they stayed still, so a resonator spectroscopy swept over the curr
 </ul>
 </section>
 </section>
-<section id="id4">
-<span id="2026121---2026-12-16"></span><h2>[2026.12.1] - 2026-12-16<a class="headerlink" href="#id4" title="Link to this heading">#</a></h2>
 <section id="id5">
-<span id="added-2"></span><h3>Added<a class="headerlink" href="#id5" title="Link to this heading">#</a></h3>
+<span id="2026121---2026-12-16"></span><h2>[2026.12.1] - 2026-12-16<a class="headerlink" href="#id5" title="Link to this heading">#</a></h2>
+<section id="id6">
+<span id="added-2"></span><h3>Added<a class="headerlink" href="#id6" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Added support for qblox-instruments 1.3 beside 0.14, so that schedules qblox-scheduler 1.0.0b6 compiles play on the twin; it could not be installed with either, nor with bragi-quantum</p></li>
 <li><p>Added the arithmetic and jumps of Qblox’s newer Q1 instruction set, which qblox-scheduler’s hardware agent compiles loops to; the twin refused every program with one</p></li>
@@ -508,18 +518,18 @@ crosses them; they stayed still, so a resonator spectroscopy swept over the curr
 <li><p>Added <code class="docutils literal notranslate"><span class="pre">TwinCluster.lab</span></code>, by which a caller tells a twin from a cluster</p></li>
 </ul>
 </section>
-<section id="id6">
-<span id="changed-1"></span><h3>Changed<a class="headerlink" href="#id6" title="Link to this heading">#</a></h3>
+<section id="id7">
+<span id="changed-1"></span><h3>Changed<a class="headerlink" href="#id7" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Changed a loop over shots to play its first three and repeat them for the rest, with the same results; each shot was played on its own, and a thousand shots of randomized benchmarking took 75 times as long</p></li>
 <li><p>Changed the tutorial and the examples to install from PyPI alone; they had users clone the repository for a compiler that <code class="docutils literal notranslate"><span class="pre">pip</span></code> installs, on Apple silicon too</p></li>
 </ul>
 </section>
 </section>
-<section id="id7">
-<span id="2026120---2026-12-15"></span><h2>[2026.12.0] - 2026-12-15<a class="headerlink" href="#id7" title="Link to this heading">#</a></h2>
 <section id="id8">
-<span id="added-3"></span><h3>Added<a class="headerlink" href="#id8" title="Link to this heading">#</a></h3>
+<span id="2026120---2026-12-15"></span><h2>[2026.12.0] - 2026-12-15<a class="headerlink" href="#id8" title="Link to this heading">#</a></h2>
+<section id="id9">
+<span id="added-3"></span><h3>Added<a class="headerlink" href="#id9" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Added <code class="docutils literal notranslate"><span class="pre">TwinCluster</span></code>, qblox-instruments 0.14’s <code class="docutils literal notranslate"><span class="pre">Cluster</span></code> whose modules run the Q1 programs, waveforms and settings the driver uploads and play them on a simulated chip of transmons and resonators, wired as the lab is; a test had no way to run a compiled schedule without hardware</p></li>
 <li><p>Added flux-tunable couplers to the chip and flux lines to the wiring, so that a compiled CZ’s flux pulse plays on the transmons it couples, with the coupler and CZ physics of tergite-chipcal; a CZ had no coupler to play on</p></li>
@@ -570,22 +580,26 @@ crosses them; they stayed still, so a resonator spectroscopy swept over the curr
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#unreleased">[Unreleased]</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">[2026.12.3] - 2026-12-17</a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">[2026.12.4] - 2026-12-17</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fixed">Fixed</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">[2026.12.3] - 2026-12-17</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#added">Added</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#changed">Changed</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">[2026.12.2] - 2026-12-17</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">Added</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">[2026.12.2] - 2026-12-17</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">Added</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">[2026.12.1] - 2026-12-16</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id5">Added</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id6">Changed</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id5">[2026.12.1] - 2026-12-16</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id6">Added</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id7">Changed</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id7">[2026.12.0] - 2026-12-15</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id8">Added</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id8">[2026.12.0] - 2026-12-15</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id9">Added</a></li>
 </ul>
 </li>
 </ul>
