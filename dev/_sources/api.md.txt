@@ -1,9 +1,19 @@
 # API reference
 
+## The twin
+
+```{eval-rst}
+.. autoclass:: tergite_twin.TergiteTwin
+   :class-doc-from: both
+   :members: start, stop, set_current, get_current
+```
+
 ## The chip
 
 ```{eval-rst}
-.. autoclass:: tergite_twin.chip.ChipConfig
+.. autoclass:: tergite_twin.chip.TwinChip
+   :class-doc-from: both
+   :members: transmons, resonators, couplers
 .. autoclass:: tergite_twin.chip.Transmon
 .. autoclass:: tergite_twin.chip.Resonator
 .. autoclass:: tergite_twin.chip.Coupler
@@ -16,14 +26,7 @@
 .. autoclass:: tergite_twin.wiring.Port
 .. autoclass:: tergite_twin.wiring.Feedline
 .. autoclass:: tergite_twin.wiring.FluxLine
-```
-
-## The lab
-
-```{eval-rst}
-.. autoclass:: tergite_twin.lab.Lab
-   :class-doc-from: both
-   :members: set_current, get_current
+.. autoclass:: tergite_twin.wiring.BiasLine
 ```
 
 ## The cluster

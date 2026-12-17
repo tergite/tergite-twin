@@ -2,18 +2,25 @@
 
 ```text
 your program ── compiler ── qcodes driver        unchanged
-                                 │  Q1 programs, waveforms, NCO, LO, gains, wiring of outputs
-                            TwinCluster          keeps what the driver uploads
-                                 │  what each sequencer plays and acquires, and when
-                                Lab              the chip, its wiring and the noise
+                                 │  Q1 programs, waveforms, NCO, LO, gains, channel map
+                            TwinCluster          runs the sequencers' programs, as the modules do
+                                 │  a signal on each output
+                              Wiring             takes each output to a line of the chip
+                                 │  a tone on each line
+                             TwinChip            evolves the qubits, and passes the readout on
+                                 │  the readout's tone, back at the input
+                            TwinCluster          demodulates and integrates it into bins
                                  │  bins
                             qcodes driver ── your program
 ```
 
+A `TwinSpiRack` sends each coupler a steady current. `TergiteTwin` is the whole setup: it starts and stops its clusters
+and racks, and carries what passes between them and the chip.
+
 ## From a program to a signal
 
 The driver talks to the twin with the commands it sends hardware. At the first acquisition you read after a start, every
-started sequencer runs, on all modules together. Each runs its Q1 program instruction by instruction, which gives the
+started sequencer runs, on all modules of every cluster together, from one common start. Each runs its Q1 program instruction by instruction, which gives the
 time, gain, offset, NCO frequency and phase of everything it plays. A signal's frequency is its module's LO plus its
 sequencer's NCO.
 
@@ -45,7 +52,7 @@ transmon's `phase_direction` says which:
 | `"behind"`, the default | lags by the shift | quantify-scheduler's `Rz` |
 | `"ahead"` | runs ahead by the shift | Qblox's documentation, and qblox-scheduler when you sweep a pulse's phase |
 
-It is set for each transmon because a lab's transmons can differ, for instance by which side of their frequency the LO
+It is set for each transmon because a chip's transmons can differ, for instance by which side of their frequency the LO
 sits on.
 
 The {source}`design notes <DESIGN.md>` map this to the code.

@@ -463,9 +463,31 @@ and this project follows versions of format <code class="docutils literal notran
 <h2>[Unreleased]<a class="headerlink" href="#unreleased" title="Link to this heading">#</a></h2>
 </section>
 <section id="id1">
-<span id="2026122---2026-12-17"></span><h2>[2026.12.2] - 2026-12-17<a class="headerlink" href="#id1" title="Link to this heading">#</a></h2>
+<span id="2026123---2026-12-17"></span><h2>[2026.12.3] - 2026-12-17<a class="headerlink" href="#id1" title="Link to this heading">#</a></h2>
 <section id="added">
 <h3>Added<a class="headerlink" href="#added" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>[BREAKING] Added <code class="docutils literal notranslate"><span class="pre">TergiteTwin</span></code>, which takes named components, each a <code class="docutils literal notranslate"><span class="pre">TwinCluster</span></code> or a <code class="docutils literal notranslate"><span class="pre">TwinSpiRack</span></code> made on a <code class="docutils literal notranslate"><span class="pre">TwinChip</span></code>,
+and the wiring between them, and starts and stops them; it replaces <code class="docutils literal notranslate"><span class="pre">Lab</span></code>, which was no part of a real setup</p></li>
+<li><p>[BREAKING] Added <code class="docutils literal notranslate"><span class="pre">TwinChip</span></code>, which takes a chip’s true parameters in place of <code class="docutils literal notranslate"><span class="pre">ChipConfig</span></code></p></li>
+<li><p>Added several clusters and SPI racks on one chip, played together from a common start; a chip could have one of each</p></li>
+<li><p>Added errors, as the twin is made, for a wiring to a component, module, output or input that is not there, or of two
+feedlines to one input; a drive from such an output played nothing, without a word</p></li>
+</ul>
+</section>
+<section id="changed">
+<h3>Changed<a class="headerlink" href="#changed" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>[BREAKING] Changed <code class="docutils literal notranslate"><span class="pre">Port</span></code> and <code class="docutils literal notranslate"><span class="pre">BiasLine</span></code> to name the component they are on</p></li>
+<li><p>[BREAKING] Renamed the package <code class="docutils literal notranslate"><span class="pre">tergite_twin.control</span></code> to <code class="docutils literal notranslate"><span class="pre">tergite_twin.sequencer</span></code>, and moved what was in
+<code class="docutils literal notranslate"><span class="pre">tergite_twin.lab</span></code> to the chip, the sequencer or the instrument that does it</p></li>
+</ul>
+</section>
+</section>
+<section id="id2">
+<span id="2026122---2026-12-17"></span><h2>[2026.12.2] - 2026-12-17<a class="headerlink" href="#id2" title="Link to this heading">#</a></h2>
+<section id="id3">
+<span id="added-1"></span><h3>Added<a class="headerlink" href="#id3" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Added <code class="docutils literal notranslate"><span class="pre">TwinSpiRack</span></code>, qblox-instruments’ <code class="docutils literal notranslate"><span class="pre">SpiRack</span></code> with S4g modules on simulated DACs, whose ranges, steps and ramps are
 a real one’s, and <code class="docutils literal notranslate"><span class="pre">Wiring.biases</span></code>, which output of it biases each coupler; code that sweeps a coupler’s current through
@@ -475,10 +497,10 @@ crosses them; they stayed still, so a resonator spectroscopy swept over the curr
 </ul>
 </section>
 </section>
-<section id="id2">
-<span id="2026121---2026-12-16"></span><h2>[2026.12.1] - 2026-12-16<a class="headerlink" href="#id2" title="Link to this heading">#</a></h2>
-<section id="id3">
-<span id="added-1"></span><h3>Added<a class="headerlink" href="#id3" title="Link to this heading">#</a></h3>
+<section id="id4">
+<span id="2026121---2026-12-16"></span><h2>[2026.12.1] - 2026-12-16<a class="headerlink" href="#id4" title="Link to this heading">#</a></h2>
+<section id="id5">
+<span id="added-2"></span><h3>Added<a class="headerlink" href="#id5" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Added support for qblox-instruments 1.3 beside 0.14, so that schedules qblox-scheduler 1.0.0b6 compiles play on the twin; it could not be installed with either, nor with bragi-quantum</p></li>
 <li><p>Added the arithmetic and jumps of Qblox’s newer Q1 instruction set, which qblox-scheduler’s hardware agent compiles loops to; the twin refused every program with one</p></li>
@@ -486,18 +508,18 @@ crosses them; they stayed still, so a resonator spectroscopy swept over the curr
 <li><p>Added <code class="docutils literal notranslate"><span class="pre">TwinCluster.lab</span></code>, by which a caller tells a twin from a cluster</p></li>
 </ul>
 </section>
-<section id="changed">
-<h3>Changed<a class="headerlink" href="#changed" title="Link to this heading">#</a></h3>
+<section id="id6">
+<span id="changed-1"></span><h3>Changed<a class="headerlink" href="#id6" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Changed a loop over shots to play its first three and repeat them for the rest, with the same results; each shot was played on its own, and a thousand shots of randomized benchmarking took 75 times as long</p></li>
 <li><p>Changed the tutorial and the examples to install from PyPI alone; they had users clone the repository for a compiler that <code class="docutils literal notranslate"><span class="pre">pip</span></code> installs, on Apple silicon too</p></li>
 </ul>
 </section>
 </section>
-<section id="id4">
-<span id="2026120---2026-12-15"></span><h2>[2026.12.0] - 2026-12-15<a class="headerlink" href="#id4" title="Link to this heading">#</a></h2>
-<section id="id5">
-<span id="added-2"></span><h3>Added<a class="headerlink" href="#id5" title="Link to this heading">#</a></h3>
+<section id="id7">
+<span id="2026120---2026-12-15"></span><h2>[2026.12.0] - 2026-12-15<a class="headerlink" href="#id7" title="Link to this heading">#</a></h2>
+<section id="id8">
+<span id="added-3"></span><h3>Added<a class="headerlink" href="#id8" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Added <code class="docutils literal notranslate"><span class="pre">TwinCluster</span></code>, qblox-instruments 0.14’s <code class="docutils literal notranslate"><span class="pre">Cluster</span></code> whose modules run the Q1 programs, waveforms and settings the driver uploads and play them on a simulated chip of transmons and resonators, wired as the lab is; a test had no way to run a compiled schedule without hardware</p></li>
 <li><p>Added flux-tunable couplers to the chip and flux lines to the wiring, so that a compiled CZ’s flux pulse plays on the transmons it couples, with the coupler and CZ physics of tergite-chipcal; a CZ had no coupler to play on</p></li>
@@ -548,17 +570,22 @@ crosses them; they stayed still, so a resonator spectroscopy swept over the curr
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#unreleased">[Unreleased]</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">[2026.12.2] - 2026-12-17</a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id1">[2026.12.3] - 2026-12-17</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#added">Added</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">[2026.12.1] - 2026-12-16</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">Added</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#changed">Changed</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">[2026.12.0] - 2026-12-15</a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id2">[2026.12.2] - 2026-12-17</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id3">Added</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id4">[2026.12.1] - 2026-12-16</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id5">Added</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id6">Changed</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#id7">[2026.12.0] - 2026-12-15</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#id8">Added</a></li>
 </ul>
 </li>
 </ul>

@@ -505,28 +505,31 @@ the readings differ from the hardware’s without a word, so check the second ta
 <tr class="row-even"><td><p>Program length</p></td>
 <td><p>a QRM’s sequencer holds 12,288 instructions, but the twin runs up to a QCM’s 16,384 on it</p></td>
 </tr>
-<tr class="row-odd"><td><p>Output switches</p></td>
+<tr class="row-odd"><td><p>Several clusters</p></td>
+<td><p>they always share a clock and start together, even if your settings give them no common clock or trigger</p></td>
+</tr>
+<tr class="row-even"><td><p>Output switches</p></td>
 <td><p>a marker that would leave an RF output off is ignored</p></td>
 </tr>
-<tr class="row-even"><td><p>Mixer corrections</p></td>
+<tr class="row-odd"><td><p>Mixer corrections</p></td>
 <td><p>ignored, as every mixer is ideal: no LO leakage, no image</p></td>
 </tr>
-<tr class="row-odd"><td><p>Thresholded acquisitions</p></td>
+<tr class="row-even"><td><p>Thresholded acquisitions</p></td>
 <td><p>always 0; threshold the integrated values yourself</p></td>
 </tr>
-<tr class="row-even"><td><p>Scope acquisitions</p></td>
+<tr class="row-odd"><td><p>Scope acquisitions</p></td>
 <td><p>not recorded</p></td>
 </tr>
-<tr class="row-odd"><td><p>Resonators during a flux pulse</p></td>
+<tr class="row-even"><td><p>Resonators during a flux pulse</p></td>
 <td><p>each stays where its coupler’s DC current leaves it</p></td>
 </tr>
-<tr class="row-even"><td><p>Crosstalk</p></td>
+<tr class="row-odd"><td><p>Crosstalk</p></td>
 <td><p>none, between drive lines or flux lines</p></td>
 </tr>
-<tr class="row-odd"><td><p>Drift and flux noise</p></td>
+<tr class="row-even"><td><p>Drift and flux noise</p></td>
 <td><p>none; T1, T2 and frequencies are constant</p></td>
 </tr>
-<tr class="row-even"><td><p>Temperature</p></td>
+<tr class="row-odd"><td><p>Temperature</p></td>
 <td><p>a run starts in |0⟩ and transmons relax to it</p></td>
 </tr>
 </tbody>
