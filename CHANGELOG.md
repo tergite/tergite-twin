@@ -7,6 +7,8 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+## [2026.12.2] - 2026-12-17
+
 ### Added
 
 - Added `TwinSpiRack`, qblox-instruments' `SpiRack` with S4g modules on simulated DACs, whose ranges, steps and ramps are
