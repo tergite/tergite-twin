@@ -24,8 +24,8 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import NamedTuple
 
-from tergite_twin.control.timeline import Acquisition, Play, Repeat, Timeline, Update
 from tergite_twin.exc import TwinError
+from tergite_twin.sequencer.timeline import Acquisition, Play, Repeat, Timeline, Update
 
 REGISTER_COUNT = 64
 REGISTER_MASK = 2**32 - 1

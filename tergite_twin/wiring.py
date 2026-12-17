@@ -9,7 +9,7 @@
 # Any modifications or derivative works of this code must retain this
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
-"""The cables between the cluster and the chip, as the lab wired them.
+"""The cables between the cluster and the chip, as they are laid.
 
 It is written apart from the compiler's hardware configuration, on purpose: a hardware
 configuration that names the wrong output then drives the wrong line, as it would in the lab.

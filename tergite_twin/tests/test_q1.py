@@ -14,8 +14,8 @@ import math
 
 import pytest
 
-from tergite_twin.control import parse_program, run_program
 from tergite_twin.exc import TwinError
+from tergite_twin.sequencer import parse_program, run_program
 
 
 def run(text: str, nco_frequency: float = 0.0):
@@ -319,7 +319,7 @@ def test_a_calculation_on_minus_seven_gives(instruction, expected):
     ],
 )
 def test_a_program_the_twin_cannot_run_is_refused_with_why(text, message, monkeypatch):
-    monkeypatch.setattr("tergite_twin.control.q1.MAX_EXECUTED_INSTRUCTIONS", 1000)
+    monkeypatch.setattr("tergite_twin.sequencer.q1.MAX_EXECUTED_INSTRUCTIONS", 1000)
 
     with pytest.raises(TwinError, match=message):
         run(text)

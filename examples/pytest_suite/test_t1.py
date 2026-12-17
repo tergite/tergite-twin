@@ -15,15 +15,14 @@ import json
 from pathlib import Path
 
 import pytest
-from qblox_instruments import ClusterType
 from qcodes import Instrument
 from quantify_scheduler import QuantumDevice
 from quantify_scheduler.device_under_test.transmon_element import BasicTransmonElement
 from t1 import measure_t1
 
+from tergite_twin import TergiteTwin
 from tergite_twin.chip import ChipConfig, Resonator, Transmon
-from tergite_twin.instruments import TwinCluster
-from tergite_twin.lab import Lab
+from tergite_twin.instruments import ClusterConfig, TwinCluster
 from tergite_twin.wiring import Feedline, Port, Wiring
 
 HARDWARE_CONFIG_FILE = Path(__file__).parent / "hardware_config.json"
@@ -100,8 +99,5 @@ def get_cluster(t1: float = 50e-6, drive_output: int = 0) -> TwinCluster:
             ),
         ),
     )
-    return TwinCluster(
-        "cluster",
-        Lab(chip, wiring, seed=0),
-        {1: ClusterType.CLUSTER_QCM_RF, 2: ClusterType.CLUSTER_QRM_RF},
-    )
+    cluster = ClusterConfig(modules={1: "QCM_RF", 2: "QRM_RF"})
+    return TergiteTwin(chip, cluster, wiring, seed=0).connect_cluster()

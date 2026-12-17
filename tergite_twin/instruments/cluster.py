@@ -9,57 +9,46 @@
 # Any modifications or derivative works of this code must retain this
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
-"""A twin of a Qblox cluster: qblox-instruments' own driver, its modules wired to a lab."""
+"""A twin of a Qblox cluster: qblox-instruments' own driver, its modules' programs played by the twin."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from qblox_instruments import Cluster, ClusterType
 
-from tergite_twin.exc import TwinError
+from tergite_twin.instruments.config import ClusterConfig
 from tergite_twin.instruments.module import TwinModuleTransport
-from tergite_twin.lab import Lab
+from tergite_twin.sequencer import AcquiredBins, ModuleSetup
+from tergite_twin.sequencer.run import SequencerKey
 
-_PLAYABLE = frozenset(
-    {
-        ClusterType.CLUSTER_QCM,
-        ClusterType.CLUSTER_QCM_RF,
-        ClusterType.CLUSTER_QRM,
-        ClusterType.CLUSTER_QRM_RF,
-    }
-)
+# plays a run of the cluster's sequencers, and gets their bins
+Play = Callable[
+    [Sequence[ModuleSetup]], Mapping[SequencerKey, Mapping[int, AcquiredBins]]
+]
 
 
 class TwinCluster(Cluster):
-    """A cluster whose modules play their sequencers on a lab's chip.
+    """A driver's connection to the twin's cluster.
 
     It is qblox-instruments' `Cluster` in all but its transport, so whatever drives a cluster
     drives it: the instrument coordinator, the compiler's settings and programs, the driver.
+
+    `TergiteTwin.connect_cluster` makes it.
     """
 
-    def __init__(
-        self,
-        name: str,
-        lab: Lab,
-        modules: Mapping[int, ClusterType],
-    ) -> None:
-        """Makes the cluster.
+    def __init__(self, config: ClusterConfig, play: Play) -> None:
+        """Connects to the cluster.
 
         Args:
-            name: The instrument's name, unique among qcodes instruments.
-            lab: The chip and its wiring that the modules drive.
-            modules: Each module's type, by slot.
-
-        Raises:
-            TwinError: A module is not one the twin can play.
+            config: The cluster.
+            play: Plays the sequencers that the driver started, and gets what they acquired.
         """
-        unknown = sorted(
-            slot for slot, kind in modules.items() if kind not in _PLAYABLE
-        )
-        if unknown:
-            raise TwinError(f"the twin cannot play the modules in slots {unknown}")
-        self._lab = lab
-        super().__init__(name, dummy_cfg=dict(modules))
+        self._play = play
+        modules = {
+            slot: ClusterType[f"CLUSTER_{kind}"]
+            for slot, kind in config.modules.items()
+        }
+        super().__init__(config.name, dummy_cfg=modules)
         # the driver keeps no state of its own in a module's transport, so the twins take
         # the dummies' places once it has found the modules
         twins = self._transport._modules  # pylint: disable=protected-access
@@ -74,13 +63,8 @@ class TwinCluster(Cluster):
                 self._create_mod_handles(slot)
                 _close_event_loop(replaced)
 
-    @property
-    def lab(self) -> Lab:
-        """The chip and its wiring that the modules drive."""
-        return self._lab
-
     def _run_pending(self) -> None:
-        """Runs every module's started sequencers together on the lab, and writes their bins."""
+        """Plays every module's started sequencers together, and writes their bins."""
         twins = [
             twin
             for twin in self._transport._modules.values()  # pylint: disable=protected-access
@@ -89,7 +73,7 @@ class TwinCluster(Cluster):
         setups = [setup for setup in (twin.pop_started() for twin in twins) if setup]
         if not setups:
             return
-        bins = self._lab.run(setups)
+        bins = self._play(setups)
         for twin in twins:
             for (slot, sequencer), acquisitions in bins.items():
                 if slot == twin.slot:

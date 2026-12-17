@@ -25,6 +25,8 @@ Cases where the hardware would fail or differ and the twin says nothing.
 - [ ] Bias couplers from the SPI rack's D5a, the voltage source that qblox-instruments drives beside the S4g, through a
       resistance that the wiring gives. The rack's other modules stay out, as the twin focuses on what Qblox's own driver
       runs.
+- [ ] Wire several clusters to one chip, started together by an external trigger on a shared reference clock, as a chip with
+      more lines than a cluster has outputs needs.
 - [ ] Support qblox-instruments 1.4, whose driver connects its modules in yet another way.
 - [ ] Move the examples and the tutorial to qblox-scheduler, once tergite-backend has left quantify-scheduler.
 

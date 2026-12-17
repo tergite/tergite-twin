@@ -9,7 +9,7 @@
 # Any modifications or derivative works of this code must retain this
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
-"""The pulses the sequencers send down a cell's lines, and the state they leave the cell in."""
+"""What the pulses on a cell's lines do to it through a whole run."""
 
 import math
 from bisect import bisect_left
@@ -19,11 +19,9 @@ from typing import NamedTuple
 import numpy as np
 
 from tergite_twin.chip.cell import PHASE_BINS, Cell
-from tergite_twin.control import Repeat
 from tergite_twin.exc import TwinError
-from tergite_twin.lab.signals import SequencerOutput
+from tergite_twin.signals import Repeat, Tone, get_turns
 
-NANOSECONDS = 10**9
 # the bins of a turn within which stretches between readings take their tones' phases as
 # alike: far finer than a gate resolves, and coarse enough that the rounding of a long run's
 # phases does not tell repeated shots apart
@@ -35,79 +33,11 @@ STEADY_TURNS = 1e-5
 STEADY_POPULATION = 1e-15
 
 
-class Tone(NamedTuple):
-    """A stretch of a drive line at one carrier frequency, in the lab's time in ns."""
-
-    start: int
-    envelope: np.ndarray
-    frequency: float
-    phase: float
-
-    @property
-    def stop(self) -> int:
-        """When it stops, in ns."""
-        return self.start + len(self.envelope)
-
-
 class Pulse(NamedTuple):
     """A tone on a line of a cell: a transmon's drive line, or a coupler's flux line."""
 
     name: str
     tone: Tone
-
-
-def get_tones(output: SequencerOutput, lo_frequency: float, scale: float) -> list[Tone]:
-    """Gets the tones a sequencer sends down an RF output.
-
-    Args:
-        output: The sequencer's output over its run.
-        lo_frequency: The output's LO frequency, in Hz.
-        scale: The amplitude at the chip of a full-scale sample.
-
-    Returns:
-        Its tones, each with its phase in turns at its start.
-    """
-    tones = []
-    # the scaled envelope of each baseband, which equal stretches share
-    scaled: dict[int, tuple[np.ndarray, np.ndarray]] = {}
-    for start, stop in output.get_active_intervals():
-        for segment in output.get_segments(start, stop):
-            baseband = output.get_baseband(segment.start, segment.stop)
-            kept = scaled.get(id(baseband))
-            if kept is None or kept[0] is not baseband:
-                kept = (baseband, baseband * scale)
-                scaled[id(baseband)] = kept
-            envelope = kept[1]
-            if not envelope.any():
-                continue
-            nco_frequency, nco_phase = (
-                (segment.nco_frequency, segment.nco_phase)
-                if output.sequencer.is_modulated
-                else (0.0, 0.0)
-            )
-            phase = nco_phase / (2 * math.pi) + _get_turns(lo_frequency, segment.start)
-            tones.append(
-                Tone(segment.start, envelope, lo_frequency + nco_frequency, phase)
-            )
-    return tones
-
-
-def get_mixed_down(tone: Tone, mixer_frequency: float) -> Tone:
-    """Gets a tone after a mixer brings it down.
-
-    Args:
-        tone: The tone.
-        mixer_frequency: The mixer's local oscillator frequency, in Hz.
-
-    Returns:
-        The tone at the difference of the frequencies, which may be negative.
-    """
-    return Tone(
-        tone.start,
-        tone.envelope / 2,
-        tone.frequency - mixer_frequency,
-        tone.phase - _get_turns(mixer_frequency, tone.start),
-    )
 
 
 class Stretch(NamedTuple):
@@ -170,14 +100,6 @@ def get_read_populations(
         read = _play_stretch(cell, read, stretch)
         populations[stretch.stop] = read
     return populations
-
-
-def _get_turns(frequency: float, time: int) -> float:
-    """The turns a carrier makes by a time in ns, within one turn: exact, as a float's rounding
-    grows over a long run to more than two shots' phases may differ by."""
-    numerator, denominator = float(frequency).as_integer_ratio()
-    cycle = denominator * NANOSECONDS
-    return numerator * time % cycle / cycle
 
 
 def _check_overlaps(cell: Cell, pulses: list[Pulse]) -> None:
@@ -352,7 +274,7 @@ def _get_stretch_key(cell: Cell, stretch: Stretch) -> Hashable:
         if pulse.name in cell.couplers:
             phase = round(tone.phase * PHASE_BINS) % PHASE_BINS
         else:
-            turns = tone.phase - _get_turns(cell.frame_frequency, tone.start)
+            turns = tone.phase - get_turns(cell.frame_frequency, tone.start)
             reference = references.setdefault(_get_group(cell, pulse), turns)
             bins = round((turns - reference) % 1.0 * STRETCH_PHASE_BINS)
             phase = bins % STRETCH_PHASE_BINS
@@ -390,5 +312,5 @@ def _play(cell: Cell, state: np.ndarray, pulse: Pulse) -> np.ndarray:
         return cell.play_flux(
             state, pulse.name, tone.envelope, tone.frequency, tone.phase
         )
-    phase = tone.phase - _get_turns(cell.frame_frequency, tone.start)
+    phase = tone.phase - get_turns(cell.frame_frequency, tone.start)
     return cell.play_tone(state, pulse.name, tone.envelope, tone.frequency, phase)

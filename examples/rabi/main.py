@@ -15,7 +15,6 @@ import json
 from pathlib import Path
 
 import numpy as np
-from qblox_instruments import ClusterType
 from quantify_scheduler import QuantumDevice, Schedule
 from quantify_scheduler.backends import SerialCompiler
 from quantify_scheduler.device_under_test.transmon_element import BasicTransmonElement
@@ -23,9 +22,9 @@ from quantify_scheduler.instrument_coordinator.components.qblox import ClusterCo
 from quantify_scheduler.operations import Measure, Reset, SquarePulse
 from scipy.optimize import curve_fit
 
+from tergite_twin import TergiteTwin
 from tergite_twin.chip import ChipConfig, Resonator, Transmon
-from tergite_twin.instruments import TwinCluster
-from tergite_twin.lab import Lab
+from tergite_twin.instruments import ClusterConfig, TwinCluster
 from tergite_twin.wiring import Feedline, Port, Wiring
 
 HARDWARE_CONFIG_FILE = Path(__file__).parent / "hardware_config.json"
@@ -35,14 +34,15 @@ SHOTS = 300
 
 def main() -> None:
     """Sweeps the drive's amplitude and prints the one that turns the transmon half a turn."""
-    cluster = TwinCluster(
-        "cluster",
-        Lab(get_chip(), get_wiring(), seed=0),
-        {1: ClusterType.CLUSTER_QCM_RF, 2: ClusterType.CLUSTER_QRM_RF},
+    twin = TergiteTwin(
+        chip=get_chip(),
+        cluster=ClusterConfig(modules={1: "QCM_RF", 2: "QRM_RF"}),
+        wiring=get_wiring(),
+        seed=0,
     )
     amplitudes = np.linspace(0.0, 1.0, 21)
 
-    readings = run_schedule(cluster, get_device(), get_rabi(amplitudes))
+    readings = run_schedule(twin.connect_cluster(), get_device(), get_rabi(amplitudes))
     signal = abs(readings - readings[0])
 
     for amplitude, value in zip(amplitudes, signal, strict=True):

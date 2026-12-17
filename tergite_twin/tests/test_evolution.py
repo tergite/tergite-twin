@@ -16,9 +16,11 @@ import math
 import numpy as np
 import pytest
 
+from tergite_twin.chip import evolution
 from tergite_twin.chip.cell import Cell
-from tergite_twin.lab import drive
-from tergite_twin.lab.drive import Pulse, Tone, get_read_populations
+from tergite_twin.chip.evolution import Pulse, get_read_populations
+from tergite_twin.exc import TwinError
+from tergite_twin.signals import Tone
 from tergite_twin.tests.utils.cz import (
     CZ_DURATION,
     CZ_FREQUENCY,
@@ -42,7 +44,7 @@ def test_repeated_stretches_read_as_when_each_is_played_through(
     get_cell = get_coupled_cell if is_coupled else get_uncoupled_cell
     pulses, times = get_shots(get_cell(), is_coupled, turns)
     kept = get_read_populations(get_cell(), pulses, times)
-    monkeypatch.setattr(drive, "_get_stretch_key", lambda *_: object())
+    monkeypatch.setattr(evolution, "_get_stretch_key", lambda *_: object())
 
     alone = get_read_populations(get_cell(), pulses, times)
 
@@ -87,3 +89,30 @@ def get_half_pi(cell: Cell, name: str, time: int, phase: float) -> Pulse:
     return Pulse(
         name, Tone(time, np.full(10, 1.0, dtype=complex), frequency, phase + frame)
     )
+
+
+def test_pi_pulses_on_both_transmons_of_a_cell_at_once_excite_both():
+    chip = get_coupled_chip()
+    cell = Cell(chip.transmons, chip.couplers)
+
+    populations = get_read_populations(
+        cell, [get_pi_pulse("q0"), get_pi_pulse("q1")], [50]
+    )
+
+    both = [tuple(state) for state in cell.basis].index((1, 1, 0))
+    assert populations[50][both] > 0.95
+
+
+def test_a_flux_pulse_overlapping_a_drive_tone_is_refused():
+    chip = get_coupled_chip()
+    cell = Cell(chip.transmons, chip.couplers)
+    flux = Pulse("c", Tone(10, get_cz_envelope(), CZ_FREQUENCY, 0.0))
+
+    with pytest.raises(TwinError, match="flux pulse overlaps"):
+        get_read_populations(cell, [get_pi_pulse("q0"), flux], [1000])
+
+
+def get_pi_pulse(name: str, start: int = 0) -> Pulse:
+    transmon = get_coupled_chip().transmons[name]
+    length = round(1 / (2 * transmon.rabi_frequency * 1e-9))
+    return Pulse(name, Tone(start, np.ones(length, complex), transmon.frequency, 0.0))

@@ -39,7 +39,8 @@ The wiring says which output drives the transmon, and which output and input its
 
 ## Make the cluster and run
 
-`TwinCluster` is a `qblox_instruments.Cluster` with the two modules the wiring names:
+`TergiteTwin` puts the chip, a cluster of two modules and the wiring together. What it connects you to is a
+`qblox_instruments.Cluster`:
 
 ```{literalinclude} ../examples/rabi/main.py
 :pyobject: main

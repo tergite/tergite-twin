@@ -9,23 +9,22 @@
 # Any modifications or derivative works of this code must retain this
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
-"""The lab of a coupled pair, read from this folder's files, and how to run a schedule in it."""
+"""The twin of a coupled pair, read from this folder's files, and how to run a schedule in it."""
 
 import json
 import tomllib
 from pathlib import Path
 
 import numpy as np
-from qblox_instruments import ClusterType
 from quantify_scheduler import QuantumDevice, Schedule
 from quantify_scheduler.backends import SerialCompiler
 from quantify_scheduler.device_under_test.transmon_element import BasicTransmonElement
 from quantify_scheduler.instrument_coordinator.components.qblox import ClusterComponent
 from quantify_scheduler.operations import SquarePulse
 
+from tergite_twin import TergiteTwin
 from tergite_twin.chip import ChipConfig
-from tergite_twin.instruments import TwinCluster
-from tergite_twin.lab import Lab
+from tergite_twin.instruments import ClusterConfig, SpiRackConfig
 from tergite_twin.wiring import Wiring
 
 FOLDER = Path(__file__).parent
@@ -34,23 +33,31 @@ PI_DURATION = 20e-9
 
 
 class Pair:
-    """Transmons q0 and q1 and the coupler c between them, behind a twin cluster."""
+    """Transmons q0 and q1 and the coupler c between them, behind a cluster and an SPI rack."""
 
     def __init__(self) -> None:
         chip = ChipConfig(**tomllib.loads((FOLDER / "chip.toml").read_text()))
         wiring = Wiring(**tomllib.loads((FOLDER / "wiring.toml").read_text()))
-        self.lab = Lab(chip, wiring, seed=0)
-        self.cluster = TwinCluster(
-            "cluster",
-            self.lab,
-            {
-                1: ClusterType.CLUSTER_QCM_RF,
-                2: ClusterType.CLUSTER_QRM_RF,
-                3: ClusterType.CLUSTER_QCM_RF,
-            },
+        twin = TergiteTwin(
+            chip=chip,
+            cluster=ClusterConfig(modules={1: "QCM_RF", 2: "QRM_RF", 3: "QCM_RF"}),
+            spi_rack=SpiRackConfig(),
+            wiring=wiring,
+            seed=0,
         )
+        self.cluster = twin.connect_cluster()
+        self.spi_rack = twin.connect_spi_rack()
+        self.spi_rack.add_spi_module(2, "S4g")
         self.device = get_device()
         self._component = ClusterComponent(self.cluster)
+
+    def set_bias(self, current: float) -> None:
+        """Sets the current through the coupler's bias, as on a real rack.
+
+        Args:
+            current: The current, in amperes.
+        """
+        self.spi_rack.module2.dac1.current(current)
 
     def run(self, schedule: Schedule) -> np.ndarray:
         """Compiles a schedule of one acquisition channel and runs it.

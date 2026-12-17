@@ -24,7 +24,6 @@ from qcodes import Instrument
 from tergite_twin.chip import ChipConfig
 from tergite_twin.chip.cell import get_parked_energies
 from tergite_twin.chip.flux import get_coupler_frequency
-from tergite_twin.instruments import TwinSpiRack
 from tergite_twin.tests.utils.calibration import (
     CONTROL,
     PAIR,
@@ -47,9 +46,8 @@ from tergite_twin.tests.utils.calibration import (
 from tergite_twin.tests.utils.compiler import drag, get_parameter, set_parameters
 from tergite_twin.tests.utils.cz import get_coupled_chip
 from tergite_twin.tests.utils.scheduler import (
-    get_coupled_cluster,
     get_coupled_device,
-    get_coupled_lab,
+    get_coupled_twin,
 )
 from tergite_twin.tests.utils.spi_rack import get_dac
 
@@ -80,13 +78,13 @@ pytestmark = pytest.mark.slow
 def bench(tmp_path, monkeypatch):
     """The driver's assembler writes into the working directory"""
     monkeypatch.chdir(tmp_path)
-    lab = get_coupled_lab(get_biased_chip())
-    yield Bench(lab, get_coupled_cluster(lab), get_coupled_device(LO_OFFSET))
+    twin = get_coupled_twin(get_biased_chip())
+    yield Bench(twin, twin.connect_cluster(), get_coupled_device(LO_OFFSET))
     Instrument.close_all()
 
 
 def test_a_coupled_pair_is_calibrated_from_rough_guesses_to_a_bell_state(bench):
-    chip = bench.lab.chip
+    chip = bench.twin.chip
     set_rough_guesses(bench)
 
     for name in PAIR:
@@ -124,8 +122,11 @@ def test_a_coupled_pair_is_calibrated_from_rough_guesses_to_a_bell_state(bench):
 def test_a_sweep_of_the_couplers_current_finds_where_it_crosses_a_resonator(
     bench, name
 ):
-    coupler, resonator = bench.lab.chip.couplers["c"], bench.lab.chip.resonators[name]
-    dac = get_dac(TwinSpiRack("rack", bench.lab))
+    coupler, resonator = (
+        bench.twin.chip.couplers["c"],
+        bench.twin.chip.resonators[name],
+    )
+    dac = get_dac(bench.twin.connect_spi_rack())
 
     crossing = find_resonator_crossing(bench, name, dac, RESONATOR_CURRENTS)
 
@@ -174,7 +175,7 @@ def calibrate_coupler(bench: Bench) -> tuple[float, float]:
     sweet_spot, half_quantum = (crossings[:-1] + crossings[1:]) / 2
     flux_per_current = 0.5 / (half_quantum - sweet_spot)
     current = sweet_spot + PARKED_FLUX / flux_per_current
-    bench.lab.set_current("c", current)
+    bench.twin.set_current("c", current)
     return flux_per_current, current
 
 

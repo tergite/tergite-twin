@@ -26,7 +26,7 @@ from tergite_twin.tests.utils.cz import (
     get_coupled_chip,
     get_cz_envelope,
 )
-from tergite_twin.tests.utils.lab import PI_LENGTH, RESONATOR_FREQUENCY, get_chip
+from tergite_twin.tests.utils.transmon import PI_LENGTH, RESONATOR_FREQUENCY, get_chip
 
 TRANSMON = get_chip().transmons["q0"]
 RESONATOR = get_chip().resonators["q0"]

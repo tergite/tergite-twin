@@ -16,13 +16,15 @@
 """A readout resonator's transmission, a hanger's, which its transmon and couplers move."""
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from functools import partial
 from typing import NamedTuple
 
 import numpy as np
 
 from tergite_twin.chip.config import Resonator, Transmon
+from tergite_twin.signals import Transmission
 
 LEVELS = 3
 # a coupler that does not decay has this linewidth, in Hz, so that a tone on it stays finite
@@ -79,6 +81,33 @@ class DressedResonator:
     resonator: Resonator
     dips: tuple[float, ...]
     crossings: tuple[Crossing, ...] = ()
+
+
+@dataclass(frozen=True)
+class TwinFeedline:
+    """The resonators on a feedline of the chip, by transmon name, as the couplers leave them."""
+
+    resonators: Mapping[str, DressedResonator]
+
+    def get_transmission(self, levels: Mapping[str, int]) -> Transmission:
+        """Gets what the feedline does to a tone.
+
+        Args:
+            levels: Its transmons' levels.
+
+        Returns:
+            The transmission past all its resonators.
+        """
+        own = tuple(levels[name] for name in self.resonators)
+        return Transmission(own, partial(self._get_factors, own))
+
+    def _get_factors(
+        self, levels: Sequence[int], frequencies: np.ndarray, amplitudes: np.ndarray
+    ) -> np.ndarray:
+        passed = np.ones(len(frequencies), dtype=complex)
+        for resonator, level in zip(self.resonators.values(), levels, strict=True):
+            passed *= get_transmission(resonator, frequencies, level, amplitudes)
+        return passed
 
 
 def get_dressed_resonator(

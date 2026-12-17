@@ -230,12 +230,14 @@ CONSTANT_NAME = re.compile(r"^_?[A-Z][A-Z0-9_]*$")
 BANNER_COMMENT = re.compile(
     r"^#\s*(?:[-=*#~_]{10,}|[-=*#~_]{3,}\s*\S.*\S\s*[-=*#~_]{3,})$"
 )
-# a package imports only from the layers below it: chip, control < lab < instruments
+# each imports only from the layers below it:
+# signals, wiring < chip, sequencer < instruments < twin
 FORBIDDEN_IMPORTS = {
-    "tergite_twin/chip": ("control", "lab", "wiring", "instruments"),
-    "tergite_twin/control": ("chip", "lab", "wiring", "instruments"),
-    "tergite_twin/lab": ("instruments",),
-    "tergite_twin/wiring.py": ("chip", "control", "lab", "instruments"),
+    "tergite_twin/signals.py": ("wiring", "chip", "sequencer", "instruments", "twin"),
+    "tergite_twin/wiring.py": ("signals", "chip", "sequencer", "instruments", "twin"),
+    "tergite_twin/chip": ("wiring", "sequencer", "instruments", "twin"),
+    "tergite_twin/sequencer": ("wiring", "chip", "instruments", "twin"),
+    "tergite_twin/instruments": ("chip", "twin"),
 }
 # each package that may import these, and only it; the twin never imports the compiler it tests
 CONFINED_IMPORTS = {

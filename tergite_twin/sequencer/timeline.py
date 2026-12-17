@@ -17,6 +17,8 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import NamedTuple
 
+from tergite_twin.signals import Repeat
+
 TURN = 2 * math.pi
 
 
@@ -48,28 +50,6 @@ class Acquisition(NamedTuple):
     acquisition: int
     bin: int
     weights: tuple[int, int] | None
-
-
-class Repeat(NamedTuple):
-    """A shot that the run went on to repeat, whose repeats the timeline leaves out.
-
-    Each repeat does what the shot does a period after the one before it, its NCO's phases and its
-    acquisitions' bins moved on by as much as from the shot before to that one.
-
-    Attributes:
-        start: When the shot starts, in ns.
-        period: How long it lasts, in ns.
-        count: How many repeats of it are left out.
-    """
-
-    start: int
-    period: int
-    count: int
-
-    @property
-    def stop(self) -> int:
-        """When the last repeat left out stops, in ns."""
-        return self.start + (self.count + 1) * self.period
 
 
 @dataclass(frozen=True)

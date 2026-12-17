@@ -15,9 +15,10 @@ import dataclasses
 
 import numpy as np
 
+from tergite_twin import TergiteTwin
 from tergite_twin.chip import ChipConfig, Resonator, Transmon
-from tergite_twin.control import parse_program
-from tergite_twin.control.setup import ModuleSetup, SequencerSetup
+from tergite_twin.instruments import ClusterConfig
+from tergite_twin.sequencer import ModuleSetup, SequencerSetup, parse_program
 from tergite_twin.wiring import Feedline, Port, Wiring
 
 DRIVE_SLOT = 1
@@ -73,6 +74,11 @@ def get_wiring(noise: float = 0.0, delay: int = 0) -> Wiring:
             ),
         ),
     )
+
+
+def get_twin(chip: ChipConfig, wiring: Wiring, seed: int | None = None) -> TergiteTwin:
+    """Gets a twin of the chip and wiring, whose runs take their modules as they are given."""
+    return TergiteTwin(chip, ClusterConfig(modules={}), wiring, seed=seed)
 
 
 def get_modules(

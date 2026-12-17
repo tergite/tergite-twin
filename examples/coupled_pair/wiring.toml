@@ -19,3 +19,7 @@ noise = 1e-3
 [fluxes.c]
 port = { slot = 3, index = 0 }
 mixer_frequency = 4.4e9
+
+[biases.c]
+module = 2
+dac = 1

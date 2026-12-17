@@ -7,6 +7,18 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+### Added
+
+- [BREAKING] Added `TergiteTwin`, which takes the configurations of the chip, the cluster and the SPI rack, and the wiring
+  between them, and connects drivers to its instruments; it replaces `Lab`, which was no part of a real setup, and
+  `TwinCluster` and `TwinSpiRack` are no longer made on one
+- Added `ClusterConfig` and `SpiRackConfig`, plain data as `ChipConfig` is
+
+### Changed
+
+- [BREAKING] Renamed the package `tergite_twin.control` to `tergite_twin.sequencer`, and moved what was in
+  `tergite_twin.lab` to the chip, the sequencer or the instrument that does it
+
 ## [2026.12.2] - 2026-12-17
 
 ### Added

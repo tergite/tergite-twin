@@ -1,6 +1,6 @@
 # Wire a cluster
 
-A `Wiring` is the lab's cabling: which output or input of which module reaches which line of the chip.
+A `Wiring` is the chip's cabling: which output or input of which module reaches which line of the chip.
 
 ```{literalinclude} ../../examples/coupled_pair/wiring.toml
 :language: toml
@@ -11,24 +11,28 @@ A `Wiring` is the lab's cabling: which output or input of which module reaches w
 - A feedline's `delay` is its time of flight in ns. Set the acquisition delay of your readout to match.
 - A feedline's `noise` is what its input averages over a microsecond, in full-scale units.
 
-Then give `TwinCluster` a module type for each slot: a QCM, QCM-RF, QRM or QRM-RF.
+- A coupler's `biases` name the output of the SPI rack that its current comes from.
+
+Then give a `TergiteTwin` the chip, the instruments and the wiring. A cluster's modules are each a QCM, QCM-RF, QRM or
+QRM-RF, named as in the compiler's hardware configuration:
 
 ```python
-from qblox_instruments import ClusterType
+from tergite_twin import TergiteTwin
+from tergite_twin.instruments import ClusterConfig, SpiRackConfig
 
-from tergite_twin.instruments import TwinCluster
-from tergite_twin.lab import Lab
-
-cluster = TwinCluster(
-    "cluster",
-    Lab(chip, wiring, seed=0),
-    {
-        1: ClusterType.CLUSTER_QCM_RF,
-        2: ClusterType.CLUSTER_QRM_RF,
-        3: ClusterType.CLUSTER_QCM_RF,
-    },
+twin = TergiteTwin(
+    chip=chip,
+    cluster=ClusterConfig(name="cluster", modules={1: "QCM_RF", 2: "QRM_RF", 3: "QCM_RF"}),
+    spi_rack=SpiRackConfig(name="spi_rack"),
+    wiring=wiring,
+    seed=0,
 )
+cluster = twin.connect_cluster()
+spi_rack = twin.connect_spi_rack()
 ```
+
+The twin is the hardware, and what it connects are drivers: close one and connect again, and the chip and the rack are as
+you left them. Leave out `spi_rack` if your setup has none.
 
 With a `seed`, a program gives the same readings each time it runs. Without one, they differ as in the lab.
 

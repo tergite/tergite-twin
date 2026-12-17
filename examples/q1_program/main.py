@@ -15,11 +15,10 @@ Nothing here needs a compiler: whatever talks to a `qblox_instruments.Cluster` c
 """
 
 import numpy as np
-from qblox_instruments import ClusterType
 
+from tergite_twin import TergiteTwin
 from tergite_twin.chip import ChipConfig, Resonator, Transmon
-from tergite_twin.instruments import TwinCluster
-from tergite_twin.lab import Lab
+from tergite_twin.instruments import ClusterConfig, TwinCluster
 from tergite_twin.wiring import Feedline, Port, Wiring
 
 READOUT_SLOT = 2
@@ -35,11 +34,13 @@ STEPS_PER_HERTZ = 4
 
 def main() -> None:
     """Sweeps the readout tone over the resonator and prints where its dip is."""
-    cluster = TwinCluster(
-        "cluster",
-        Lab(get_chip(), get_wiring(), seed=0),
-        {READOUT_SLOT: ClusterType.CLUSTER_QRM_RF},
+    twin = TergiteTwin(
+        chip=get_chip(),
+        cluster=ClusterConfig(modules={READOUT_SLOT: "QRM_RF"}),
+        wiring=get_wiring(),
+        seed=0,
     )
+    cluster = twin.connect_cluster()
     frequencies = RESONATOR_FREQUENCY + np.linspace(-SPAN / 2, SPAN / 2, POINTS)
 
     transmission = measure_transmission(cluster, frequencies)

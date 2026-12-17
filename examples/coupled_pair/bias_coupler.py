@@ -9,7 +9,7 @@
 # Any modifications or derivative works of this code must retain this
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
-"""A coupler's bias current swept until the coupler crosses q0, whose frequency jumps as it does."""
+"""A coupler's bias current swept from an SPI rack until it crosses q0, whose frequency jumps as it does."""
 
 import numpy as np
 from pair import Pair
@@ -30,7 +30,7 @@ def main() -> None:
     """Prints q0's frequency at each current through the coupler."""
     pair = Pair()
     for current in CURRENTS:
-        pair.lab.set_current("c", current)
+        pair.set_bias(current)
         shift = find_frequency(pair) - Q0_FREQUENCY
         print(f"{1e3 * current:5.2f} mA: q0 moves by {shift / 1e6:6.1f} MHz")
 

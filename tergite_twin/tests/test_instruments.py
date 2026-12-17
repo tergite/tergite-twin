@@ -14,12 +14,10 @@ import asyncio
 
 import numpy as np
 import pytest
-from qblox_instruments import ClusterType
+from pydantic import ValidationError
 from qcodes import Instrument
 
-from tergite_twin.exc import TwinError
-from tergite_twin.instruments import TwinCluster
-from tergite_twin.lab import Lab
+from tergite_twin.instruments import ClusterConfig
 from tergite_twin.tests.utils.compiler import (
     ClockResource,
     Measure,
@@ -30,20 +28,23 @@ from tergite_twin.tests.utils.compiler import (
     ShiftClockPhase,
     SquarePulse,
 )
-from tergite_twin.tests.utils.cz import CZ_FREQUENCY, MIXER_FREQUENCY, get_cz_envelope
-from tergite_twin.tests.utils.lab import (
-    PI_LENGTH,
-    RESONATOR_FREQUENCY,
-    get_chip,
-    get_wiring,
+from tergite_twin.tests.utils.cz import (
+    CZ_FREQUENCY,
+    MIXER_FREQUENCY,
+    get_coupled_chip,
+    get_cz_envelope,
 )
 from tergite_twin.tests.utils.scheduler import (
     MODULES,
     get_cluster,
-    get_coupled_cluster,
     get_coupled_device,
+    get_coupled_twin,
     get_device,
     run_schedule,
+)
+from tergite_twin.tests.utils.transmon import (
+    PI_LENGTH,
+    RESONATOR_FREQUENCY,
 )
 
 pytestmark = pytest.mark.slow
@@ -163,10 +164,18 @@ def test_a_program_the_assembler_rejects_is_refused_as_on_hardware(
 
 
 def test_a_module_the_twin_cannot_play_is_refused():
-    lab = Lab(get_chip(), get_wiring())
+    with pytest.raises(ValidationError, match="modules.3"):
+        ClusterConfig(modules={3: "QTM"})
 
-    with pytest.raises(TwinError, match=r"\[3\]"):
-        TwinCluster("cluster", lab, {3: ClusterType.CLUSTER_QTM})
+
+def test_a_cluster_connected_again_drives_the_same_chip():
+    twin = get_coupled_twin(get_coupled_chip())
+    twin.set_current("c", 1e-3)
+    twin.connect_cluster().close()
+
+    twin.connect_cluster()
+
+    assert twin.get_current("c") == 1e-3
 
 
 def test_a_twin_keeps_one_event_loop_open_for_each_connection_in_use(monkeypatch):
@@ -232,7 +241,7 @@ def test_a_compiled_cz_flips_the_target_fringe_when_the_control_is_excited(
     phases = np.linspace(0.0, 360.0, 8, endpoint=False)
 
     readings = run_schedule(
-        get_coupled_cluster(),
+        get_coupled_twin(get_coupled_chip()).connect_cluster(),
         get_coupled_device(),
         get_conditional_ramsey(phases, shots=200),
     )

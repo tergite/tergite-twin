@@ -33,15 +33,13 @@ It needs Python 3.12 or 3.13, and qblox-instruments 0.14, with quantify-schedule
 
 ## Usage
 
-Describe the chip and how the cluster is wired to it, and make a cluster on them. Hand it to your
+Describe the chip, the cluster and the cables between them, and connect to the twin's cluster. Hand it to your
 scheduler's instrument coordinator, or to anything else that drives a `qblox_instruments.Cluster`.
 
 ```python
-from qblox_instruments import ClusterType
-
+from tergite_twin import TergiteTwin
 from tergite_twin.chip import ChipConfig, Resonator, Transmon
-from tergite_twin.instruments import TwinCluster
-from tergite_twin.lab import Lab
+from tergite_twin.instruments import ClusterConfig
 from tergite_twin.wiring import Feedline, Port, Wiring
 
 chip = ChipConfig(
@@ -72,18 +70,21 @@ wiring = Wiring(
         ),
     ),
 )
-cluster = TwinCluster(
-    "cluster",
-    Lab(chip, wiring, seed=0),
-    {1: ClusterType.CLUSTER_QCM_RF, 2: ClusterType.CLUSTER_QRM_RF},
+twin = TergiteTwin(
+    chip=chip,
+    cluster=ClusterConfig(name="cluster", modules={1: "QCM_RF", 2: "QRM_RF"}),
+    wiring=wiring,
+    seed=0,
 )
+cluster = twin.connect_cluster()
 ```
 
-The wiring is the lab's, not the compiler's: a hardware configuration that sends a drive to the wrong output drives
+The wiring is the chip's, not the compiler's: a hardware configuration that sends a drive to the wrong output drives
 nothing, as it would on hardware.
 
 The [examples](./examples) play schedules on such a cluster: a Rabi oscillation, a coupled pair's CZ, a hand-written Q1
-program and a test suite. The [limits](./docs/limits.md) say what the twin leaves out.
+program and a test suite. The coupled pair's coupler is biased through a twin of an SPI rack. The
+[limits](./docs/limits.md) say what the twin leaves out.
 
 ## Contribution Guidelines
 

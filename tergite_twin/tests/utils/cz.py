@@ -16,9 +16,9 @@ import dataclasses
 import numpy as np
 
 from tergite_twin.chip import ChipConfig, Coupler, Resonator, Transmon
-from tergite_twin.control import parse_program
-from tergite_twin.control.setup import ModuleSetup
-from tergite_twin.tests.utils.lab import (
+from tergite_twin.sequencer import parse_program
+from tergite_twin.sequencer.setup import ModuleSetup
+from tergite_twin.tests.utils.transmon import (
     DRIVE_LO,
     DRIVE_SLOT,
     READOUT_SLOT,
