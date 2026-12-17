@@ -9,8 +9,9 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ### Added
 
-- Added `TwinSpiRack`, qblox-instruments' `SpiRack` on a lab, and `Wiring.biases`, which output of it biases each
-  coupler; code that sweeps a coupler's current through a rack had to be patched to call `Lab.set_current`
+- Added `TwinSpiRack`, qblox-instruments' `SpiRack` with S4g modules on simulated DACs, whose ranges, steps and ramps are
+  a real one's, and `Wiring.biases`, which output of it biases each coupler; code that sweeps a coupler's current through
+  a rack had to be patched to call `Lab.set_current`
 - Added how a coupler's DC current moves its transmons' readout resonators, their dips splitting where the coupler
   crosses them; they stayed still, so a resonator spectroscopy swept over the current found no crossing
 

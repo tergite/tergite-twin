@@ -31,7 +31,21 @@ rack.add_spi_module(2, "S4g")
 rack.module2.dac1.current(0.5e-3)
 ```
 
-A ramp ends at once, and the currents outlast the rack: one opened later on the same lab finds them.
+The driver is Qblox's own and only the DACs under it are simulated, so your code meets what it would on a rack:
+
+- A current goes down to a step of its output's range, 0.19 µA from -25 to 25 mA, and stops at the range's ends.
+- A ramp takes its time. Pass `should_ramp_at_once=True` in tests that should not wait for it.
+- `span` moves a current that is not zero, as the driver sets the new range with the code of the old one: 2 mA in
+  `range_max_bi` becomes 1 mA in `range_min_bi`. Take a current to zero before you change its range.
+- The currents outlast the driver: a rack opened later on the same lab finds them.
+
+After a rack is switched on, the first `span("range_min_bi")` is known to take an output to its lowest current, which heats
+the fridge. Pass `is_restarted=True` for a rack that does, its outputs starting at 0 A in the range from 0 to 50 mA, to
+see whether your code guards against it:
+
+```python
+rack = TwinSpiRack("spi_rack", lab, is_restarted=True)
+```
 
 The coupler's flux is `flux_offset + flux_per_current × current`. Moving it shifts the frequencies of its transmons,
 most of all near a crossing:

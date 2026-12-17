@@ -25,7 +25,8 @@ above the instrument runs as it would in the lab.
 | Lab | `tergite_twin/lab/lab.py` | runs the modules' sequencers together, groups the transmons into cells, draws each shot's levels and accumulates each acquisition into its bin with noise |
 | Modules | `tergite_twin/instruments/module.py` | a module's SCPI transport: keeps what the driver uploads, assembles programs with qblox-instruments' assembler in a temporary directory, and answers an acquisition's read with the lab's bins |
 | Cluster | `tergite_twin/instruments/cluster.py` | `TwinCluster`, qblox-instruments' `Cluster` with twin modules: at the first acquisition read after a start, it runs every started sequencer together on the lab |
-| SPI rack | `tergite_twin/instruments/spi_rack.py` | `TwinSpiRack`, qblox-instruments' `SpiRack` with S4g modules whose outputs' currents are those the lab's couplers take |
+| Bias outputs | `tergite_twin/lab/bias.py` | the range and code each output of the SPI rack holds, kept by the lab as they outlast the rack's driver |
+| SPI rack | `tergite_twin/instruments/spi_rack.py` | `TwinSpiRack`, qblox-instruments' `SpiRack` and S4g module, whose SPI messages reach simulated DACs; their outputs' currents are those the lab's couplers take |
 | Errors | `tergite_twin/exc.py` | `TwinError` |
 
 The import layers are `chip`, `control`, `wiring` < `lab` < `instruments`, and qblox-instruments is imported in
