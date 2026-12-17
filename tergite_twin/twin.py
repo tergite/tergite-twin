@@ -16,6 +16,7 @@ from types import MappingProxyType
 from typing import Self
 
 import numpy as np
+from threadpoolctl import threadpool_limits
 
 from tergite_twin.chip import TwinChip
 from tergite_twin.exc import TwinError
@@ -128,10 +129,14 @@ class TergiteTwin:
         """
         return self.chip.get_current(coupler)
 
+    # The chip's matrices are so small that BLAS threads cost more than they save
+    @threadpool_limits.wrap(limits=1, user_api="blas")
     def run(
         self, modules: Mapping[str, Sequence[ModuleSetup]]
     ) -> Mapping[SequencerKey, Mapping[int, AcquiredBins]]:
         """Runs sequencers on the chip, those of every cluster from a common start.
+
+        BLAS keeps to one thread meanwhile, in the whole process.
 
         Args:
             modules: Each cluster's modules, by its name, each with the sequencers that run.

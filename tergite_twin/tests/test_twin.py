@@ -11,11 +11,13 @@
 # that they have been altered from the originals.
 
 import dataclasses
-from collections.abc import Callable
+import sys
+from collections.abc import Callable, Iterator
 from functools import partial
 
 import numpy as np
 import pytest
+from threadpoolctl import threadpool_info, threadpool_limits
 
 from tergite_twin import TergiteTwin
 from tergite_twin.exc import TwinError
@@ -220,3 +222,60 @@ def test_a_drive_module_on_another_slot_drives_nothing():
     assert acquired.values[0] == pytest.approx(
         read(0.0)[0] * acquired.counts[0], rel=1e-2
     )
+
+
+@pytest.fixture
+def host_blas_threads() -> Iterator[set[int]]:
+    """Gives the host two BLAS threads, for as long as the test runs."""
+    with threadpool_limits(limits=2, user_api="blas"):
+        threads = get_blas_threads()
+        if not threads and sys.platform == "darwin":
+            pytest.skip("threadpoolctl cannot limit Accelerate, the BLAS of macOS")
+        yield threads
+
+
+def test_a_run_keeps_blas_to_one_thread_and_gives_the_host_its_own_back(
+    monkeypatch, host_blas_threads
+):
+    twin = get_twin()
+    draw_levels = twin.chip.draw_levels
+    threads_in_run = []
+
+    def draw_levels_and_record(*args):
+        threads_in_run.append(get_blas_threads())
+        return draw_levels(*args)
+
+    monkeypatch.setattr(twin.chip, "draw_levels", draw_levels_and_record)
+
+    run_modules(twin, get_modules(1.0))
+
+    assert threads_in_run == [{1}]
+    assert get_blas_threads() == host_blas_threads == {2}
+
+
+def test_a_run_that_raises_gives_the_host_its_blas_threads_back(
+    monkeypatch, host_blas_threads
+):
+    twin = get_twin()
+    threads_in_run = []
+
+    def record_and_raise(*_):
+        threads_in_run.append(get_blas_threads())
+        raise TwinError("no levels")
+
+    monkeypatch.setattr(twin.chip, "draw_levels", record_and_raise)
+
+    with pytest.raises(TwinError, match="no levels"):
+        run_modules(twin, get_modules(1.0))
+
+    assert threads_in_run == [{1}]
+    assert get_blas_threads() == host_blas_threads == {2}
+
+
+def get_blas_threads() -> set[int]:
+    """Gets how many threads each loaded BLAS uses."""
+    return {
+        library["num_threads"]
+        for library in threadpool_info()
+        if library["user_api"] == "blas"
+    }
