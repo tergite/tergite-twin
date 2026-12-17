@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=b19db33a"></script>
+    <script src="../_static/documentation_options.js?v=15e53723"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -47,7 +47,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://tergite.github.io/tergite-twin/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.2';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.3';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -60,7 +60,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.2" />
+  <meta name="docsearch:version" content="2026.12.3" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -485,29 +485,32 @@
   <section id="test-your-code">
 <h1>Test your code<a class="headerlink" href="#test-your-code" title="Link to this heading">#</a></h1>
 <p>On the twin a test knows the right answer: the chip’s own value. Write the code under test against a
-<code class="docutils literal notranslate"><span class="pre">qblox_instruments.Cluster</span></code>, and give it a <code class="docutils literal notranslate"><span class="pre">TwinCluster</span></code> in the test.</p>
+<code class="docutils literal notranslate"><span class="pre">qblox_instruments.Cluster</span></code>, and give it the twin’s cluster in the test.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">test_t1_is_the_chips</span><span class="p">(</span><span class="n">device</span><span class="p">,</span> <span class="n">t1</span><span class="p">):</span>
-    <span class="n">cluster</span> <span class="o">=</span> <span class="n">get_cluster</span><span class="p">(</span><span class="n">t1</span><span class="o">=</span><span class="n">t1</span><span class="p">)</span>
+    <span class="k">with</span> <span class="n">get_twin</span><span class="p">(</span><span class="n">t1</span><span class="o">=</span><span class="n">t1</span><span class="p">)</span> <span class="k">as</span> <span class="n">twin</span><span class="p">:</span>
+        <span class="n">found</span> <span class="o">=</span> <span class="n">measure_t1</span><span class="p">(</span><span class="n">twin</span><span class="o">.</span><span class="n">components</span><span class="p">[</span><span class="s2">"cluster"</span><span class="p">],</span> <span class="n">device</span><span class="p">,</span> <span class="s2">"q0"</span><span class="p">)</span>
 
-    <span class="k">assert</span> <span class="n">measure_t1</span><span class="p">(</span><span class="n">cluster</span><span class="p">,</span> <span class="n">device</span><span class="p">,</span> <span class="s2">"q0"</span><span class="p">)</span> <span class="o">==</span> <span class="n">pytest</span><span class="o">.</span><span class="n">approx</span><span class="p">(</span><span class="n">t1</span><span class="p">,</span> <span class="n">rel</span><span class="o">=</span><span class="mf">0.2</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="n">found</span> <span class="o">==</span> <span class="n">pytest</span><span class="o">.</span><span class="n">approx</span><span class="p">(</span><span class="n">t1</span><span class="p">,</span> <span class="n">rel</span><span class="o">=</span><span class="mf">0.2</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>Test the mistakes too. Here the drive is cabled to another output than the compiler was told:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">test_a_drive_cabled_to_the_wrong_output_is_reported</span><span class="p">(</span><span class="n">device</span><span class="p">):</span>
-    <span class="n">cluster</span> <span class="o">=</span> <span class="n">get_cluster</span><span class="p">(</span><span class="n">drive_output</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-
-    <span class="k">with</span> <span class="n">pytest</span><span class="o">.</span><span class="n">raises</span><span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="n">match</span><span class="o">=</span><span class="s2">"was it excited"</span><span class="p">):</span>
-        <span class="n">measure_t1</span><span class="p">(</span><span class="n">cluster</span><span class="p">,</span> <span class="n">device</span><span class="p">,</span> <span class="s2">"q0"</span><span class="p">)</span>
+    <span class="k">with</span> <span class="p">(</span>
+        <span class="n">get_twin</span><span class="p">(</span><span class="n">drive_output</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="k">as</span> <span class="n">twin</span><span class="p">,</span>
+        <span class="n">pytest</span><span class="o">.</span><span class="n">raises</span><span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="n">match</span><span class="o">=</span><span class="s2">"was it excited"</span><span class="p">),</span>
+    <span class="p">):</span>
+        <span class="n">measure_t1</span><span class="p">(</span><span class="n">twin</span><span class="o">.</span><span class="n">components</span><span class="p">[</span><span class="s2">"cluster"</span><span class="p">],</span> <span class="n">device</span><span class="p">,</span> <span class="s2">"q0"</span><span class="p">)</span>
 </pre></div>
 </div>
 <section id="keep-tests-steady-and-fast">
 <h2>Keep tests steady and fast<a class="headerlink" href="#keep-tests-steady-and-fast" title="Link to this heading">#</a></h2>
 <ul>
-<li><p><strong>Seed the lab</strong>, and allow for the noise of a finite number of shots in what you assert.</p></li>
-<li><p><strong>Close the instruments</strong> after each test, as qcodes refuses a second one of the same name:</p>
+<li><p><strong>Seed the twin</strong>, and allow for the noise of a finite number of shots in what you assert.</p></li>
+<li><p><strong>Stop the twin</strong> after each test, as the <code class="docutils literal notranslate"><span class="pre">with</span></code> block does, and close your compiler’s and device’s instruments too.
+qcodes refuses a second one of the same name:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@pytest</span><span class="o">.</span><span class="n">fixture</span><span class="p">(</span><span class="n">autouse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">close_instruments</span><span class="p">():</span>
-<span class="w">    </span><span class="sd">"""qcodes refuses a second instrument of the same name"""</span>
+<span class="w">    </span><span class="sd">"""qcodes refuses a second instrument of a name, as each test's device and compiler have"""</span>
     <span class="k">yield</span>
     <span class="n">Instrument</span><span class="o">.</span><span class="n">close_all</span><span class="p">()</span>
 </pre></div>
@@ -518,7 +521,7 @@ on hardware.</p></li>
 <li><p><strong>Wait long enough between shots.</strong> Transmons relax by themselves, so a reset of less than about five T1 leaves them
 partly excited.</p></li>
 </ul>
-<p>The <a class="extlink-source reference external" href="https://github.com/tergite/tergite-twin/blob/v2026.12.2/examples/pytest_suite">whole suite</a> takes a few seconds.</p>
+<p>The <a class="extlink-source reference external" href="https://github.com/tergite/tergite-twin/blob/v2026.12.3/examples/pytest_suite">whole suite</a> takes a few seconds.</p>
 </section>
 </section>
 

@@ -37,7 +37,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=b19db33a"></script>
+    <script src="_static/documentation_options.js?v=15e53723"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -46,7 +46,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://tergite.github.io/tergite-twin/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.2';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.3';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.2" />
+  <meta name="docsearch:version" content="2026.12.3" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -430,10 +430,10 @@
 <h1 id="index">Index</h1>
 
 <div class="genindex-jumpbox">
- <a href="#C"><strong>C</strong></a>
+ <a href="#B"><strong>B</strong></a>
+ | <a href="#C"><strong>C</strong></a>
  | <a href="#F"><strong>F</strong></a>
  | <a href="#G"><strong>G</strong></a>
- | <a href="#L"><strong>L</strong></a>
  | <a href="#P"><strong>P</strong></a>
  | <a href="#R"><strong>R</strong></a>
  | <a href="#S"><strong>S</strong></a>
@@ -441,14 +441,26 @@
  | <a href="#W"><strong>W</strong></a>
  
 </div>
+<h2 id="B">B</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api.html#tergite_twin.wiring.BiasLine">BiasLine (class in tergite_twin.wiring)</a>
+</li>
+  </ul></td>
+</tr></table>
+
 <h2 id="C">C</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api.html#tergite_twin.chip.ChipConfig">ChipConfig (class in tergite_twin.chip)</a>
+      <li><a href="api.html#tergite_twin.TergiteTwin.chip">chip (tergite_twin.TergiteTwin attribute)</a>
+</li>
+      <li><a href="api.html#tergite_twin.TergiteTwin.components">components (tergite_twin.TergiteTwin attribute)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api.html#tergite_twin.chip.Coupler">Coupler (class in tergite_twin.chip)</a>
+</li>
+      <li><a href="api.html#tergite_twin.chip.TwinChip.couplers">couplers (tergite_twin.chip.TwinChip property)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -468,15 +480,7 @@
 <h2 id="G">G</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api.html#tergite_twin.lab.Lab.get_current">get_current() (tergite_twin.lab.Lab method)</a>
-</li>
-  </ul></td>
-</tr></table>
-
-<h2 id="L">L</h2>
-<table style="width: 100%" class="indextable genindextable"><tr>
-  <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api.html#tergite_twin.lab.Lab">Lab (class in tergite_twin.lab)</a>
+      <li><a href="api.html#tergite_twin.TergiteTwin.get_current">get_current() (tergite_twin.TergiteTwin method)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -495,12 +499,22 @@
       <li><a href="api.html#tergite_twin.chip.Resonator">Resonator (class in tergite_twin.chip)</a>
 </li>
   </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api.html#tergite_twin.chip.TwinChip.resonators">resonators (tergite_twin.chip.TwinChip property)</a>
+</li>
+  </ul></td>
 </tr></table>
 
 <h2 id="S">S</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api.html#tergite_twin.lab.Lab.set_current">set_current() (tergite_twin.lab.Lab method)</a>
+      <li><a href="api.html#tergite_twin.TergiteTwin.set_current">set_current() (tergite_twin.TergiteTwin method)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api.html#tergite_twin.TergiteTwin.start">start() (tergite_twin.TergiteTwin method)</a>
+</li>
+      <li><a href="api.html#tergite_twin.TergiteTwin.stop">stop() (tergite_twin.TergiteTwin method)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -508,12 +522,18 @@
 <h2 id="T">T</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api.html#tergite_twin.TergiteTwin">TergiteTwin (class in tergite_twin)</a>
+</li>
       <li><a href="api.html#tergite_twin.chip.Transmon">Transmon (class in tergite_twin.chip)</a>
 </li>
-      <li><a href="api.html#tergite_twin.instruments.TwinCluster">TwinCluster (class in tergite_twin.instruments)</a>
+      <li><a href="api.html#tergite_twin.chip.TwinChip.transmons">transmons (tergite_twin.chip.TwinChip property)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api.html#tergite_twin.chip.TwinChip">TwinChip (class in tergite_twin.chip)</a>
+</li>
+      <li><a href="api.html#tergite_twin.instruments.TwinCluster">TwinCluster (class in tergite_twin.instruments)</a>
+</li>
       <li><a href="api.html#tergite_twin.exc.TwinError">TwinError</a>
 </li>
       <li><a href="api.html#tergite_twin.instruments.TwinSpiRack">TwinSpiRack (class in tergite_twin.instruments)</a>
@@ -525,6 +545,10 @@
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api.html#tergite_twin.wiring.Wiring">Wiring (class in tergite_twin.wiring)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api.html#tergite_twin.TergiteTwin.wiring">wiring (tergite_twin.TergiteTwin attribute)</a>
 </li>
   </ul></td>
 </tr></table>

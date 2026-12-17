@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=b19db33a"></script>
+    <script src="_static/documentation_options.js?v=15e53723"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -47,7 +47,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://tergite.github.io/tergite-twin/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.2';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.3';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -60,7 +60,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.2" />
+  <meta name="docsearch:version" content="2026.12.3" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -458,18 +458,24 @@
   <section id="how-it-works">
 <h1>How it works<a class="headerlink" href="#how-it-works" title="Link to this heading">#</a></h1>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>your program ── compiler ── qcodes driver        unchanged
-                                 │  Q1 programs, waveforms, NCO, LO, gains, wiring of outputs
-                            TwinCluster          keeps what the driver uploads
-                                 │  what each sequencer plays and acquires, and when
-                                Lab              the chip, its wiring and the noise
+                                 │  Q1 programs, waveforms, NCO, LO, gains, channel map
+                            TwinCluster          runs the sequencers' programs, as the modules do
+                                 │  a signal on each output
+                              Wiring             takes each output to a line of the chip
+                                 │  a tone on each line
+                             TwinChip            evolves the qubits, and passes the readout on
+                                 │  the readout's tone, back at the input
+                            TwinCluster          demodulates and integrates it into bins
                                  │  bins
                             qcodes driver ── your program
 </pre></div>
 </div>
+<p>A <code class="docutils literal notranslate"><span class="pre">TwinSpiRack</span></code> sends each coupler a steady current. <code class="docutils literal notranslate"><span class="pre">TergiteTwin</span></code> is the whole setup: it starts and stops its clusters
+and racks, and carries what passes between them and the chip.</p>
 <section id="from-a-program-to-a-signal">
 <h2>From a program to a signal<a class="headerlink" href="#from-a-program-to-a-signal" title="Link to this heading">#</a></h2>
 <p>The driver talks to the twin with the commands it sends hardware. At the first acquisition you read after a start, every
-started sequencer runs, on all modules together. Each runs its Q1 program instruction by instruction, which gives the
+started sequencer runs, on all modules of every cluster together, from one common start. Each runs its Q1 program instruction by instruction, which gives the
 time, gain, offset, NCO frequency and phase of everything it plays. A signal’s frequency is its module’s LO plus its
 sequencer’s NCO.</p>
 </section>
@@ -515,9 +521,9 @@ transmon’s <code class="docutils literal notranslate"><span class="pre">phase_
 </tbody>
 </table>
 </div>
-<p>It is set for each transmon because a lab’s transmons can differ, for instance by which side of their frequency the LO
+<p>It is set for each transmon because a chip’s transmons can differ, for instance by which side of their frequency the LO
 sits on.</p>
-<p>The <a class="extlink-source reference external" href="https://github.com/tergite/tergite-twin/blob/v2026.12.2/DESIGN.md">design notes</a> map this to the code.</p>
+<p>The <a class="extlink-source reference external" href="https://github.com/tergite/tergite-twin/blob/v2026.12.3/DESIGN.md">design notes</a> map this to the code.</p>
 </section>
 </section>
 

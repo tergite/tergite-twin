@@ -1,9 +1,13 @@
 [
   {
-    "version": "2026.12.2",
+    "version": "2026.12.3",
     "url": "https://tergite.github.io/tergite-twin/stable/",
-    "name": "2026.12.2 (stable)",
+    "name": "2026.12.3 (stable)",
     "preferred": true
+  },
+  {
+    "version": "2026.12.2",
+    "url": "https://tergite.github.io/tergite-twin/2026.12.2/"
   },
   {
     "version": "2026.12.1",

@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=b19db33a"></script>
+    <script src="../_static/documentation_options.js?v=15e53723"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -47,7 +47,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://tergite.github.io/tergite-twin/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.2';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.3';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -60,7 +60,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.2" />
+  <meta name="docsearch:version" content="2026.12.3" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -486,42 +486,38 @@
 <h1>Use couplers<a class="headerlink" href="#use-couplers" title="Link to this heading">#</a></h1>
 <p>A <code class="docutils literal notranslate"><span class="pre">Coupler</span></code> is a flux-tunable transmon between two others. A current through its bias parks it, and a pulse on its flux
 line plays a two-qubit gate. The code here is from the
-<a class="extlink-source reference external" href="https://github.com/tergite/tergite-twin/blob/v2026.12.2/examples/coupled_pair">coupled_pair example</a>.</p>
+<a class="extlink-source reference external" href="https://github.com/tergite/tergite-twin/blob/v2026.12.3/examples/coupled_pair">coupled_pair example</a>.</p>
 <section id="bias-a-coupler">
 <h2>Bias a coupler<a class="headerlink" href="#bias-a-coupler" title="Link to this heading">#</a></h2>
-<p>The bias current comes from outside the cluster, such as an SPI rack, so set it on the lab:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">lab</span><span class="o">.</span><span class="n">set_current</span><span class="p">(</span><span class="s2">"c"</span><span class="p">,</span> <span class="mf">0.5e-3</span><span class="p">)</span>  <span class="c1"># in amperes</span>
-</pre></div>
-</div>
-<p>Code that drives the rack itself can have a twin of it. Give the coupler an output of one of the rack’s S4g modules in
-the wiring:</p>
+<p>The bias current comes from an SPI rack. The wiring gives the coupler an output of one of the rack’s S4g modules:</p>
 <div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[biases.c]</span>
+<span class="n">component</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"spi_rack"</span>
 <span class="n">module</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
 <span class="n">dac</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
 </pre></div>
 </div>
-<p>Then pass your code a <code class="docutils literal notranslate"><span class="pre">TwinSpiRack</span></code>, qblox-instruments’ <code class="docutils literal notranslate"><span class="pre">SpiRack</span></code> on the same lab as the <code class="docutils literal notranslate"><span class="pre">TwinCluster</span></code>:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">tergite_twin.instruments</span><span class="w"> </span><span class="kn">import</span> <span class="n">TwinSpiRack</span>
+<p>Make the rack on the chip and give it to the twin beside the cluster. Once the twin starts, it is qblox-instruments’
+<code class="docutils literal notranslate"><span class="pre">SpiRack</span></code>, to which you add the module as on a real one:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">rack</span> <span class="o">=</span> <span class="n">TwinSpiRack</span><span class="p">(</span><span class="n">chip</span><span class="p">,</span> <span class="n">modules</span><span class="o">=</span><span class="p">{</span><span class="mi">2</span><span class="p">:</span> <span class="s2">"S4g"</span><span class="p">})</span>
+<span class="n">twin</span> <span class="o">=</span> <span class="n">TergiteTwin</span><span class="p">(</span><span class="n">components</span><span class="o">=</span><span class="p">{</span><span class="s2">"cluster"</span><span class="p">:</span> <span class="n">cluster</span><span class="p">,</span> <span class="s2">"spi_rack"</span><span class="p">:</span> <span class="n">rack</span><span class="p">},</span> <span class="n">wiring</span><span class="o">=</span><span class="n">wiring</span><span class="p">)</span>
 
-<span class="n">rack</span> <span class="o">=</span> <span class="n">TwinSpiRack</span><span class="p">(</span><span class="s2">"spi_rack"</span><span class="p">,</span> <span class="n">lab</span><span class="p">)</span>
-<span class="n">rack</span><span class="o">.</span><span class="n">add_spi_module</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="s2">"S4g"</span><span class="p">)</span>
-<span class="n">rack</span><span class="o">.</span><span class="n">module2</span><span class="o">.</span><span class="n">dac1</span><span class="o">.</span><span class="n">current</span><span class="p">(</span><span class="mf">0.5e-3</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">twin</span><span class="p">:</span>
+    <span class="n">rack</span><span class="o">.</span><span class="n">add_spi_module</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="s2">"S4g"</span><span class="p">)</span>
+    <span class="n">rack</span><span class="o">.</span><span class="n">module2</span><span class="o">.</span><span class="n">dac1</span><span class="o">.</span><span class="n">current</span><span class="p">(</span><span class="mf">0.5e-3</span><span class="p">)</span>  <span class="c1"># in amperes</span>
 </pre></div>
 </div>
+<p>A test that is not about the rack can set the current without it: <code class="docutils literal notranslate"><span class="pre">twin.set_current(&quot;c&quot;,</span> <span class="pre">0.5e-3)</span></code>.</p>
 <p>The driver is Qblox’s own and only the DACs under it are simulated, so your code meets what it would on a rack:</p>
 <ul class="simple">
 <li><p>A current goes down to a step of its output’s range, 0.19 µA from -25 to 25 mA, and stops at the range’s ends.</p></li>
-<li><p>A ramp takes its time. Pass <code class="docutils literal notranslate"><span class="pre">should_ramp_at_once=True</span></code> in tests that should not wait for it.</p></li>
+<li><p>A ramp takes its time. Make the rack with <code class="docutils literal notranslate"><span class="pre">should_ramp_at_once=True</span></code> in tests that should not wait for it.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">span</span></code> moves a current that is not zero, as the driver sets the new range with the code of the old one: 2 mA in
 <code class="docutils literal notranslate"><span class="pre">range_max_bi</span></code> becomes 1 mA in <code class="docutils literal notranslate"><span class="pre">range_min_bi</span></code>. Take a current to zero before you change its range.</p></li>
-<li><p>The currents outlast the driver: a rack opened later on the same lab finds them.</p></li>
+<li><p>The currents stay on when the twin stops: start it again and you find them.</p></li>
 </ul>
 <p>After a rack is switched on, the first <code class="docutils literal notranslate"><span class="pre">span(&quot;range_min_bi&quot;)</span></code> is known to take an output to its lowest current, which heats
-the fridge. Pass <code class="docutils literal notranslate"><span class="pre">is_restarted=True</span></code> for a rack that does, its outputs starting at 0 A in the range from 0 to 50 mA, to
-see whether your code guards against it:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">rack</span> <span class="o">=</span> <span class="n">TwinSpiRack</span><span class="p">(</span><span class="s2">"spi_rack"</span><span class="p">,</span> <span class="n">lab</span><span class="p">,</span> <span class="n">is_restarted</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</pre></div>
-</div>
+the fridge. A rack made with <code class="docutils literal notranslate"><span class="pre">is_restarted=True</span></code> does, as its outputs start at 0 A in the range from 0 to
+50 mA. Use it to see whether your code guards against this.</p>
 <p>The coupler’s flux is <code class="docutils literal notranslate"><span class="pre">flux_offset</span> <span class="pre">+</span> <span class="pre">flux_per_current</span> <span class="pre">×</span> <span class="pre">current</span></code>. Moving it shifts the frequencies of its transmons,
 most of all near a crossing:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span> 0.50 mA: q0 moves by   -2.3 MHz
@@ -540,7 +536,7 @@ current with resonator spectroscopy at each step finds that current. The example
 <p>Give the coupler a flux line in the wiring. An RF module cannot play the few hundred MHz a CZ needs, so the line has a
 mixer that brings the output down by <code class="docutils literal notranslate"><span class="pre">mixer_frequency</span></code>:</p>
 <div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[fluxes.c]</span>
-<span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">slot</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">}</span>
+<span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">component</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"cluster"</span><span class="p">,</span><span class="w"> </span><span class="n">slot</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">}</span>
 <span class="n">mixer_frequency</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">4.4e9</span>
 </pre></div>
 </div>
@@ -554,7 +550,7 @@ mixer that brings the output down by <code class="docutils literal notranslate">
 <h2>Leave the static ZZ out<a class="headerlink" href="#leave-the-static-zz-out" title="Link to this heading">#</a></h2>
 <p>A parked coupler still gives two driven transmons a static ZZ. Without it they are simulated apart, which is faster and
 makes single-qubit tests simpler:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">lab</span> <span class="o">=</span> <span class="n">Lab</span><span class="p">(</span><span class="n">chip</span><span class="p">,</span> <span class="n">wiring</span><span class="p">,</span> <span class="n">should_simulate_static_zz</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">chip</span> <span class="o">=</span> <span class="n">TwinChip</span><span class="p">(</span><span class="o">**</span><span class="n">parameters</span><span class="p">,</span> <span class="n">should_simulate_static_zz</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>

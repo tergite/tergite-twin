@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=b19db33a"></script>
+    <script src="../_static/documentation_options.js?v=15e53723"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -47,7 +47,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://tergite.github.io/tergite-twin/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.2';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.3';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -60,7 +60,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.2" />
+  <meta name="docsearch:version" content="2026.12.3" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -484,7 +484,7 @@
                   
   <section id="describe-a-chip">
 <h1>Describe a chip<a class="headerlink" href="#describe-a-chip" title="Link to this heading">#</a></h1>
-<p>A <code class="docutils literal notranslate"><span class="pre">ChipConfig</span></code> holds transmons, a resonator for each, and the couplers between them. Frequencies are in Hz, times in
+<p>A <code class="docutils literal notranslate"><span class="pre">TwinChip</span></code> holds transmons, a resonator for each, and the couplers between them. Frequencies are in Hz, times in
 seconds and fluxes in flux quanta.</p>
 <p>You can write it in Python, as in <a class="reference internal" href="../get-started.html"><span class="std std-doc">Get started</span></a>, or keep it in a file:</p>
 <div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="c1"># The chip as it is. Only the twin reads this: a calibration has to find these values.</span>
@@ -533,13 +533,13 @@ seconds and fluxes in flux quanta.</p>
 <span class="n">flux_per_amplitude</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.25</span>
 </pre></div>
 </div>
-<p>Read the file into the model, which refuses a misspelt or missing value:</p>
+<p>Make the chip of the file’s tables. It refuses a misspelt or missing value:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">tomllib</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">tergite_twin.chip</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChipConfig</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">tergite_twin.chip</span><span class="w"> </span><span class="kn">import</span> <span class="n">TwinChip</span>
 
-<span class="n">chip</span> <span class="o">=</span> <span class="n">ChipConfig</span><span class="p">(</span><span class="o">**</span><span class="n">tomllib</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="s2">"chip.toml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">()))</span>
+<span class="n">chip</span> <span class="o">=</span> <span class="n">TwinChip</span><span class="p">(</span><span class="o">**</span><span class="n">tomllib</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="s2">"chip.toml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">()))</span>
 </pre></div>
 </div>
 <section id="choose-the-values">
@@ -572,10 +572,12 @@ seconds and fluxes in flux quanta.</p>
 </tbody>
 </table>
 </div>
-<p>To vary one value, such as in a parametrised test, copy the model:</p>
+<p>To vary one value, such as in a parametrised test, make another chip of a changed copy:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">short_lived</span> <span class="o">=</span> <span class="n">chip</span><span class="o">.</span><span class="n">transmons</span><span class="p">[</span><span class="s2">"q0"</span><span class="p">]</span><span class="o">.</span><span class="n">model_copy</span><span class="p">(</span><span class="n">update</span><span class="o">=</span><span class="p">{</span><span class="s2">"t1"</span><span class="p">:</span> <span class="mf">20e-6</span><span class="p">,</span> <span class="s2">"t2"</span><span class="p">:</span> <span class="mf">20e-6</span><span class="p">})</span>
+<span class="n">other</span> <span class="o">=</span> <span class="n">TwinChip</span><span class="p">(</span><span class="n">chip</span><span class="o">.</span><span class="n">transmons</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"q0"</span><span class="p">:</span> <span class="n">short_lived</span><span class="p">},</span> <span class="n">chip</span><span class="o">.</span><span class="n">resonators</span><span class="p">,</span> <span class="n">chip</span><span class="o">.</span><span class="n">couplers</span><span class="p">)</span>
 </pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">chip.transmons</span></code>, <code class="docutils literal notranslate"><span class="pre">chip.resonators</span></code> and <code class="docutils literal notranslate"><span class="pre">chip.couplers</span></code> hold the true values, to check what your code finds against.</p>
 <p>Every field is in the <a class="reference internal" href="../api.html#the-chip"><span class="std std-ref">API reference</span></a>.</p>
 </section>
 </section>

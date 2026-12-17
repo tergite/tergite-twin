@@ -1,7 +1,7 @@
 # Test your code
 
 On the twin a test knows the right answer: the chip's own value. Write the code under test against a
-`qblox_instruments.Cluster`, and give it a `TwinCluster` in the test.
+`qblox_instruments.Cluster`, and give it the twin's cluster in the test.
 
 ```{literalinclude} ../../examples/pytest_suite/test_t1.py
 :pyobject: test_t1_is_the_chips
@@ -16,8 +16,9 @@ Test the mistakes too. Here the drive is cabled to another output than the compi
 
 ## Keep tests steady and fast
 
-- **Seed the lab**, and allow for the noise of a finite number of shots in what you assert.
-- **Close the instruments** after each test, as qcodes refuses a second one of the same name:
+- **Seed the twin**, and allow for the noise of a finite number of shots in what you assert.
+- **Stop the twin** after each test, as the `with` block does, and close your compiler's and device's instruments too.
+  qcodes refuses a second one of the same name:
 
   ```{literalinclude} ../../examples/pytest_suite/test_t1.py
   :pyobject: close_instruments

@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=b19db33a"></script>
+    <script src="../_static/documentation_options.js?v=15e53723"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -47,7 +47,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://tergite.github.io/tergite-twin/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.2';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.3';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -60,7 +60,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.2" />
+  <meta name="docsearch:version" content="2026.12.3" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -484,28 +484,36 @@
                   
   <section id="wire-a-cluster">
 <h1>Wire a cluster<a class="headerlink" href="#wire-a-cluster" title="Link to this heading">#</a></h1>
-<p>A <code class="docutils literal notranslate"><span class="pre">Wiring</span></code> is the lab’s cabling: which output or input of which module reaches which line of the chip.</p>
-<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="c1"># Which output and input of the cluster reaches which line of the chip.</span>
+<p>A <code class="docutils literal notranslate"><span class="pre">Wiring</span></code> is the chip’s cabling: which output or input of which component reaches which line of the chip. A component is
+a cluster or an SPI rack, by the name you give it.</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="c1"># Which output and input of the cluster and the SPI rack reaches which line of the chip.</span>
 
 <span class="k">[drives.q0]</span>
+<span class="n">component</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"cluster"</span>
 <span class="n">slot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
 <span class="n">index</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span>
 
 <span class="k">[drives.q1]</span>
+<span class="n">component</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"cluster"</span>
 <span class="n">slot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
 <span class="n">index</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
 
 <span class="k">[[feedlines]]</span>
 <span class="n">transmons</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"q0"</span><span class="p">,</span><span class="w"> </span><span class="s2">"q1"</span><span class="p">]</span>
-<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">slot</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">}</span>
-<span class="n">sink</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">slot</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">}</span>
+<span class="n">source</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">component</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"cluster"</span><span class="p">,</span><span class="w"> </span><span class="n">slot</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">}</span>
+<span class="n">sink</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">component</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"cluster"</span><span class="p">,</span><span class="w"> </span><span class="n">slot</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">}</span>
 <span class="n">delay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span>
 <span class="n">noise</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1e-3</span>
 
 <span class="c1"># an RF module cannot play a coupler's few hundred MHz, so a mixer brings its output down</span>
 <span class="k">[fluxes.c]</span>
-<span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">slot</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">}</span>
+<span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">component</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"cluster"</span><span class="p">,</span><span class="w"> </span><span class="n">slot</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">}</span>
 <span class="n">mixer_frequency</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">4.4e9</span>
+
+<span class="k">[biases.c]</span>
+<span class="n">component</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"spi_rack"</span>
+<span class="n">module</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
+<span class="n">dac</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
 </pre></div>
 </div>
 <ul class="simple">
@@ -513,25 +521,57 @@
 <li><p>A <code class="docutils literal notranslate"><span class="pre">Port</span></code> takes a <code class="docutils literal notranslate"><span class="pre">gain</span></code> in dB, negative for an attenuator.</p></li>
 <li><p>A feedline’s <code class="docutils literal notranslate"><span class="pre">delay</span></code> is its time of flight in ns. Set the acquisition delay of your readout to match.</p></li>
 <li><p>A feedline’s <code class="docutils literal notranslate"><span class="pre">noise</span></code> is what its input averages over a microsecond, in full-scale units.</p></li>
+<li><p>A coupler’s <code class="docutils literal notranslate"><span class="pre">biases</span></code> name the output of the SPI rack that its current comes from.</p></li>
+<li><p>An output may drive several lines, through a splitter whose loss you put in each <code class="docutils literal notranslate"><span class="pre">gain</span></code>. An input takes one feedline.</p></li>
 </ul>
-<p>Then give <code class="docutils literal notranslate"><span class="pre">TwinCluster</span></code> a module type for each slot: a QCM, QCM-RF, QRM or QRM-RF.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">qblox_instruments</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClusterType</span>
+<p>Then make the components on the chip, and give them to a <code class="docutils literal notranslate"><span class="pre">TergiteTwin</span></code> by the names that the wiring has. A cluster’s
+modules are each a QCM, QCM-RF, QRM or QRM-RF, named as in the compiler’s hardware configuration.
+A type or a slot that does not exist is refused as you make the cluster, and your editor marks a misspelt type:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">tergite_twin</span><span class="w"> </span><span class="kn">import</span> <span class="n">TergiteTwin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">tergite_twin.instruments</span><span class="w"> </span><span class="kn">import</span> <span class="n">TwinCluster</span><span class="p">,</span> <span class="n">TwinSpiRack</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">tergite_twin.instruments</span><span class="w"> </span><span class="kn">import</span> <span class="n">TwinCluster</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">tergite_twin.lab</span><span class="w"> </span><span class="kn">import</span> <span class="n">Lab</span>
-
-<span class="n">cluster</span> <span class="o">=</span> <span class="n">TwinCluster</span><span class="p">(</span>
-    <span class="s2">"cluster"</span><span class="p">,</span>
-    <span class="n">Lab</span><span class="p">(</span><span class="n">chip</span><span class="p">,</span> <span class="n">wiring</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span>
-    <span class="p">{</span>
-        <span class="mi">1</span><span class="p">:</span> <span class="n">ClusterType</span><span class="o">.</span><span class="n">CLUSTER_QCM_RF</span><span class="p">,</span>
-        <span class="mi">2</span><span class="p">:</span> <span class="n">ClusterType</span><span class="o">.</span><span class="n">CLUSTER_QRM_RF</span><span class="p">,</span>
-        <span class="mi">3</span><span class="p">:</span> <span class="n">ClusterType</span><span class="o">.</span><span class="n">CLUSTER_QCM_RF</span><span class="p">,</span>
+<span class="n">twin</span> <span class="o">=</span> <span class="n">TergiteTwin</span><span class="p">(</span>
+    <span class="n">components</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">"cluster"</span><span class="p">:</span> <span class="n">TwinCluster</span><span class="p">(</span><span class="n">chip</span><span class="p">,</span> <span class="n">modules</span><span class="o">=</span><span class="p">{</span><span class="mi">1</span><span class="p">:</span> <span class="s2">"QCM_RF"</span><span class="p">,</span> <span class="mi">2</span><span class="p">:</span> <span class="s2">"QRM_RF"</span><span class="p">,</span> <span class="mi">3</span><span class="p">:</span> <span class="s2">"QCM_RF"</span><span class="p">}),</span>
+        <span class="s2">"spi_rack"</span><span class="p">:</span> <span class="n">TwinSpiRack</span><span class="p">(</span><span class="n">chip</span><span class="p">,</span> <span class="n">modules</span><span class="o">=</span><span class="p">{</span><span class="mi">2</span><span class="p">:</span> <span class="s2">"S4g"</span><span class="p">}),</span>
     <span class="p">},</span>
+    <span class="n">wiring</span><span class="o">=</span><span class="n">wiring</span><span class="p">,</span>
+    <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
 <span class="p">)</span>
 </pre></div>
 </div>
+<p>This is where a mistake shows: a <code class="docutils literal notranslate"><span class="pre">TwinError</span></code> says which cable goes to a component, a module, an output, an input, a
+transmon or a coupler that is not there.</p>
+<section id="start-and-stop-it">
+<h2>Start and stop it<a class="headerlink" href="#start-and-stop-it" title="Link to this heading">#</a></h2>
+<p>A <code class="docutils literal notranslate"><span class="pre">with</span></code> block opens the components and closes them at its end. In between, <code class="docutils literal notranslate"><span class="pre">twin.components[&quot;cluster&quot;]</span></code> is the
+<code class="docutils literal notranslate"><span class="pre">qblox_instruments.Cluster</span></code> that qcodes knows by that name, which is also the name your hardware configuration has to use:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">with</span> <span class="n">twin</span><span class="p">:</span>
+    <span class="n">run</span><span class="p">(</span><span class="n">twin</span><span class="o">.</span><span class="n">components</span><span class="p">[</span><span class="s2">"cluster"</span><span class="p">])</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">twin.start()</span></code> and <code class="docutils literal notranslate"><span class="pre">twin.stop()</span></code> do the same where a block does not fit, such as in a test’s fixture. A twin that was
+stopped can start again: the chip and the racks are as you left them, and the clusters are as after a power cycle.</p>
+</section>
+<section id="use-several-clusters">
+<h2>Use several clusters<a class="headerlink" href="#use-several-clusters" title="Link to this heading">#</a></h2>
+<p>A chip with more lines than one cluster has outputs takes several. Make each on the same chip, and give each <code class="docutils literal notranslate"><span class="pre">Port</span></code> the
+name of its own:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">chip</span> <span class="o">=</span> <span class="n">TwinChip</span><span class="p">(</span><span class="o">**</span><span class="n">parameters</span><span class="p">)</span>
+<span class="n">components</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"cluster_a"</span><span class="p">:</span> <span class="n">TwinCluster</span><span class="p">(</span><span class="n">chip</span><span class="p">,</span> <span class="n">modules</span><span class="o">=</span><span class="p">{</span><span class="mi">1</span><span class="p">:</span> <span class="s2">"QCM_RF"</span><span class="p">,</span> <span class="mi">2</span><span class="p">:</span> <span class="s2">"QRM_RF"</span><span class="p">}),</span>
+    <span class="s2">"cluster_b"</span><span class="p">:</span> <span class="n">TwinCluster</span><span class="p">(</span><span class="n">chip</span><span class="p">,</span> <span class="n">modules</span><span class="o">=</span><span class="p">{</span><span class="mi">1</span><span class="p">:</span> <span class="s2">"QCM_RF"</span><span class="p">}),</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>Start the sequencers of every cluster before you read an acquisition, as the first read plays all that were started, from
+one common start. On hardware that takes a shared reference clock and an external trigger. The twin takes both for
+granted, so it cannot tell you that they are missing.</p>
+</section>
+<section id="make-runs-repeat">
+<h2>Make runs repeat<a class="headerlink" href="#make-runs-repeat" title="Link to this heading">#</a></h2>
 <p>With a <code class="docutils literal notranslate"><span class="pre">seed</span></code>, a program gives the same readings each time it runs. Without one, they differ as in the lab.</p>
+</section>
 <section id="keep-it-apart-from-the-hardware-configuration">
 <h2>Keep it apart from the hardware configuration<a class="headerlink" href="#keep-it-apart-from-the-hardware-configuration" title="Link to this heading">#</a></h2>
 <p>The compiler has its own view of the cabling, the hardware configuration. Do not make one from the other: the twin can
@@ -587,6 +627,9 @@ wrong output then drives nothing, as on hardware.</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#start-and-stop-it">Start and stop it</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#use-several-clusters">Use several clusters</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#make-runs-repeat">Make runs repeat</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#keep-it-apart-from-the-hardware-configuration">Keep it apart from the hardware configuration</a></li>
 </ul>
   </nav></div>

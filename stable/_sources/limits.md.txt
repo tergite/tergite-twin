@@ -20,6 +20,7 @@ the readings differ from the hardware's without a word, so check the second tabl
 | What | On the twin |
 | --- | --- |
 | Program length | a QRM's sequencer holds 12,288 instructions, but the twin runs up to a QCM's 16,384 on it |
+| Several clusters | they always share a clock and start together, even if your settings give them no common clock or trigger |
 | Output switches | a marker that would leave an RF output off is ignored |
 | Mixer corrections | ignored, as every mixer is ideal: no LO leakage, no image |
 | Thresholded acquisitions | always 0; threshold the integrated values yourself |
