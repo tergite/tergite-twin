@@ -489,6 +489,9 @@ seconds and fluxes in flux quanta.</p>
 <p>You can write it in Python, as in <a class="reference internal" href="../get-started.html"><span class="std std-doc">Get started</span></a>, or keep it in a file:</p>
 <div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="c1"># The chip as it is. Only the twin reads this: a calibration has to find these values.</span>
 
+<span class="c1"># so that its readings are the same on every run</span>
+<span class="n">noise_seed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span>
+
 <span class="k">[transmons.q0]</span>
 <span class="n">frequency</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">4.8e9</span>
 <span class="n">anharmonicity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">-230e6</span>
@@ -542,6 +545,11 @@ seconds and fluxes in flux quanta.</p>
 <span class="n">chip</span> <span class="o">=</span> <span class="n">TwinChip</span><span class="p">(</span><span class="o">**</span><span class="n">tomllib</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="s2">"chip.toml"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">()))</span>
 </pre></div>
 </div>
+<section id="make-runs-repeat">
+<h2>Make runs repeat<a class="headerlink" href="#make-runs-repeat" title="Link to this heading">#</a></h2>
+<p>A chip’s <code class="docutils literal notranslate"><span class="pre">noise_seed</span></code> decides which level each reading finds and the noise on it. With one, a program gives the same
+readings each time it runs, on every twin made on the chip. Without one, they differ as in the lab.</p>
+</section>
 <section id="choose-the-values">
 <h2>Choose the values<a class="headerlink" href="#choose-the-values" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="table">
@@ -574,7 +582,12 @@ seconds and fluxes in flux quanta.</p>
 </div>
 <p>To vary one value, such as in a parametrised test, make another chip of a changed copy:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">short_lived</span> <span class="o">=</span> <span class="n">chip</span><span class="o">.</span><span class="n">transmons</span><span class="p">[</span><span class="s2">"q0"</span><span class="p">]</span><span class="o">.</span><span class="n">model_copy</span><span class="p">(</span><span class="n">update</span><span class="o">=</span><span class="p">{</span><span class="s2">"t1"</span><span class="p">:</span> <span class="mf">20e-6</span><span class="p">,</span> <span class="s2">"t2"</span><span class="p">:</span> <span class="mf">20e-6</span><span class="p">})</span>
-<span class="n">other</span> <span class="o">=</span> <span class="n">TwinChip</span><span class="p">(</span><span class="n">chip</span><span class="o">.</span><span class="n">transmons</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"q0"</span><span class="p">:</span> <span class="n">short_lived</span><span class="p">},</span> <span class="n">chip</span><span class="o">.</span><span class="n">resonators</span><span class="p">,</span> <span class="n">chip</span><span class="o">.</span><span class="n">couplers</span><span class="p">)</span>
+<span class="n">other</span> <span class="o">=</span> <span class="n">TwinChip</span><span class="p">(</span>
+    <span class="n">chip</span><span class="o">.</span><span class="n">transmons</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"q0"</span><span class="p">:</span> <span class="n">short_lived</span><span class="p">},</span>
+    <span class="n">chip</span><span class="o">.</span><span class="n">resonators</span><span class="p">,</span>
+    <span class="n">chip</span><span class="o">.</span><span class="n">couplers</span><span class="p">,</span>
+    <span class="n">noise_seed</span><span class="o">=</span><span class="n">chip</span><span class="o">.</span><span class="n">noise_seed</span><span class="p">,</span>
+<span class="p">)</span>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">chip.transmons</span></code>, <code class="docutils literal notranslate"><span class="pre">chip.resonators</span></code> and <code class="docutils literal notranslate"><span class="pre">chip.couplers</span></code> hold the true values, to check what your code finds against.</p>
@@ -629,6 +642,7 @@ seconds and fluxes in flux quanta.</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#make-runs-repeat">Make runs repeat</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#choose-the-values">Choose the values</a></li>
 </ul>
   </nav></div>

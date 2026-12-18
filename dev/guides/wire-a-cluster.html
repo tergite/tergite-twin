@@ -536,7 +536,6 @@ A type or a slot that does not exist is refused as you make the cluster, and you
         <span class="s2">"spi_rack"</span><span class="p">:</span> <span class="n">TwinSpiRack</span><span class="p">(</span><span class="n">chip</span><span class="p">,</span> <span class="n">modules</span><span class="o">=</span><span class="p">{</span><span class="mi">2</span><span class="p">:</span> <span class="s2">"S4g"</span><span class="p">}),</span>
     <span class="p">},</span>
     <span class="n">wiring</span><span class="o">=</span><span class="n">wiring</span><span class="p">,</span>
-    <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
 <span class="p">)</span>
 </pre></div>
 </div>
@@ -567,10 +566,6 @@ name of its own:</p>
 <p>Start the sequencers of every cluster before you read an acquisition, as the first read plays all that were started, from
 one common start. On hardware that takes a shared reference clock and an external trigger. The twin takes both for
 granted, so it cannot tell you that they are missing.</p>
-</section>
-<section id="make-runs-repeat">
-<h2>Make runs repeat<a class="headerlink" href="#make-runs-repeat" title="Link to this heading">#</a></h2>
-<p>With a <code class="docutils literal notranslate"><span class="pre">seed</span></code>, a program gives the same readings each time it runs. Without one, they differ as in the lab.</p>
 </section>
 <section id="keep-it-apart-from-the-hardware-configuration">
 <h2>Keep it apart from the hardware configuration<a class="headerlink" href="#keep-it-apart-from-the-hardware-configuration" title="Link to this heading">#</a></h2>
@@ -629,7 +624,6 @@ wrong output then drives nothing, as on hardware.</p>
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#start-and-stop-it">Start and stop it</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#use-several-clusters">Use several clusters</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#make-runs-repeat">Make runs repeat</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#keep-it-apart-from-the-hardware-configuration">Keep it apart from the hardware configuration</a></li>
 </ul>
   </nav></div>

@@ -461,7 +461,7 @@
 <h2>The twin<a class="headerlink" href="#the-twin" title="Link to this heading">#</a></h2>
 <dl class="py class">
 <dt class="sig sig-object py" id="tergite_twin.TergiteTwin">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.</span></span><span class="sig-name descname"><span class="pre">TergiteTwin</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">components</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wiring</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tergite_twin.TergiteTwin" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.</span></span><span class="sig-name descname"><span class="pre">TergiteTwin</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">components</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wiring</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tergite_twin.TergiteTwin" title="Link to this definition">#</a></dt>
 <dd><p>Clusters and SPI racks wired to one chip.</p>
 <p>Its components are closed until it starts, and again once it stops; it can start again. A
 <cite>with</cite> block starts it and stops it. Between, each is the instrument that qcodes knows by its
@@ -491,7 +491,6 @@ name. The chip and the racks keep their currents all along.</p>
 <li><p><strong>components</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><em>TwinComponent</em><em>]</em>) – Each <cite>TwinCluster</cite> and <cite>TwinSpiRack</cite>, made on one chip, by the names that
 the wiring, qcodes and the compiler’s hardware configuration know them by.</p></li>
 <li><p><strong>wiring</strong> (<a class="reference internal" href="#tergite_twin.wiring.Wiring" title="tergite_twin.wiring.Wiring"><em>Wiring</em></a>) – Which output or input reaches which line of the chip.</p></li>
-<li><p><strong>seed</strong> (<em>int</em><em> | </em><em>None</em>) – Seeds the shots’ levels and noise, so that runs repeat; fresh if None.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
@@ -564,7 +563,7 @@ output of the rack that biases it, if any, takes it too, at the nearest step it 
 <h2>The chip<a class="headerlink" href="#the-chip" title="Link to this heading">#</a></h2>
 <dl class="py class">
 <dt class="sig sig-object py" id="tergite_twin.chip.TwinChip">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.chip.</span></span><span class="sig-name descname"><span class="pre">TwinChip</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">transmons</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">resonators</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">couplers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">should_simulate_static_zz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tergite_twin.chip.TwinChip" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.chip.</span></span><span class="sig-name descname"><span class="pre">TwinChip</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">transmons</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">resonators</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">couplers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">should_simulate_static_zz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noise_seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tergite_twin.chip.TwinChip" title="Link to this definition">#</a></dt>
 <dd><p>A chip, which knows its lines by its transmons’ and couplers’ names, not what drives them.</p>
 <p>Makes the chip of its true parameters, each given as a model or as a dict of its fields.</p>
 <dl class="field-list simple">
@@ -575,6 +574,8 @@ output of the rack that biases it, if any, takes it too, at the nearest step it 
 <li><p><strong>couplers</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference internal" href="#tergite_twin.chip.Coupler" title="tergite_twin.chip.config.Coupler"><em>Coupler</em></a><em>] </em><em>| </em><em>None</em>) – The couplers between its transmons, by name.</p></li>
 <li><p><strong>should_simulate_static_zz</strong> (<em>bool</em>) – Whether two driven transmons pick up the static ZZ of
 the parked coupler between them, which plays them together.</p></li>
+<li><p><strong>noise_seed</strong> (<em>int</em><em> | </em><em>None</em>) – Seeds which level each of its readings finds and the noise on it, so
+that each twin made on it reads the same; fresh for each twin if None.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
