@@ -7,6 +7,8 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+## [2026.12.5] - 2026-12-18
+
 ### Changed
 
 - [BREAKING] Changed the seed of a twin's readings into the chip's `noise_seed`, so that its configuration says all a
