@@ -13,8 +13,8 @@
 
 import numpy as np
 from pair import Pair
-from quantify_scheduler import Schedule
-from quantify_scheduler.operations import (
+from qblox_scheduler import Schedule
+from qblox_scheduler.operations import (
     Measure,
     Reset,
     SetClockFrequency,
@@ -46,11 +46,13 @@ def find_frequency(pair: Pair) -> float:
     """
     frequencies = Q0_FREQUENCY + np.linspace(-SPAN / 2, SPAN / 2, 81)
     schedule = Schedule("qubit_spectroscopy", repetitions=50)
-    for index, frequency in enumerate(frequencies):
+    for frequency in frequencies:
         schedule.add(Reset("q0"))
-        schedule.add(SetClockFrequency(clock="q0.01", clock_freq_new=frequency))
-        schedule.add(SquarePulse(amp=0.1, duration=200e-9, port="q0:mw", clock="q0.01"))
-        schedule.add(Measure("q0", acq_index=index))
+        schedule.add(SetClockFrequency(clock="q0.01", frequency=frequency))
+        schedule.add(
+            SquarePulse(amplitude=0.1, duration=200e-9, port="q0:mw", clock="q0.01")
+        )
+        schedule.add(Measure("q0"))
     readings = pair.run(schedule)
     heights = abs(readings - np.median(readings))
     is_peak = heights > heights.max() / 2

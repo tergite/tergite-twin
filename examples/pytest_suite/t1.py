@@ -13,10 +13,10 @@
 
 import numpy as np
 from qblox_instruments import Cluster
-from quantify_scheduler import QuantumDevice, Schedule
-from quantify_scheduler.backends import SerialCompiler
-from quantify_scheduler.instrument_coordinator.components.qblox import ClusterComponent
-from quantify_scheduler.operations import Measure, Reset, X
+from qblox_scheduler import QuantumDevice, Schedule
+from qblox_scheduler.backends import SerialCompiler
+from qblox_scheduler.instrument_coordinator.components.qblox import ClusterComponent
+from qblox_scheduler.operations import Measure, Reset, X
 from scipy.optimize import curve_fit
 
 DELAYS = np.linspace(0, 150e-6, 16).round(8)
@@ -40,11 +40,11 @@ def measure_t1(cluster: Cluster, device: QuantumDevice, name: str) -> float:
         ValueError: The transmon does not decay, so it was not excited.
     """
     schedule = Schedule("t1", repetitions=SHOTS)
-    for index, delay in enumerate(DELAYS):
+    for delay in DELAYS:
         schedule.add(Reset(name))
         pulse = schedule.add(X(name))
         schedule.add(
-            Measure(name, acq_index=index),
+            Measure(name),
             ref_op=pulse,
             ref_pt="end",
             rel_time=delay,

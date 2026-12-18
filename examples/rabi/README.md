@@ -1,6 +1,6 @@
 # A Rabi oscillation
 
-Compiles a schedule with quantify-scheduler, plays it on the twin and fits the amplitude of a pi pulse.
+Compiles a schedule with qblox-scheduler, plays it on the twin and fits the amplitude of a pi pulse.
 
 ```shell
 python main.py

@@ -16,11 +16,11 @@ import tomllib
 from pathlib import Path
 
 import numpy as np
-from quantify_scheduler import QuantumDevice, Schedule
-from quantify_scheduler.backends import SerialCompiler
-from quantify_scheduler.device_under_test.transmon_element import BasicTransmonElement
-from quantify_scheduler.instrument_coordinator.components.qblox import ClusterComponent
-from quantify_scheduler.operations import SquarePulse
+from qblox_scheduler import QuantumDevice, Schedule
+from qblox_scheduler.backends import SerialCompiler
+from qblox_scheduler.device_under_test.transmon_element import BasicTransmonElement
+from qblox_scheduler.instrument_coordinator.components.qblox import ClusterComponent
+from qblox_scheduler.operations import SquarePulse
 
 from tergite_twin import TergiteTwin
 from tergite_twin.chip import TwinChip
@@ -84,21 +84,21 @@ def get_device() -> QuantumDevice:
     for name, frequency, readout in (("q0", 4.8e9, 6.5e9), ("q1", 4.2e9, 6.7e9)):
         transmon = BasicTransmonElement(name)
         device.add_element(transmon)
-        transmon.clock_freqs.f01(frequency)
-        transmon.clock_freqs.readout(readout)
-        transmon.measure.acq_delay(100e-9)
-        transmon.measure.pulse_amp(0.05)
-        transmon.measure.pulse_duration(1.2e-6)
-        transmon.measure.integration_time(1e-6)
-        transmon.reset.duration(500e-6)
-    device.hardware_config(json.loads((FOLDER / "hardware_config.json").read_text()))
+        transmon.clock_freqs.f01 = frequency
+        transmon.clock_freqs.readout = readout
+        transmon.measure.acq_delay = 100e-9
+        transmon.measure.pulse_amp = 0.05
+        transmon.measure.pulse_duration = 1.2e-6
+        transmon.measure.integration_time = 1e-6
+        transmon.reset.duration = 500e-6
+    device.hardware_config = json.loads((FOLDER / "hardware_config.json").read_text())
     return device
 
 
 def get_turn(name: str, degrees: float) -> SquarePulse:
     """Gets a drive pulse that turns a transmon by an angle of at most 180 degrees."""
     return SquarePulse(
-        amp=degrees / 180,
+        amplitude=degrees / 180,
         duration=PI_DURATION,
         port=f"{name}:mw",
         clock=f"{name}.01",
