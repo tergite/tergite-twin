@@ -7,6 +7,11 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+### Changed
+
+- Changed the examples and the get-started tutorial to compile with qblox-scheduler 1.0.0b6, as tergite-backend and
+  bragi-quantum do; they used quantify-scheduler 0.22
+
 ## [2026.12.4] - 2026-12-17
 
 ### Fixed

@@ -5,14 +5,16 @@ In this tutorial you install tergite-twin, play a Rabi oscillation on a chip of 
 ## Install
 
 You need Python 3.12 or 3.13. Install the twin, and
-[quantify-scheduler](https://quantify-os.org/docs/quantify-scheduler/) to compile the schedule:
+[qblox-scheduler](https://pypi.org/project/qblox-scheduler/) with the qblox-instruments it is for, to compile the
+schedule:
 
 ```shell
-pip install tergite-twin "quantify-scheduler~=0.22.2"
+pip install tergite-twin "qblox-scheduler==1.0.0b6" "qblox-instruments~=1.3.1"
 ```
 
-The twin also runs what qblox-scheduler 1.0.0b6 compiles, with qblox-instruments 1.3; see
-[the versions](limits.md#versions). Its devices and some of its operations' arguments differ from those below.
+The twin also runs what quantify-scheduler 0.22 compiles, with qblox-instruments 0.14; see
+[the versions](limits.md#versions). Its device elements' settings are called, not assigned, and some of its operations'
+arguments have other names, such as `amp` for `amplitude`.
 
 The twin does not install a compiler itself, as it takes whatever reaches a Qblox cluster.
 
@@ -46,7 +48,7 @@ The wiring says which output drives the transmon, and which output and input its
 :pyobject: main
 ```
 
-Compiling and running the schedule is quantify-scheduler's usual code. Nothing in it knows of the twin:
+Compiling and running the schedule is qblox-scheduler's usual code. Nothing in it knows of the twin:
 
 ```{literalinclude} ../examples/rabi/main.py
 :pyobject: run_schedule

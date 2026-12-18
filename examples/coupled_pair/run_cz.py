@@ -11,16 +11,18 @@
 # that they have been altered from the originals.
 """A CZ: a flux pulse on the coupler turns q1's phase by half a turn more when q0 is in |1>."""
 
+import itertools
+
 import numpy as np
 from pair import Pair, get_turn
-from quantify_scheduler import Schedule
-from quantify_scheduler.operations import (
+from qblox_scheduler import Schedule
+from qblox_scheduler.operations import (
     Measure,
     NumericalPulse,
     Reset,
     ShiftClockPhase,
 )
-from quantify_scheduler.resources import ClockResource
+from qblox_scheduler.resources import ClockResource
 
 # the pulse as a calibration found it: near the difference of |11> and |20>, for one full cycle
 CZ_FREQUENCY = 368.25e6
@@ -49,13 +51,11 @@ def get_conditional_ramsey() -> Schedule:
     """Gets q1's Ramsey fringes around the CZ, with q0 in |0> then in |1>, after q1's two levels."""
     schedule = Schedule("conditional_ramsey", repetitions=SHOTS)
     schedule.add_resource(ClockResource("c.cz", MIXER_FREQUENCY - CZ_FREQUENCY))
-    for index, degrees in enumerate((0, 180)):
+    for degrees in (0, 180):
         schedule.add(Reset("q0", "q1"))
         schedule.add(get_turn("q1", degrees))
-        schedule.add(Measure("q1", acq_index=index))
-    for index, (control, phase) in enumerate(
-        ((control, phase) for control in (0, 180) for phase in PHASES), start=2
-    ):
+        schedule.add(Measure("q1"))
+    for control, phase in itertools.product((0, 180), PHASES):
         schedule.add(Reset("q0", "q1"))
         schedule.add(get_turn("q0", control))
         schedule.add(get_turn("q1", 90))
@@ -63,7 +63,7 @@ def get_conditional_ramsey() -> Schedule:
         schedule.add(ShiftClockPhase(phase_shift=phase, clock="q1.01"))
         schedule.add(get_turn("q1", 90))
         schedule.add(ShiftClockPhase(phase_shift=-phase, clock="q1.01"))
-        schedule.add(Measure("q1", acq_index=index))
+        schedule.add(Measure("q1"))
     return schedule
 
 

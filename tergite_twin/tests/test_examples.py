@@ -23,9 +23,9 @@ ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = ROOT / "examples"
 PYTHON_BLOCK = re.compile(r"^```python\n(.*?)^```", re.M | re.S)
 
-needs_quantify = pytest.mark.skipif(
-    find_spec("quantify_scheduler") is None,
-    reason="the example compiles its schedules with quantify-scheduler",
+needs_qblox_scheduler = pytest.mark.skipif(
+    find_spec("qblox_scheduler") is None,
+    reason="the example compiles its schedules with qblox-scheduler",
 )
 pytestmark = pytest.mark.slow
 
@@ -35,14 +35,18 @@ pytestmark = pytest.mark.slow
     [
         ("q1_program/main.py", r"found at (\S+) GHz", 6.5, 1e-4),
         pytest.param(
-            "rabi/main.py", r"amplitude of (\S+)", 0.625, 0.02, marks=needs_quantify
+            "rabi/main.py",
+            r"amplitude of (\S+)",
+            0.625,
+            0.02,
+            marks=needs_qblox_scheduler,
         ),
         pytest.param(
             "coupled_pair/run_cz.py",
             r"phase: (\S+) degrees",
             180,
             15,
-            marks=needs_quantify,
+            marks=needs_qblox_scheduler,
         ),
     ],
 )
@@ -55,7 +59,7 @@ def test_an_example_finds_what_its_chip_holds(
     assert float(found) == pytest.approx(expected, abs=tolerance)
 
 
-@needs_quantify
+@needs_qblox_scheduler
 def test_the_coupler_pushes_q0_down_then_up_as_it_crosses_it(tmp_path):
     output = run_python(tmp_path, EXAMPLES / "coupled_pair" / "bias_coupler.py")
 
@@ -65,7 +69,7 @@ def test_the_coupler_pushes_q0_down_then_up_as_it_crosses_it(tmp_path):
     assert shifts.index(lowest) < shifts.index(highest)
 
 
-@needs_quantify
+@needs_qblox_scheduler
 def test_the_example_test_suite_passes(tmp_path):
     suite = EXAMPLES / "pytest_suite"
 
