@@ -1,5 +1,8 @@
 # The chip as it is. Only the twin reads this: a calibration has to find these values.
 
+# so that its readings are the same on every run
+noise_seed = 0
+
 [transmons.q0]
 frequency = 4.8e9
 anharmonicity = -230e6

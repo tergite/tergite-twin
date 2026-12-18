@@ -154,7 +154,9 @@ def test_a_bias_from_where_no_dac_is_is_refused(update):
 def test_a_wiring_to_what_the_chip_lacks_is_refused():
     wiring = get_coupled_wiring()
     coupled = get_coupled_chip()
-    uncoupled = TwinChip(coupled.transmons, coupled.resonators)
+    uncoupled = TwinChip(
+        coupled.transmons, coupled.resonators, noise_seed=coupled.noise_seed
+    )
 
     with pytest.raises(TwinError, match="transmons \\['q9'\\]"):
         rewire(coupled, drives=wiring.drives | {"q9": wiring.drives["q0"]})
@@ -273,5 +275,4 @@ def get_split_twin(drive_slot: int = DRIVE_SLOT) -> TergiteTwin:
             drives={"q0": Port(component="driver", slot=drive_slot, index=0)},
             feedlines=(line.model_copy(update={"source": port, "sink": port}),),
         ),
-        seed=0,
     )

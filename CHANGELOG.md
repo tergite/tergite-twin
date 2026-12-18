@@ -7,8 +7,12 @@ and this project follows versions of format `{year}.{month}.{patch_number}`.
 
 ## [Unreleased]
 
+## [2026.12.5] - 2026-12-18
+
 ### Changed
 
+- [BREAKING] Changed the seed of a twin's readings into the chip's `noise_seed`, so that its configuration says all a
+  chip does; it was `TergiteTwin`'s `seed`, which is gone
 - Changed the examples and the get-started tutorial to compile with qblox-scheduler 1.0.0b6, as tergite-backend and
   bragi-quantum do; they used quantify-scheduler 0.22
 

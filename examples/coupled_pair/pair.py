@@ -45,7 +45,6 @@ class Pair:
         self.twin = TergiteTwin(
             components={"cluster": self.cluster, "spi_rack": self.spi_rack},
             wiring=wiring,
-            seed=0,
         )
         self.twin.start()
         self.spi_rack.add_spi_module(2, "S4g")
