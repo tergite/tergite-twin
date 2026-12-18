@@ -20,6 +20,11 @@ from tergite_twin.chip import TwinChip
 chip = TwinChip(**tomllib.loads(Path("chip.toml").read_text()))
 ```
 
+## Make runs repeat
+
+A chip's `noise_seed` decides which level each reading finds and the noise on it. With one, a program gives the same
+readings each time it runs, on every twin made on the chip. Without one, they differ as in the lab.
+
 ## Choose the values
 
 | Value | How to get it |
@@ -35,7 +40,12 @@ To vary one value, such as in a parametrised test, make another chip of a change
 
 ```python
 short_lived = chip.transmons["q0"].model_copy(update={"t1": 20e-6, "t2": 20e-6})
-other = TwinChip(chip.transmons | {"q0": short_lived}, chip.resonators, chip.couplers)
+other = TwinChip(
+    chip.transmons | {"q0": short_lived},
+    chip.resonators,
+    chip.couplers,
+    noise_seed=chip.noise_seed,
+)
 ```
 
 `chip.transmons`, `chip.resonators` and `chip.couplers` hold the true values, to check what your code finds against.

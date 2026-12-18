@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>API reference &#8212; tergite-twin</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="_static/documentation_options.js?v=7a1423f7"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="_static/copybutton.js?v=f281be69"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'api';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://tergite.github.io/tergite-twin/switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.5';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://tergite.github.io/tergite-twin/stable/api.html" />
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Change log" href="changelog.html" />
+    <link rel="prev" title="Limits" href="limits.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="2026.12.5" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">tergite-twin</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="get-started.html">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="guides/index.html">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="how-it-works.html">
+    How it works
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="limits.html">
+    Limits
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="#" aria-current="page">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="changelog.html">
+    Change log
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/tergite/tergite-twin" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="get-started.html">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="guides/index.html">
+    Guides
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="how-it-works.html">
+    How it works
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="limits.html">
+    Limits
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="#" aria-current="page">
+    API reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="changelog.html">
+    Change log
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/tergite/tergite-twin" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-square-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">API reference</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="api-reference">
+<h1>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">#</a></h1>
+<section id="the-twin">
+<h2>The twin<a class="headerlink" href="#the-twin" title="Link to this heading">#</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="tergite_twin.TergiteTwin">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.</span></span><span class="sig-name descname"><span class="pre">TergiteTwin</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">components</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wiring</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tergite_twin.TergiteTwin" title="Link to this definition">#</a></dt>
+<dd><p>Clusters and SPI racks wired to one chip.</p>
+<p>Its components are closed until it starts, and again once it stops; it can start again. A
+<cite>with</cite> block starts it and stops it. Between, each is the instrument that qcodes knows by its
+name. The chip and the racks keep their currents all along.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tergite_twin.TergiteTwin.components">
+<span class="sig-name descname"><span class="pre">components</span></span><a class="headerlink" href="#tergite_twin.TergiteTwin.components" title="Link to this definition">#</a></dt>
+<dd><p>The clusters and SPI racks, by name.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tergite_twin.TergiteTwin.chip">
+<span class="sig-name descname"><span class="pre">chip</span></span><a class="headerlink" href="#tergite_twin.TergiteTwin.chip" title="Link to this definition">#</a></dt>
+<dd><p>The chip they are wired to.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tergite_twin.TergiteTwin.wiring">
+<span class="sig-name descname"><span class="pre">wiring</span></span><a class="headerlink" href="#tergite_twin.TergiteTwin.wiring" title="Link to this definition">#</a></dt>
+<dd><p>The cables between them.</p>
+</dd></dl>
+
+<p>Wires the components to their chip.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>components</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><em>TwinComponent</em><em>]</em>) – Each <cite>TwinCluster</cite> and <cite>TwinSpiRack</cite>, made on one chip, by the names that
+the wiring, qcodes and the compiler’s hardware configuration know them by.</p></li>
+<li><p><strong>wiring</strong> (<a class="reference internal" href="#tergite_twin.wiring.Wiring" title="tergite_twin.wiring.Wiring"><em>Wiring</em></a>) – Which output or input reaches which line of the chip.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#tergite_twin.exc.TwinError" title="tergite_twin.exc.TwinError"><strong>TwinError</strong></a> – The components do not make one setup, or the wiring names a component, an
+    output, an input, a transmon or a coupler that is not there.</p>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="tergite_twin.TergiteTwin.start">
+<span class="sig-name descname"><span class="pre">start</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#tergite_twin.TergiteTwin.start" title="Link to this definition">#</a></dt>
+<dd><p>Opens the components that are not open, for programs to drive.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#tergite_twin.exc.TwinError" title="tergite_twin.exc.TwinError"><strong>TwinError</strong></a> – Another instrument that has a component’s name is open.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tergite_twin.TergiteTwin.stop">
+<span class="sig-name descname"><span class="pre">stop</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#tergite_twin.TergiteTwin.stop" title="Link to this definition">#</a></dt>
+<dd><p>Closes the components that are open.</p>
+<dl class="field-list simple">
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tergite_twin.TergiteTwin.set_current">
+<span class="sig-name descname"><span class="pre">set_current</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">coupler</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">current</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tergite_twin.TergiteTwin.set_current" title="Link to this definition">#</a></dt>
+<dd><p>Sets the DC current through a coupler’s flux bias, without the driver of an SPI rack.</p>
+<p>Its frequency moves with it, and so do those of its transmons and their resonators. The
+output of the rack that biases it, if any, takes it too, at the nearest step it has.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>coupler</strong> (<em>str</em>) – The coupler’s name.</p></li>
+<li><p><strong>current</strong> (<em>float</em>) – The current, in amperes.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#tergite_twin.exc.TwinError" title="tergite_twin.exc.TwinError"><strong>TwinError</strong></a> – The chip has no such coupler.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="tergite_twin.TergiteTwin.get_current">
+<span class="sig-name descname"><span class="pre">get_current</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">coupler</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tergite_twin.TergiteTwin.get_current" title="Link to this definition">#</a></dt>
+<dd><p>Gets the DC current through a coupler’s flux bias.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>coupler</strong> (<em>str</em>) – The coupler’s name.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The current, in amperes; none flows until one is set.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#tergite_twin.exc.TwinError" title="tergite_twin.exc.TwinError"><strong>TwinError</strong></a> – The chip has no such coupler.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+<section id="the-chip">
+<h2>The chip<a class="headerlink" href="#the-chip" title="Link to this heading">#</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="tergite_twin.chip.TwinChip">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.chip.</span></span><span class="sig-name descname"><span class="pre">TwinChip</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">transmons</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">resonators</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">couplers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">should_simulate_static_zz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">noise_seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tergite_twin.chip.TwinChip" title="Link to this definition">#</a></dt>
+<dd><p>A chip, which knows its lines by its transmons’ and couplers’ names, not what drives them.</p>
+<p>Makes the chip of its true parameters, each given as a model or as a dict of its fields.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>transmons</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference internal" href="#tergite_twin.chip.Transmon" title="tergite_twin.chip.config.Transmon"><em>Transmon</em></a><em>]</em>) – Its transmons, by name.</p></li>
+<li><p><strong>resonators</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference internal" href="#tergite_twin.chip.Resonator" title="tergite_twin.chip.config.Resonator"><em>Resonator</em></a><em>]</em>) – Each transmon’s readout resonator, by the transmon’s name.</p></li>
+<li><p><strong>couplers</strong> (<em>Mapping</em><em>[</em><em>str</em><em>, </em><a class="reference internal" href="#tergite_twin.chip.Coupler" title="tergite_twin.chip.config.Coupler"><em>Coupler</em></a><em>] </em><em>| </em><em>None</em>) – The couplers between its transmons, by name.</p></li>
+<li><p><strong>should_simulate_static_zz</strong> (<em>bool</em>) – Whether two driven transmons pick up the static ZZ of
+the parked coupler between them, which plays them together.</p></li>
+<li><p><strong>noise_seed</strong> (<em>int</em><em> | </em><em>None</em>) – Seeds which level each of its readings finds and the noise on it, so
+that each twin made on it reads the same; fresh for each twin if None.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – A parameter is missing, unknown or out of its range, or the names do not
+    match each other.</p>
+</dd>
+</dl>
+<dl class="py property">
+<dt class="sig sig-object py" id="tergite_twin.chip.TwinChip.transmons">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">transmons</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#tergite_twin.chip.Transmon" title="tergite_twin.chip.config.Transmon"><span class="pre">Transmon</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tergite_twin.chip.TwinChip.transmons" title="Link to this definition">#</a></dt>
+<dd><p>Its transmons’ true parameters, by name.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="tergite_twin.chip.TwinChip.resonators">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">resonators</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#tergite_twin.chip.Resonator" title="tergite_twin.chip.config.Resonator"><span class="pre">Resonator</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tergite_twin.chip.TwinChip.resonators" title="Link to this definition">#</a></dt>
+<dd><p>Its resonators’ true parameters, by their transmons’ names.</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="tergite_twin.chip.TwinChip.couplers">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">couplers</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#tergite_twin.chip.Coupler" title="tergite_twin.chip.config.Coupler"><span class="pre">Coupler</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tergite_twin.chip.TwinChip.couplers" title="Link to this definition">#</a></dt>
+<dd><p>Its couplers’ true parameters, by name.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="tergite_twin.chip.Transmon">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.chip.</span></span><span class="sig-name descname"><span class="pre">Transmon</span></span><a class="headerlink" href="#tergite_twin.chip.Transmon" title="Link to this definition">#</a></dt>
+<dd><p>A fixed-frequency transmon, as it is, not as its calibration finds it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>frequency</strong> (<em>float</em>) – Of the transition from |0&gt; to |1&gt;, in Hz, with its couplers at their flux offsets.</p></li>
+<li><p><strong>anharmonicity</strong> (<em>float</em>) – The frequency of |1&gt; to |2&gt; less that of |0&gt; to |1&gt;, in Hz, with its couplers at their flux offsets; negative for a transmon.</p></li>
+<li><p><strong>rabi_frequency</strong> (<em>float</em>) – The Rabi frequency, in Hz, of a resonant drive of amplitude 1 at the chip.</p></li>
+<li><p><strong>t1</strong> (<em>float</em>) – The relaxation time, in seconds.</p></li>
+<li><p><strong>t2</strong> (<em>float</em>) – The dephasing time, in seconds.</p></li>
+<li><p><strong>phase_direction</strong> (<em>Literal</em><em>[</em><em>'ahead'</em><em>, </em><em>'behind'</em><em>]</em>) – Where its drive’s carrier goes by a positive phase shift: ahead, as Qblox documents, or behind, as quantify-scheduler’s <cite>Rz</cite> needs. Optional.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="tergite_twin.chip.Resonator">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.chip.</span></span><span class="sig-name descname"><span class="pre">Resonator</span></span><a class="headerlink" href="#tergite_twin.chip.Resonator" title="Link to this definition">#</a></dt>
+<dd><p>A transmon’s readout resonator, a hanger on its feedline.</p>
+<p>Its dip moves with its transmon’s level, and towards its bare frequency as the readout
+grows stronger.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>frequency</strong> (<em>float</em>) – Of its dip with its transmon in |0&gt;, at a weak readout, in Hz.</p></li>
+<li><p><strong>dispersive_shift</strong> (<em>float</em>) – The shift of its dip, in Hz, with its transmon in |1&gt;; twice that in |2&gt;.</p></li>
+<li><p><strong>bare_frequency</strong> (<em>float</em>) – Of its dip at a readout too strong for the transmon to shift it, in Hz.</p></li>
+<li><p><strong>critical_amplitude</strong> (<em>float</em>) – The amplitude at the chip at which its dip is half way to its bare frequency.</p></li>
+<li><p><strong>internal_quality</strong> (<em>float</em>)</p></li>
+<li><p><strong>coupling_quality</strong> (<em>float</em>)</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="tergite_twin.chip.Coupler">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.chip.</span></span><span class="sig-name descname"><span class="pre">Coupler</span></span><a class="headerlink" href="#tergite_twin.chip.Coupler" title="Link to this definition">#</a></dt>
+<dd><p>A flux-tunable coupler, a transmon of a SQUID between two transmons.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>transmons</strong> (<em>tuple</em><em>[</em><em>str</em><em>, </em><em>str</em><em>]</em>) – The transmons it couples.</p></li>
+<li><p><strong>max_frequency</strong> (<em>float</em>) – Of its transition from |0&gt; to |1&gt; at zero flux, in Hz.</p></li>
+<li><p><strong>asymmetry</strong> (<em>float</em>) – Of its SQUID’s junctions: the part of its Josephson energy left at half a flux quantum; 0 for a symmetric SQUID. Optional.</p></li>
+<li><p><strong>anharmonicity</strong> (<em>float</em>) – In Hz; negative for a transmon.</p></li>
+<li><p><strong>couplings</strong> (<em>tuple</em><em>[</em><em>float</em><em>, </em><em>float</em><em>]</em>) – Its exchange coupling to each of its transmons, in their order, in Hz.</p></li>
+<li><p><strong>t1</strong> (<em>float</em><em> | </em><em>None</em>) – Its relaxation time, in seconds; None if it does not decay. Optional.</p></li>
+<li><p><strong>t2</strong> (<em>float</em><em> | </em><em>None</em>) – Its dephasing time, in seconds; None with its t1. Optional.</p></li>
+<li><p><strong>flux_offset</strong> (<em>float</em>) – Its flux, in flux quanta, without a current or a pulse. Optional.</p></li>
+<li><p><strong>flux_per_current</strong> (<em>float</em>) – The flux, in flux quanta, of an ampere of DC current. Optional.</p></li>
+<li><p><strong>flux_per_amplitude</strong> (<em>float</em>) – The flux, in flux quanta, of an amplitude of 1 on its flux line at the chip.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="the-wiring">
+<h2>The wiring<a class="headerlink" href="#the-wiring" title="Link to this heading">#</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="tergite_twin.wiring.Wiring">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.wiring.</span></span><span class="sig-name descname"><span class="pre">Wiring</span></span><a class="headerlink" href="#tergite_twin.wiring.Wiring" title="Link to this definition">#</a></dt>
+<dd><p>How the clusters and SPI racks of a twin are wired to its chip.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>drives</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><a class="reference internal" href="#tergite_twin.wiring.Port" title="tergite_twin.wiring.Port"><em>Port</em></a><em>]</em>) – The output that drives each transmon’s drive line, by transmon name.</p></li>
+<li><p><strong>feedlines</strong> (<em>tuple</em><em>[</em><a class="reference internal" href="#tergite_twin.wiring.Feedline" title="tergite_twin.wiring.Feedline"><em>Feedline</em></a><em>, </em><em>...</em><em>]</em>)</p></li>
+<li><p><strong>fluxes</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><a class="reference internal" href="#tergite_twin.wiring.FluxLine" title="tergite_twin.wiring.FluxLine"><em>FluxLine</em></a><em>]</em>) – The flux line of each coupler, by coupler name. Optional.</p></li>
+<li><p><strong>biases</strong> (<em>dict</em><em>[</em><em>str</em><em>, </em><a class="reference internal" href="#tergite_twin.wiring.BiasLine" title="tergite_twin.wiring.BiasLine"><em>BiasLine</em></a><em>]</em>) – The DC bias of each coupler, by coupler name. Optional.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="tergite_twin.wiring.Port">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.wiring.</span></span><span class="sig-name descname"><span class="pre">Port</span></span><a class="headerlink" href="#tergite_twin.wiring.Port" title="Link to this definition">#</a></dt>
+<dd><p>An RF output or input of a cluster’s module, and the gain of the cable on it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>component</strong> (<em>str</em>) – The cluster’s name among the twin’s components.</p></li>
+<li><p><strong>slot</strong> (<em>int</em>) – The module’s slot in the cluster.</p></li>
+<li><p><strong>index</strong> (<em>int</em>) – The output’s or input’s index on the module.</p></li>
+<li><p><strong>gain</strong> (<em>float</em>) – The cable’s gain in dB, attenuators and amplifiers together. Optional.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="tergite_twin.wiring.Feedline">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.wiring.</span></span><span class="sig-name descname"><span class="pre">Feedline</span></span><a class="headerlink" href="#tergite_twin.wiring.Feedline" title="Link to this definition">#</a></dt>
+<dd><p>A readout feedline: the resonators hanging on it, and where it meets the cluster.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>transmons</strong> (<em>tuple</em><em>[</em><em>str</em><em>, </em><em>...</em><em>]</em>) – The transmons whose resonators hang on it.</p></li>
+<li><p><strong>source</strong> (<a class="reference internal" href="#tergite_twin.wiring.Port" title="tergite_twin.wiring.Port"><em>Port</em></a>) – The output that drives it, its gain to the chip.</p></li>
+<li><p><strong>sink</strong> (<a class="reference internal" href="#tergite_twin.wiring.Port" title="tergite_twin.wiring.Port"><em>Port</em></a>) – The input it reaches, its gain from the chip.</p></li>
+<li><p><strong>noise</strong> (<em>float</em>) – The standard deviation of the I, and of the Q, that the input averages over a microsecond, in full-scale units. Optional.</p></li>
+<li><p><strong>delay</strong> (<em>int</em>) – The time of flight from its output to its input, in ns. Optional.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="tergite_twin.wiring.FluxLine">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.wiring.</span></span><span class="sig-name descname"><span class="pre">FluxLine</span></span><a class="headerlink" href="#tergite_twin.wiring.FluxLine" title="Link to this definition">#</a></dt>
+<dd><p>A coupler’s flux line: the RF output that drives it, through a mixer that brings it down.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>port</strong> (<a class="reference internal" href="#tergite_twin.wiring.Port" title="tergite_twin.wiring.Port"><em>Port</em></a>) – The output that drives it, its gain to the chip.</p></li>
+<li><p><strong>mixer_frequency</strong> (<em>float</em>) – The frequency of the local oscillator that mixes the output down, in Hz.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="tergite_twin.wiring.BiasLine">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.wiring.</span></span><span class="sig-name descname"><span class="pre">BiasLine</span></span><a class="headerlink" href="#tergite_twin.wiring.BiasLine" title="Link to this definition">#</a></dt>
+<dd><p>A coupler’s DC bias: the output of an SPI rack’s S4g module whose current it takes.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>component</strong> (<em>str</em>) – The rack’s name among the twin’s components.</p></li>
+<li><p><strong>module</strong> (<em>int</em>) – The module’s address in the rack.</p></li>
+<li><p><strong>dac</strong> (<em>int</em>) – The output’s index on the module.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="the-cluster">
+<h2>The cluster<a class="headerlink" href="#the-cluster" title="Link to this heading">#</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="tergite_twin.instruments.TwinCluster">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.instruments.</span></span><span class="sig-name descname"><span class="pre">TwinCluster</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tergite_twin.instruments.TwinCluster" title="Link to this definition">#</a></dt>
+<dd><p>A cluster of a <cite>TergiteTwin</cite>, on whose chip its sequencers play.</p>
+<p>Once its twin starts, it is qblox-instruments’ <cite>Cluster</cite> in all but its transport, so
+whatever drives a cluster drives it: the instrument coordinator, the compiler’s settings
+and programs, the driver.</p>
+<p>Makes the cluster.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>chip</strong> – The chip it is wired to.</p></li>
+<li><p><strong>modules</strong> – Each module’s type, by slot, as the compiler’s hardware configuration
+names it.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#tergite_twin.exc.TwinError" title="tergite_twin.exc.TwinError"><strong>TwinError</strong></a> – The twin does not play a module’s type, or a cluster has no such slot.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="the-spi-rack">
+<h2>The SPI rack<a class="headerlink" href="#the-spi-rack" title="Link to this heading">#</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="tergite_twin.instruments.TwinSpiRack">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.instruments.</span></span><span class="sig-name descname"><span class="pre">TwinSpiRack</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#tergite_twin.instruments.TwinSpiRack" title="Link to this definition">#</a></dt>
+<dd><p>An SPI rack of a <cite>TergiteTwin</cite>, whose S4g modules bias the chip’s couplers.</p>
+<p>Once its twin starts, it is qblox-instruments’ <cite>SpiRack</cite> on simulated DACs, so whatever
+drives a rack drives it, and meets what it would on one: a current goes down to a step of
+its range and stops at the range’s ends, a ramp takes its time, and a change of range moves
+a current that is not zero. Its driver starts without a module, until one is added. Stopping
+it leaves the currents on, and starting it again finds them. An output that biases no
+coupler moves nothing.</p>
+<p>Makes the rack.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>chip</strong> – The chip it is wired to.</p></li>
+<li><p><strong>modules</strong> – Each module’s type, by its address in the rack.</p></li>
+<li><p><strong>should_ramp_at_once</strong> – Whether a ramp ends as it starts, so that tests need not wait
+for it.</p></li>
+<li><p><strong>is_restarted</strong> – Whether it was just switched on, with every output at 0 A in the range
+from 0 to 50 mA. The first change to a range with negative currents then takes
+an output to that range’s lowest. An output otherwise starts at 0 A in the range
+from -25 to 25 mA, as calibrators leave it.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#tergite_twin.exc.TwinError" title="tergite_twin.exc.TwinError"><strong>TwinError</strong></a> – A module is not an S4g, or a rack has no such address.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="errors">
+<h2>Errors<a class="headerlink" href="#errors" title="Link to this heading">#</a></h2>
+<dl class="py exception">
+<dt class="sig sig-object py" id="tergite_twin.exc.TwinError">
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tergite_twin.exc.</span></span><span class="sig-name descname"><span class="pre">TwinError</span></span><a class="headerlink" href="#tergite_twin.exc.TwinError" title="Link to this definition">#</a></dt>
+<dd><p>The twin cannot do what it was asked: the message says what and why.</p>
+</dd></dl>
+
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="limits.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Limits</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="changelog.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Change log</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-twin">The twin</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.TergiteTwin"><code class="docutils literal notranslate"><span class="pre">TergiteTwin</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.TergiteTwin.components"><code class="docutils literal notranslate"><span class="pre">TergiteTwin.components</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.TergiteTwin.chip"><code class="docutils literal notranslate"><span class="pre">TergiteTwin.chip</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.TergiteTwin.wiring"><code class="docutils literal notranslate"><span class="pre">TergiteTwin.wiring</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.TergiteTwin.start"><code class="docutils literal notranslate"><span class="pre">TergiteTwin.start()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.TergiteTwin.stop"><code class="docutils literal notranslate"><span class="pre">TergiteTwin.stop()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.TergiteTwin.set_current"><code class="docutils literal notranslate"><span class="pre">TergiteTwin.set_current()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.TergiteTwin.get_current"><code class="docutils literal notranslate"><span class="pre">TergiteTwin.get_current()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-chip">The chip</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.chip.TwinChip"><code class="docutils literal notranslate"><span class="pre">TwinChip</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.chip.TwinChip.transmons"><code class="docutils literal notranslate"><span class="pre">TwinChip.transmons</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.chip.TwinChip.resonators"><code class="docutils literal notranslate"><span class="pre">TwinChip.resonators</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.chip.TwinChip.couplers"><code class="docutils literal notranslate"><span class="pre">TwinChip.couplers</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.chip.Transmon"><code class="docutils literal notranslate"><span class="pre">Transmon</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.chip.Resonator"><code class="docutils literal notranslate"><span class="pre">Resonator</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.chip.Coupler"><code class="docutils literal notranslate"><span class="pre">Coupler</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-wiring">The wiring</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.wiring.Wiring"><code class="docutils literal notranslate"><span class="pre">Wiring</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.wiring.Port"><code class="docutils literal notranslate"><span class="pre">Port</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.wiring.Feedline"><code class="docutils literal notranslate"><span class="pre">Feedline</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.wiring.FluxLine"><code class="docutils literal notranslate"><span class="pre">FluxLine</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.wiring.BiasLine"><code class="docutils literal notranslate"><span class="pre">BiasLine</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-cluster">The cluster</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.instruments.TwinCluster"><code class="docutils literal notranslate"><span class="pre">TwinCluster</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-spi-rack">The SPI rack</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.instruments.TwinSpiRack"><code class="docutils literal notranslate"><span class="pre">TwinSpiRack</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#errors">Errors</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#tergite_twin.exc.TwinError"><code class="docutils literal notranslate"><span class="pre">TwinError</span></code></a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Chalmers Next Labs AB.
+      <br/>
+    
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+</div>
+
+  </footer>
+  </body>
+</html>

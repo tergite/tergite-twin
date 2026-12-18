@@ -38,7 +38,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=de6ca7ee"></script>
+    <script src="_static/documentation_options.js?v=7a1423f7"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -47,7 +47,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://tergite.github.io/tergite-twin/switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.4';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '2026.12.5';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -60,7 +60,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.4" />
+  <meta name="docsearch:version" content="2026.12.5" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -461,12 +461,14 @@
 <section id="install">
 <h2>Install<a class="headerlink" href="#install" title="Link to this heading">#</a></h2>
 <p>You need Python 3.12 or 3.13. Install the twin, and
-<a class="reference external" href="https://quantify-os.org/docs/quantify-scheduler/">quantify-scheduler</a> to compile the schedule:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>tergite-twin<span class="w"> </span><span class="s2">"quantify-scheduler~=0.22.2"</span>
+<a class="reference external" href="https://pypi.org/project/qblox-scheduler/">qblox-scheduler</a> with the qblox-instruments it is for, to compile the
+schedule:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span>tergite-twin<span class="w"> </span><span class="s2">"qblox-scheduler==1.0.0b6"</span><span class="w"> </span><span class="s2">"qblox-instruments~=1.3.1"</span>
 </pre></div>
 </div>
-<p>The twin also runs what qblox-scheduler 1.0.0b6 compiles, with qblox-instruments 1.3; see
-<a class="reference internal" href="limits.html#versions"><span class="std std-ref">the versions</span></a>. Its devices and some of its operations’ arguments differ from those below.</p>
+<p>The twin also runs what quantify-scheduler 0.22 compiles, with qblox-instruments 0.14; see
+<a class="reference internal" href="limits.html#versions"><span class="std std-ref">the versions</span></a>. Its device elements’ settings are called, not assigned, and some of its operations’
+arguments have other names, such as <code class="docutils literal notranslate"><span class="pre">amp</span></code> for <code class="docutils literal notranslate"><span class="pre">amplitude</span></code>.</p>
 <p>The twin does not install a compiler itself, as it takes whatever reaches a Qblox cluster.</p>
 <p>Download the program, <a class="reference download internal" download="" href="_downloads/8abf228cc85a80e693e1ad89c0ef053f/main.py"><code class="xref download docutils literal notranslate"><span class="pre">main.py</span></code></a>, and the compiler’s
 <a class="reference download internal" download="" href="_downloads/9136ebf57ba0aba4da14b2082e63e3f2/hardware_config.json"><code class="xref download docutils literal notranslate"><span class="pre">hardware_config.json</span></code></a> into one folder. The next sections go through
@@ -498,6 +500,7 @@ of amplitude 1:</p>
                 <span class="n">coupling_quality</span><span class="o">=</span><span class="mf">2e4</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="p">},</span>
+        <span class="n">noise_seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
     <span class="p">)</span>
 </pre></div>
 </div>
@@ -528,7 +531,7 @@ of amplitude 1:</p>
     <span class="n">cluster</span> <span class="o">=</span> <span class="n">TwinCluster</span><span class="p">(</span><span class="n">chip</span><span class="o">=</span><span class="n">get_chip</span><span class="p">(),</span> <span class="n">modules</span><span class="o">=</span><span class="p">{</span><span class="mi">1</span><span class="p">:</span> <span class="s2">"QCM_RF"</span><span class="p">,</span> <span class="mi">2</span><span class="p">:</span> <span class="s2">"QRM_RF"</span><span class="p">})</span>
     <span class="n">amplitudes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mi">21</span><span class="p">)</span>
 
-    <span class="k">with</span> <span class="n">TergiteTwin</span><span class="p">(</span><span class="n">components</span><span class="o">=</span><span class="p">{</span><span class="s2">"cluster"</span><span class="p">:</span> <span class="n">cluster</span><span class="p">},</span> <span class="n">wiring</span><span class="o">=</span><span class="n">get_wiring</span><span class="p">(),</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">TergiteTwin</span><span class="p">(</span><span class="n">components</span><span class="o">=</span><span class="p">{</span><span class="s2">"cluster"</span><span class="p">:</span> <span class="n">cluster</span><span class="p">},</span> <span class="n">wiring</span><span class="o">=</span><span class="n">get_wiring</span><span class="p">()):</span>
         <span class="n">readings</span> <span class="o">=</span> <span class="n">run_schedule</span><span class="p">(</span><span class="n">cluster</span><span class="p">,</span> <span class="n">get_device</span><span class="p">(),</span> <span class="n">get_rabi</span><span class="p">(</span><span class="n">amplitudes</span><span class="p">))</span>
     <span class="n">signal</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">readings</span> <span class="o">-</span> <span class="n">readings</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
 
@@ -537,7 +540,7 @@ of amplitude 1:</p>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"pi pulse at an amplitude of </span><span class="si">{</span><span class="n">fit_pi_amplitude</span><span class="p">(</span><span class="n">amplitudes</span><span class="p">,</span><span class="w"> </span><span class="n">signal</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>Compiling and running the schedule is quantify-scheduler’s usual code. Nothing in it knows of the twin:</p>
+<p>Compiling and running the schedule is qblox-scheduler’s usual code. Nothing in it knows of the twin:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">run_schedule</span><span class="p">(</span>
     <span class="n">cluster</span><span class="p">:</span> <span class="n">TwinCluster</span><span class="p">,</span> <span class="n">device</span><span class="p">:</span> <span class="n">QuantumDevice</span><span class="p">,</span> <span class="n">schedule</span><span class="p">:</span> <span class="n">Schedule</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>

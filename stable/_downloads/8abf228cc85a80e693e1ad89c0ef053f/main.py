@@ -9,17 +9,17 @@
 # Any modifications or derivative works of this code must retain this
 # copyright notice, and modified files need to carry a notice indicating
 # that they have been altered from the originals.
-"""A Rabi oscillation: quantify-scheduler compiles it, the twin plays it, and a fit finds the pi pulse."""
+"""A Rabi oscillation: qblox-scheduler compiles it, the twin plays it, and a fit finds the pi pulse."""
 
 import json
 from pathlib import Path
 
 import numpy as np
-from quantify_scheduler import QuantumDevice, Schedule
-from quantify_scheduler.backends import SerialCompiler
-from quantify_scheduler.device_under_test.transmon_element import BasicTransmonElement
-from quantify_scheduler.instrument_coordinator.components.qblox import ClusterComponent
-from quantify_scheduler.operations import Measure, Reset, SquarePulse
+from qblox_scheduler import QuantumDevice, Schedule
+from qblox_scheduler.backends import SerialCompiler
+from qblox_scheduler.device_under_test.transmon_element import BasicTransmonElement
+from qblox_scheduler.instrument_coordinator.components.qblox import ClusterComponent
+from qblox_scheduler.operations import Measure, Reset, SquarePulse
 from scipy.optimize import curve_fit
 
 from tergite_twin import TergiteTwin
@@ -37,7 +37,7 @@ def main() -> None:
     cluster = TwinCluster(chip=get_chip(), modules={1: "QCM_RF", 2: "QRM_RF"})
     amplitudes = np.linspace(0.0, 1.0, 21)
 
-    with TergiteTwin(components={"cluster": cluster}, wiring=get_wiring(), seed=0):
+    with TergiteTwin(components={"cluster": cluster}, wiring=get_wiring()):
         readings = run_schedule(cluster, get_device(), get_rabi(amplitudes))
     signal = abs(readings - readings[0])
 
@@ -68,6 +68,7 @@ def get_chip() -> TwinChip:
                 coupling_quality=2e4,
             )
         },
+        noise_seed=0,
     )
 
 
@@ -89,28 +90,31 @@ def get_device() -> QuantumDevice:
     device = QuantumDevice("device")
     transmon = BasicTransmonElement("q0")
     device.add_element(transmon)
-    transmon.clock_freqs.f01(4.0e9)
-    transmon.clock_freqs.readout(6.5e9)
-    transmon.measure.acq_delay(100e-9)
-    transmon.measure.pulse_amp(0.05)
-    transmon.measure.pulse_duration(1.2e-6)
-    transmon.measure.integration_time(1e-6)
-    transmon.reset.duration(250e-6)
-    device.hardware_config(json.loads(HARDWARE_CONFIG_FILE.read_text()))
+    transmon.clock_freqs.f01 = 4.0e9
+    transmon.clock_freqs.readout = 6.5e9
+    transmon.measure.acq_delay = 100e-9
+    transmon.measure.pulse_amp = 0.05
+    transmon.measure.pulse_duration = 1.2e-6
+    transmon.measure.integration_time = 1e-6
+    transmon.reset.duration = 250e-6
+    device.hardware_config = json.loads(HARDWARE_CONFIG_FILE.read_text())
     return device
 
 
 def get_rabi(amplitudes: np.ndarray) -> Schedule:
     """Gets a schedule that drives q0 at each amplitude, then reads it into the amplitude's bin."""
     schedule = Schedule("rabi", repetitions=SHOTS)
-    for index, amplitude in enumerate(amplitudes):
+    for amplitude in amplitudes:
         schedule.add(Reset("q0"))
         schedule.add(
             SquarePulse(
-                amp=amplitude, duration=PULSE_DURATION, port="q0:mw", clock="q0.01"
+                amplitude=amplitude,
+                duration=PULSE_DURATION,
+                port="q0:mw",
+                clock="q0.01",
             )
         )
-        schedule.add(Measure("q0", acq_index=index))
+        schedule.add(Measure("q0"))
     return schedule
 
 

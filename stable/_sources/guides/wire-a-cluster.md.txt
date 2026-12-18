@@ -28,7 +28,6 @@ twin = TergiteTwin(
         "spi_rack": TwinSpiRack(chip, modules={2: "S4g"}),
     },
     wiring=wiring,
-    seed=0,
 )
 ```
 
@@ -64,10 +63,6 @@ components = {
 Start the sequencers of every cluster before you read an acquisition, as the first read plays all that were started, from
 one common start. On hardware that takes a shared reference clock and an external trigger. The twin takes both for
 granted, so it cannot tell you that they are missing.
-
-## Make runs repeat
-
-With a `seed`, a program gives the same readings each time it runs. Without one, they differ as in the lab.
 
 ## Keep it apart from the hardware configuration
 
