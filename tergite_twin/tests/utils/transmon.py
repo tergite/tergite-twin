@@ -66,6 +66,7 @@ def get_chip(phase_direction: PhaseDirection = "behind") -> TwinChip:
                 coupling_quality=2e4,
             )
         },
+        noise_seed=0,
     )
 
 
@@ -86,22 +87,19 @@ def get_wiring(noise: float = 0.0, delay: int = 0) -> Wiring:
 
 
 def get_twin(
-    wiring: Wiring | None = None,
-    seed: int | None = 0,
-    phase_direction: PhaseDirection = "behind",
+    wiring: Wiring | None = None, phase_direction: PhaseDirection = "behind"
 ) -> TergiteTwin:
     """Gets a twin of the chip and a cluster of the drive and the readout module.
 
     Args:
         wiring: Their wiring; that of `get_wiring` if None.
-        seed: The twin's seed.
         phase_direction: The transmon's, as `Transmon` takes it.
 
     Returns:
         The twin.
     """
     cluster = TwinCluster(get_chip(phase_direction), MODULES)
-    return TergiteTwin({CLUSTER_NAME: cluster}, wiring or get_wiring(), seed=seed)
+    return TergiteTwin({CLUSTER_NAME: cluster}, wiring or get_wiring())
 
 
 def run_modules(twin: TergiteTwin, modules: list[ModuleSetup]) -> AcquiredBins:

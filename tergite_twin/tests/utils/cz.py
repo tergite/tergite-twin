@@ -104,6 +104,7 @@ def get_coupled_chip(
             )
         },
         should_simulate_static_zz=should_simulate_static_zz,
+        noise_seed=0,
     )
 
 
@@ -135,14 +136,13 @@ def get_coupled_wiring(delay: int = 0) -> Wiring:
 
 
 def get_coupled_twin(
-    chip: TwinChip | None = None, delay: int = 0, seed: int | None = 0, **options: bool
+    chip: TwinChip | None = None, delay: int = 0, **options: bool
 ) -> TergiteTwin:
     """Gets a twin of the coupled chip, or of one that is wired as it is, its cluster and SPI rack.
 
     Args:
         chip: The chip.
         delay: The feedline's time of flight, in ns.
-        seed: The twin's seed.
         options: The rack's, as `TwinSpiRack` takes them.
 
     Returns:
@@ -155,7 +155,6 @@ def get_coupled_twin(
             RACK_NAME: TwinSpiRack(chip, {BIAS.module: "S4g"}, **options),
         },
         get_coupled_wiring(delay),
-        seed=seed,
     )
 
 

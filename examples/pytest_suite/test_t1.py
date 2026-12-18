@@ -91,6 +91,7 @@ def get_twin(t1: float = 50e-6, drive_output: int = 0) -> TergiteTwin:
                 coupling_quality=2e4,
             )
         },
+        noise_seed=0,
     )
     readout = Port(component="cluster", slot=2, index=0)
     wiring = Wiring(
@@ -102,4 +103,4 @@ def get_twin(t1: float = 50e-6, drive_output: int = 0) -> TergiteTwin:
         ),
     )
     cluster = TwinCluster(chip, modules={1: "QCM_RF", 2: "QRM_RF"})
-    return TergiteTwin({"cluster": cluster}, wiring, seed=0)
+    return TergiteTwin({"cluster": cluster}, wiring)

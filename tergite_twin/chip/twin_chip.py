@@ -43,6 +43,7 @@ class TwinChip:
         couplers: Mapping[str, Coupler] | None = None,
         *,
         should_simulate_static_zz: bool = True,
+        noise_seed: int | None = None,
     ) -> None:
         """Makes the chip of its true parameters, each given as a model or as a dict of its fields.
 
@@ -52,6 +53,8 @@ class TwinChip:
             couplers: The couplers between its transmons, by name.
             should_simulate_static_zz: Whether two driven transmons pick up the static ZZ of
                 the parked coupler between them, which plays them together.
+            noise_seed: Seeds which level each of its readings finds and the noise on it, so
+                that each twin made on it reads the same; fresh for each twin if None.
 
         Raises:
             ValueError: A parameter is missing, unknown or out of its range, or the names do not
@@ -61,6 +64,7 @@ class TwinChip:
             transmons=transmons, resonators=resonators, couplers=couplers or {}
         )
         self.should_simulate_static_zz = should_simulate_static_zz
+        self.noise_seed = noise_seed
         self._currents: dict[str, float] = {}
         self._cells: dict[tuple[tuple[str, ...], ...], Cell] = {}
         self._parked: dict[tuple[str, float], np.ndarray] = {}

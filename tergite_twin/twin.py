@@ -44,8 +44,6 @@ class TergiteTwin:
         self,
         components: Mapping[str, TwinComponent],
         wiring: Wiring,
-        *,
-        seed: int | None = None,
     ) -> None:
         """Wires the components to their chip.
 
@@ -53,7 +51,6 @@ class TergiteTwin:
             components: Each `TwinCluster` and `TwinSpiRack`, made on one chip, by the names that
                 the wiring, qcodes and the compiler's hardware configuration know them by.
             wiring: Which output or input reaches which line of the chip.
-            seed: Seeds the shots' levels and noise, so that runs repeat; fresh if None.
 
         Raises:
             TwinError: The components do not make one setup, or the wiring names a component, an
@@ -64,7 +61,7 @@ class TergiteTwin:
         _check_wiring(components, self.chip, wiring)
         self.components = MappingProxyType(dict(components))
         self.wiring = wiring
-        self._rng = np.random.default_rng(seed)
+        self._rng = np.random.default_rng(self.chip.noise_seed)
         for name, component in components.items():
             component.connect_to(self, name)
 

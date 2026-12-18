@@ -37,7 +37,7 @@ def main() -> None:
     cluster = TwinCluster(chip=get_chip(), modules={READOUT_SLOT: "QRM_RF"})
     frequencies = RESONATOR_FREQUENCY + np.linspace(-SPAN / 2, SPAN / 2, POINTS)
 
-    with TergiteTwin(components={"cluster": cluster}, wiring=get_wiring(), seed=0):
+    with TergiteTwin(components={"cluster": cluster}, wiring=get_wiring()):
         transmission = measure_transmission(cluster, frequencies)
 
     dip = frequencies[np.argmin(abs(transmission))]
@@ -66,6 +66,7 @@ def get_chip() -> TwinChip:
                 coupling_quality=2e4,
             )
         },
+        noise_seed=0,
     )
 
 

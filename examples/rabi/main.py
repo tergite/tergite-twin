@@ -37,7 +37,7 @@ def main() -> None:
     cluster = TwinCluster(chip=get_chip(), modules={1: "QCM_RF", 2: "QRM_RF"})
     amplitudes = np.linspace(0.0, 1.0, 21)
 
-    with TergiteTwin(components={"cluster": cluster}, wiring=get_wiring(), seed=0):
+    with TergiteTwin(components={"cluster": cluster}, wiring=get_wiring()):
         readings = run_schedule(cluster, get_device(), get_rabi(amplitudes))
     signal = abs(readings - readings[0])
 
@@ -68,6 +68,7 @@ def get_chip() -> TwinChip:
                 coupling_quality=2e4,
             )
         },
+        noise_seed=0,
     )
 
 
